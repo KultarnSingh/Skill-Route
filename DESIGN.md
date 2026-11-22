@@ -11,7 +11,7 @@
 **PS 16 – SKILLROUTE: AI-Powered Misconception Diagnosis and Personalized Practice Assistant** (Education & Personalized Learning).
 Quiz scores don't explain *why* a learner is wrong. Generic revision misses individual gaps, and AI-generated practice can contain wrong answers.
 
-- **Instructor:** loads a skill tree and answer key, reviews the diagnosed misconceptions, and approves practice questions.
+- **Instructor:** teaches several classes; uploads each class list, adds quizzes to classes (default content or their own skill tree and answer keys), reviews the diagnosed misconceptions, and approves practice questions.
 - **Learner:** takes the quiz, uploads handwritten working, records a spoken reflection, then receives targeted explanations, audio feedback and verified practice, and takes a reassessment.
 
 **Solution:** a web app for Class 8 fractions (12 skills). Grading and answer checks are done deterministically in code. The Nexus models read the learner's handwriting and speech, diagnose misconceptions with cited evidence, and write practice and feedback. Nothing reaches the learner until an instructor has approved it.
@@ -24,7 +24,7 @@ The learner's browser sends answers, a photo and a voice note to our FastAPI bac
 | 1 | Configuration | Code | Load skill tree (max 15 skills, prerequisites, cycle check) and answer key; every key answer is re-computed |
 | 2 | Intake | Nexus AI | Vision model transcribes the handwritten working; Whisper transcribes the spoken reflection |
 | 3 | Grading | Code | Answers graded only against the answer key; rule-based detectors spot known error patterns |
-| 4 | Diagnosis | Nexus AI + code | LLM returns JSON findings; code checks ids and that every evidence quote exists in the learner's data, and flags conflicts |
+| 4 | Diagnosis | Nexus AI + code | LLM returns JSON findings; code checks ids and that every evidence quote (3+ characters) exists in the learner's data. A rule detector's exact match beats the model's guess; unreadable answers, and unsure answers with no supporting working, get no misconception |
 | 5 | Review findings | Instructor | Confirm, edit or reject each finding |
 | 6 | Practice | Nexus AI + code | Gaps mapped to skills (prerequisite-aware); 3 practice items per gap; code computes each answer and rejects any mismatch |
 | 7 | Approve practice | Instructor | Approve each item; unverified items cannot be approved |
@@ -32,6 +32,23 @@ The learner's browser sends answers, a photo and a voice note to our FastAPI bac
 | 9 | Reassessment | Code + Nexus AI | Second attempt graded; learning plan updated per skill; audio summary |
 
 Status machine: `awaiting_review → practice_review → released → reassessed`. All instructor actions are PIN-protected and written to an audit log.
+
+### Classes, quizzes and screens (`app/school.py`, `static/app.js`)
+- **Data model:** `classes[id] = {name, roster: [student IDs], quiz_ids}`; `quizzes[id] = {title, config}` where `config` is the quiz's
+  own skill tree and answer keys, or empty to use the default content. Every submission records its `class_id` and `quiz_id`;
+  data from before classes existed is moved into a starting class on load.
+- **Enrolment rule:** a student's ID decides their class. An ID on a class list joins that class; an ID on no list is refused
+  ("Your student ID isn't on any class list…"); a class with an empty list is open to any ID (a fresh install).
+- **Content safety:** replacing the default content freezes the old content into every quiz that already has submissions, so
+  released students keep the questions they answered.
+- **Student flow:** name + student ID → the class's quiz cards → one question per page → results in three steps
+  (1 Your gaps, 2 Practice one question at a time, 3 Second attempt / Your plan). Results reopen only for the same student ID.
+- **Teacher area:** a sidebar of pages (Classes, Review, Insights, Settings). Classes → a class (tabs: Quizzes with submitted,
+  average and waiting; Students as cards) → a student's own page (tabs: Overview, Skill route, Review, Practice and history).
+  Review is four pages: 1 Check answers, 2 Confirm misconceptions, 3 Approve practice, 4 Release. The Review page lists every
+  submission waiting for review plus students stuck in practice ("Needs new practice") until new questions are approved.
+- **Endpoints:** `POST /api/learner/start`; `GET/POST /api/instructor/classes`; `GET/PUT /api/instructor/classes/{id}`;
+  `POST /api/instructor/classes/{id}/quizzes`; `/api/quiz?quiz_id=`; class and quiz filters on the assessment list and heatmap.
 
 Mandatory features → implementation: (1) `app/config.py`, (2) `pipeline.read_working/read_reflection`, (3) `pipeline.diagnose/validate_findings`, (4) `pipeline.generate_practice` + `engine.verify_practice_item`, (5) `/practice` + `/release` endpoints, (6) `generate_feedback`, `/reassess`, `update_plan`.
 
@@ -57,7 +74,7 @@ Practice: `{"items":[{"s","t","x","a","h"}]}`. Feedback: `{"x":[{"s","t"}],"a"}`
 See PROMPTS.md for full prompts. Every response is parsed, validated in code and normalised; invalid JSON gets one repair retry and then a rule-based fallback.
 
 ## 6. Human review, safety, failure scenarios
-- The instructor must confirm or edit every diagnosed finding before any practice is generated.
+- The instructor must confirm or edit every diagnosed finding before any practice is generated (review step 2 of 4).
 - The instructor must approve each practice item. The approve endpoint rejects any item whose answer failed verification. Release requires that no item is still pending.
 - No negative labels: a banned-label filter runs on all model text, and findings are phrased as learning gaps.
 - Grading uses the answer key only; the model never grades.

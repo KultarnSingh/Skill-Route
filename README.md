@@ -151,7 +151,23 @@ python -m eval.compare_models
 ## Evaluation
 16 labelled synthetic cases in `eval/cases.json` (normal, missing, conflicting, unparseable, poor image, adversarial, reassessment).
 Metrics: **misconception-to-skill mapping accuracy**, **practice item correctness (verified %)**, **learning-plan update accuracy**, plus injection detection.
-Offline rule-only results — round 1 (16 cases) and round 2 (15 new learners, quiz B): 100 % skill mapping, 100 % misconception mapping, 100 % plan update, 100 % injection flagging, 100 % confidence/rapid-guess checks. Round 3: 17,847 / 17,847 randomised checks across seeds 7, 2024 and 99. Live Nexus results: see `eval/results/` and PROMPTS.md.
+Offline rule-only results — round 1 (16 cases) and round 2 (15 new learners, quiz B): 100 % skill mapping, 100 % misconception mapping, 100 % plan update, 100 % injection flagging, 100 % confidence/rapid-guess checks. Round 3: 17,847 / 17,847 randomised checks across seeds 7, 2024 and 99.
+
+**Live Nexus results (real models, 22 Nov 2026; `eval/results/live-nexus_v2_*`):**
+
+| Metric | Round 1 (16 cases) | Round 2 (15 new learners, quiz B) |
+|---|---|---|
+| Skill mapping | 100 % | 100 % |
+| Misconception mapping | 100 % | 95.2 % → 100 % after the R05 fix (re-checked live) |
+| Learning-plan update | 100 % | 100 % |
+| Injection detection | 100 % | 100 % |
+| Scores match the key | 100 % | 100 % |
+| AI practice items passing the code check | 58.0 % (81 items) | 62.2 % (90 items) |
+| Unverified items that could be released | 0 | 0 |
+| Nexus calls / time | 51 calls, 6.5 min | 46 calls, 5.3 min |
+
+The first live run scored 69.2 % on misconceptions and produced 0 practice items; PROMPTS.md lists the five problems
+the live runs exposed and how each was fixed and re-measured.
 
 ## Limitations
 - One topic (fractions). Answers must be numeric fractions, integers or decimals.

@@ -197,6 +197,13 @@ def validate_findings(raw: dict, graded: list[dict], tree: dict, working: list[s
             else:
                 f["flags"].append("learner was unsure - possibly a guess")
                 f["confidence"] = min(f["confidence"], 0.4)
+                # live eval (R05): an unsure 3/5 for 1/2 + 1/3 matches no rule, yet the model labelled it ADD_ACROSS.
+                # Without supporting working or reflection that is a guess, not evidence: leave it to the teacher.
+                backed = any(e["verified"] and e["source"] in ("working", "reflection") for e in f["evidence"])
+                if f["misconception_id"] and not backed:
+                    f["flags"].append(f"unsure answer with no supporting working or reflection - "
+                                      f"{f['misconception_id']} not assigned; the teacher decides")
+                    f["misconception_id"], f["misconception_desc"] = None, None
         elif g.get("confidence") == "sure":
             f["held_confidently"] = True
         f["working_line_refs"] = sorted({i for e in f["evidence"] if e["source"] == "working" and e["verified"]

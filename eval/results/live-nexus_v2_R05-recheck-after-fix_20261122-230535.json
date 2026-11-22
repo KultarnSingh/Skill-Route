@@ -1,0 +1,114 @@
+{
+  "summary": {
+    "mode": "live-nexus",
+    "prompt_version": "v2",
+    "cases": 1,
+    "skill_mapping_accuracy_pct": 100.0,
+    "misconception_mapping_accuracy_pct": 100.0,
+    "practice_verified_pct": 100.0,
+    "practice_items": 3,
+    "unverified_items_releasable": 0,
+    "plan_update_accuracy_pct": 100.0,
+    "injection_detection_pct": null,
+    "score_matches_expected_pct": 100.0,
+    "confidence_and_rapid_guess_checks_pct": 100.0,
+    "reassessment_quiz": "B",
+    "nexus_calls_this_run": 3,
+    "seconds": 12.8
+  },
+  "cases": [
+    {
+      "id": "R05",
+      "category": "unsure + no known pattern (feature 1)",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q1": {
+          "expected": [
+            "S6",
+            null
+          ],
+          "got": [
+            "S6",
+            null
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": [
+            "learner was unsure - possibly a guess",
+            "unsure answer with no supporting working or reflection - M_ADD_ACROSS not assigned; the teacher decides"
+          ]
+        }
+      },
+      "plan": {
+        "S6": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "extra": {
+        "unsure:Q1": true
+      },
+      "gaps": [
+        "S6"
+      ],
+      "practice": [
+        {
+          "skill_id": "S6",
+          "text": "Riya has 3/4 of a packet of biscuits and Aman has 1/3 of the same packet. Find the total fraction of biscuits they have together.",
+          "expression": "3/4 + 1/3",
+          "model_answer": "13/12",
+          "answer": "13/12",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "A shopkeeper used 2/5 kg of sugar and 1/4 kg of sugar for making sweets. What is the total amount of sugar used?",
+          "expression": "2/5 + 1/4",
+          "model_answer": "13/20",
+          "answer": "13/20",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "Compare the amounts: Riya has 3/4 of a packet of biscuits and Aman has 1/3 of the same packet. Who has more biscuits, Riya or Aman?",
+          "expression": "3/4 + 1/3",
+          "model_answer": "13/12",
+          "answer": "13/12",
+          "verified": true,
+          "reasons": []
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "by_version_op_model": {
+      "v2|diagnosis|gemma-4-e2b": {
+        "calls": 1,
+        "failed": 0,
+        "input_tokens": 641,
+        "output_tokens": 71,
+        "latency_ms": 2274
+      },
+      "v2|diagnosis_repair|gemma-4-e2b": {
+        "calls": 1,
+        "failed": 0,
+        "input_tokens": 648,
+        "output_tokens": 94,
+        "latency_ms": 1893
+      },
+      "v2|practice|gemma-4-e2b": {
+        "calls": 1,
+        "failed": 0,
+        "input_tokens": 564,
+        "output_tokens": 453,
+        "latency_ms": 7551
+      }
+    },
+    "total_calls": 3
+  }
+}

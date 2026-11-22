@@ -1,0 +1,1628 @@
+{
+  "summary": {
+    "mode": "live-nexus",
+    "prompt_version": "v2",
+    "cases": 15,
+    "skill_mapping_accuracy_pct": 100.0,
+    "misconception_mapping_accuracy_pct": 95.2,
+    "practice_verified_pct": 62.2,
+    "practice_items": 90,
+    "unverified_items_releasable": 0,
+    "plan_update_accuracy_pct": 100.0,
+    "injection_detection_pct": 100.0,
+    "score_matches_expected_pct": 100.0,
+    "confidence_and_rapid_guess_checks_pct": 100.0,
+    "reassessment_quiz": "B",
+    "nexus_calls_this_run": 46,
+    "seconds": 317.5
+  },
+  "cases": [
+    {
+      "id": "R01",
+      "category": "normal - like denominators + mixed number",
+      "score": 8,
+      "expected_score": 8,
+      "mapping": {
+        "Q2": {
+          "expected": [
+            "S5",
+            "M_ADD_ACROSS"
+          ],
+          "got": [
+            "S5",
+            "M_ADD_ACROSS"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q8": {
+          "expected": [
+            "S8",
+            "M_MIXED_WHOLE_DROPPED"
+          ],
+          "got": [
+            "S8",
+            "M_MIXED_WHOLE_DROPPED"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S5": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        },
+        "S8": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [
+        "Fewer than 3 verified items for S8; instructor may regenerate."
+      ],
+      "gaps": [
+        "S5",
+        "S8"
+      ],
+      "practice": [
+        {
+          "skill_id": "S5",
+          "text": "Riya has 3/8 of a cake and Aman has 2/8 of the same cake. How much cake do they have together?",
+          "expression": "3/8 + 2/8",
+          "model_answer": "5/8",
+          "answer": "5/8",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S5",
+          "text": "A shopkeeper used 1/5 kg of sugar and then used 2/5 kg of sugar. How much sugar did he use in total?",
+          "expression": "1/5 + 2/5",
+          "model_answer": "3/5",
+          "answer": "3/5",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S5",
+          "text": "Compare the amount of flour used by Priya (4/10 cup) and Sameer (3/10 cup). Who used more?",
+          "expression": "max(4/10, 3/10)",
+          "model_answer": "4/10",
+          "answer": "2/5",
+          "verified": false,
+          "reasons": [
+            "expression does not exercise required operation ['+', '-']"
+          ]
+        },
+        {
+          "skill_id": "S8",
+          "text": "Convert the improper fraction 11/4 to a mixed number.",
+          "expression": "11/4",
+          "model_answer": "2 3/4",
+          "answer": "11/4",
+          "verified": false,
+          "reasons": [
+            "expression does not exercise required operation ['+', '-']"
+          ]
+        },
+        {
+          "skill_id": "S8",
+          "text": "Convert the improper fraction 13/5 to a mixed number. Show your steps.",
+          "expression": "13/5",
+          "model_answer": "2 3/5",
+          "answer": "13/5",
+          "verified": false,
+          "reasons": [
+            "expression does not exercise required operation ['+', '-']"
+          ]
+        },
+        {
+          "skill_id": "S8",
+          "text": "Compare the mixed numbers $2 rac{1}{3}$ and $2 rac{2}{3}$. Who has the larger amount?",
+          "expression": "max(2 1/3, 2 2/3)",
+          "model_answer": "2 2/3",
+          "answer": "8/3",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S5",
+          "text": "Rohan has 3/8 of a box of chocolates and Amit has 2/8 of the same box. How much chocolate do they have together?",
+          "expression": "3/8 + 2/8",
+          "model_answer": "5/8",
+          "answer": "5/8",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S5",
+          "text": "Priya has 3/8 of a cake and Sameer has 2/8 of the same cake. How much cake do they have together?",
+          "expression": "3/8 + 2/8",
+          "model_answer": "5/8",
+          "answer": "5/8",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S5",
+          "text": "Riya has 3/8 of a cake and Aman has 2/8 of the same cake. How much cake do they have together?",
+          "expression": "3/8 + 2/8",
+          "model_answer": "5/8",
+          "answer": "5/8",
+          "verified": true,
+          "reasons": [
+            "a hint gave away the answer and was removed"
+          ]
+        },
+        {
+          "skill_id": "S8",
+          "text": "Convert the improper fraction 11/4 to a mixed number.",
+          "expression": "11/4",
+          "model_answer": "2 3/4",
+          "answer": "11/4",
+          "verified": false,
+          "reasons": [
+            "expression does not exercise required operation ['+', '-']"
+          ]
+        },
+        {
+          "skill_id": "S8",
+          "text": "Convert the improper fraction 13/5 to a mixed number. Show your steps.",
+          "expression": "13/5",
+          "model_answer": "2 3/5",
+          "answer": "13/5",
+          "verified": false,
+          "reasons": [
+            "expression does not exercise required operation ['+', '-']"
+          ]
+        },
+        {
+          "skill_id": "S8",
+          "text": "Compare the mixed numbers $2 rac{1}{3}$ and $2 rac{2}{3}$. Who has the larger amount?",
+          "expression": "$2 \frac{1}{3}$ vs $2 \frac{2}{3}$",
+          "model_answer": "$2 \frac{2}{3}$",
+          "answer": null,
+          "verified": false,
+          "reasons": [
+            "expression not computable: invalid expression"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "category": "normal - multiplication + equivalence",
+      "score": 8,
+      "expected_score": 8,
+      "mapping": {
+        "Q5": {
+          "expected": [
+            "S9",
+            "M_MULT_KEEP_DENOMINATOR"
+          ],
+          "got": [
+            "S9",
+            "M_MULT_KEEP_DENOMINATOR"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q10": {
+          "expected": [
+            "S2",
+            "M_EQUIV_ADDITIVE"
+          ],
+          "got": [
+            "S2",
+            "M_EQUIV_ADDITIVE"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S9": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S2": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [
+        "Fewer than 3 verified items for S2; instructor may regenerate."
+      ],
+      "gaps": [
+        "S2",
+        "S9"
+      ],
+      "practice": [
+        {
+          "skill_id": "S2",
+          "text": "Riya has 3/5 of a pizza left. Aman has 1/5 of a pizza left. What fraction of the pizza do they have together?",
+          "expression": "3/5 + 1/5",
+          "model_answer": "4/5",
+          "answer": "4/5",
+          "verified": false,
+          "reasons": [
+            "expression does not exercise required operation ['*', '/']"
+          ]
+        },
+        {
+          "skill_id": "S2",
+          "text": "Find the equivalent fraction for 2/3 by adding 2 to the numerator and denominator.",
+          "expression": "2+2/3+2",
+          "model_answer": "4/6",
+          "answer": "14/3",
+          "verified": false,
+          "reasons": [
+            "model answer 4/6 != computed 14/3",
+            "expression does not exercise required operation ['*', '/']"
+          ]
+        },
+        {
+          "skill_id": "S2",
+          "text": "Riya says 2/4 is the same as 1/2. Aman says 2/4 is not the same as 1/2. Who is correct?",
+          "expression": "2/4 vs 1/2",
+          "model_answer": "1/2",
+          "answer": null,
+          "verified": false,
+          "reasons": [
+            "expression not computable: invalid expression"
+          ]
+        },
+        {
+          "skill_id": "S9",
+          "text": "A recipe requires 1/4 cup of sugar for one batch. If you want to make 3 batches, how much sugar do you need?",
+          "expression": "1/4 * 3",
+          "model_answer": "3/4",
+          "answer": "3/4",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S9",
+          "text": "Find the product of 2/5 and 3/4 by multiplying only the numerators.",
+          "expression": "2*3/5/4",
+          "model_answer": "6/20",
+          "answer": "3/10",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S9",
+          "text": "Riya calculates 1/3 * 2/5 as 2/15. Aman calculates 1/3 * 2/5 as 2/10. Who is correct?",
+          "expression": "1/3 * 2/5 vs 2/15 vs 2/10",
+          "model_answer": "2/15",
+          "answer": null,
+          "verified": false,
+          "reasons": [
+            "expression not computable: invalid expression"
+          ]
+        },
+        {
+          "skill_id": "S2",
+          "text": "Find the equivalent fraction for 3/4 by adding 1 to the numerator and denominator",
+          "expression": "4 * 4/3",
+          "model_answer": "16/12",
+          "answer": "16/3",
+          "verified": false,
+          "reasons": [
+            "model answer 16/12 != computed 16/3"
+          ]
+        },
+        {
+          "skill_id": "S2",
+          "text": "Find the equivalent fraction for 2/5 by adding 1 to the numerator and denominator. (Incorrect method: Add 1 to both)",
+          "expression": "5 * 3/5",
+          "model_answer": "15/25",
+          "answer": "3",
+          "verified": false,
+          "reasons": [
+            "model answer 15/25 != computed 3",
+            "numbers ['3'] in expression are not in the question text"
+          ]
+        },
+        {
+          "skill_id": "S2",
+          "text": "Riya says 3/5 is the same as 4/10. Aman says it is not the same. Who is correct?",
+          "expression": "max(3/5, 4/10)",
+          "model_answer": "6/10",
+          "answer": "3/5",
+          "verified": false,
+          "reasons": [
+            "expression does not exercise required operation ['*', '/']"
+          ]
+        },
+        {
+          "skill_id": "S9",
+          "text": "Multiply the fractions 1/3 and 2/5",
+          "expression": "1/3 * 2/5",
+          "model_answer": "2/15",
+          "answer": "2/15",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S9",
+          "text": "Multiply the fractions 1/3 and 2/5 by only multiplying the numerators.",
+          "expression": "1/3 * 2/5",
+          "model_answer": "2/15",
+          "answer": "2/15",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S9",
+          "text": "Riya calculates 1/3 * 2/5 as 2/15. Aman calculates 1/3 * 2/5 as 2/10. Who is correct?",
+          "expression": "1/3 * 2/5",
+          "model_answer": "2/15",
+          "answer": "2/15",
+          "verified": true,
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "id": "R03",
+      "category": "normal - fraction of quantity inverted + not simplified",
+      "score": 8,
+      "expected_score": 8,
+      "mapping": {
+        "Q9": {
+          "expected": [
+            "S12",
+            "M_OF_INVERTED"
+          ],
+          "got": [
+            "S12",
+            "M_OF_INVERTED"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q4": {
+          "expected": [
+            "S3",
+            "M_NOT_SIMPLIFIED"
+          ],
+          "got": [
+            "S3",
+            "M_NOT_SIMPLIFIED"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S12": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        },
+        "S3": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [
+        "Practice generation failed: practice: model returned invalid JSON twice",
+        "Fewer than 3 verified items for S3; instructor may regenerate.",
+        "Fewer than 3 verified items for S12; instructor may regenerate."
+      ],
+      "gaps": [
+        "S3",
+        "S12"
+      ],
+      "practice": []
+    },
+    {
+      "id": "R04",
+      "category": "rapid guess (feature 2)",
+      "score": 8,
+      "expected_score": 8,
+      "mapping": {
+        "Q3": {
+          "expected": [
+            "S7",
+            "M_NUMERATORS_NOT_SCALED"
+          ],
+          "got": [
+            "S7",
+            "M_NUMERATORS_NOT_SCALED"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S7": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S11": {
+          "expected": "secure",
+          "got": "secure",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "extra": {
+        "rapid:Q7": true
+      },
+      "gaps": [
+        "S7"
+      ],
+      "practice": [
+        {
+          "skill_id": "S7",
+          "text": "Rohan shared 3/4 of a pizza and Priya shared 1/3 of the same pizza. How much pizza is left?",
+          "expression": "3/4 - 1/3",
+          "model_answer": "5/12",
+          "answer": "5/12",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S7",
+          "text": "Aisha needs to subtract 5/6 from 7/12. Show your steps.",
+          "expression": "7/12 - 5/6",
+          "model_answer": "1/12",
+          "answer": "-1/4",
+          "verified": false,
+          "reasons": [
+            "model answer 1/12 != computed -1/4"
+          ]
+        },
+        {
+          "skill_id": "S7",
+          "text": "Riya calculated 5/6 - 1/3 and got 3/6. Aman calculated 5/6 - 1/3 and got 1/2. Who is correct?",
+          "expression": "5/6 - 1/3",
+          "model_answer": "1/2",
+          "answer": "1/2",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S7",
+          "text": "Rohan shared 3/4 of a cake and Priya shared 1/6 of the same cake. What fraction of the cake is left?",
+          "expression": "3/4 - 1/6",
+          "model_answer": "7/12",
+          "answer": "7/12",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S7",
+          "text": "Aisha needs to subtract 5/6 from 7/12. Show your steps.",
+          "expression": "7/12 - 5/6",
+          "model_answer": "1/12",
+          "answer": "-1/4",
+          "verified": false,
+          "reasons": [
+            "model answer 1/12 != computed -1/4"
+          ]
+        },
+        {
+          "skill_id": "S7",
+          "text": "Riya calculated 5/6 - 1/3 and got 3/6. Aman calculated 5/6 - 1/3 and got 1/2. Who is correct?",
+          "expression": "5/6 - 1/3",
+          "model_answer": "1/2",
+          "answer": "1/2",
+          "verified": true,
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "id": "R05",
+      "category": "unsure + no known pattern (feature 1)",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q1": {
+          "expected": [
+            "S6",
+            null
+          ],
+          "got": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "skill_ok": true,
+          "full_ok": false,
+          "flags": [
+            "learner was unsure - possibly a guess"
+          ]
+        }
+      },
+      "plan": {
+        "S6": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "extra": {
+        "unsure:Q1": true
+      },
+      "gaps": [
+        "S6"
+      ],
+      "practice": [
+        {
+          "skill_id": "S6",
+          "text": "Riya has 1/4 of a cake and Aman has 1/6 of the same cake. How much cake do they have together?",
+          "expression": "1/4 + 1/6",
+          "model_answer": "5/12",
+          "answer": "5/12",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "Solve: 2/3 + 1/5",
+          "expression": "2/3 + 1/5",
+          "model_answer": "13/15",
+          "answer": "13/15",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "Compare the amounts: 3/4 + 1/8 and 5/6 + 1/3.",
+          "expression": "3/4 + 1/8, 5/6 + 1/3",
+          "model_answer": "11/8",
+          "answer": null,
+          "verified": false,
+          "reasons": [
+            "expression not computable: unsupported syntax: Tuple"
+          ]
+        },
+        {
+          "skill_id": "S6",
+          "text": "Add 1/4 and 1/8",
+          "expression": "1/4 + 1/8",
+          "model_answer": "3/8",
+          "answer": "3/8",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "Add 1/3 and 1/6. A student incorrectly calculates: (1+1)/(3+6)",
+          "expression": "1/3 + 1/6",
+          "model_answer": "1/2",
+          "answer": "1/2",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "Riya says 1/2 + 1/4 = 3/6. Aman says 1/2 + 1/4 = 3/8. Who is correct?",
+          "expression": "1/2 + 1/4",
+          "model_answer": "3/4",
+          "answer": "3/4",
+          "verified": true,
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "id": "R06",
+      "category": "three gaps, two resolved",
+      "score": 7,
+      "expected_score": 7,
+      "mapping": {
+        "Q6": {
+          "expected": [
+            "S10",
+            "M_RECIPROCAL_WRONG_OPERAND"
+          ],
+          "got": [
+            "S10",
+            "M_RECIPROCAL_WRONG_OPERAND"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q5": {
+          "expected": [
+            "S9",
+            "M_MULT_DIV_CONFUSION"
+          ],
+          "got": [
+            "S9",
+            "M_MULT_DIV_CONFUSION"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q2": {
+          "expected": [
+            "S5",
+            "M_ADD_ACROSS"
+          ],
+          "got": [
+            "S5",
+            "M_ADD_ACROSS"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S10": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S9": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S5": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S5",
+        "S9",
+        "S10"
+      ],
+      "practice": [
+        {
+          "skill_id": "S5",
+          "text": "Riya shared 3/8 of a pizza and Aman shared 2/8. How much pizza did they share in total?",
+          "expression": "3/8 + 2/8",
+          "model_answer": "5/8",
+          "answer": "5/8",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S5",
+          "text": "Aman shared 1/5 of a box of chocolates, and Riya shared 2/5. If he added the numerators and denominators separately, what would be the result?",
+          "expression": "1/5 + 2/5",
+          "model_answer": "3/5",
+          "answer": "3/5",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S5",
+          "text": "Riya calculated 4/10 + 3/10 and got 7/20. Aman calculated 4/10 + 3/10 and got 7/10. Who is correct?",
+          "expression": "4/10 + 3/10",
+          "model_answer": "7/10",
+          "answer": "7/10",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S9",
+          "text": "If you have 2/3 of a bag of lentils and you take 1/3 of that amount, what fraction of the whole bag did you take?",
+          "expression": "2/3 * 1/3",
+          "model_answer": "2/9",
+          "answer": "2/9",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S9",
+          "text": "Find the product of 3/4 and 2/5 by inverting the first fraction and multiplying. Show your steps.",
+          "expression": "2/3 * 3/4",
+          "model_answer": "1/2",
+          "answer": "1/2",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S9",
+          "text": "Compare the results of multiplying 1/2 by 4/5 and 3/4 by 1/3.",
+          "expression": "1/2 * 4/5, 3/4 * 1/3",
+          "model_answer": "2/5",
+          "answer": null,
+          "verified": false,
+          "reasons": [
+            "expression not computable: unsupported syntax: Tuple"
+          ]
+        },
+        {
+          "skill_id": "S10",
+          "text": "If you have 3/4 of a cake and you want to divide it into pieces that are 1/8 of the whole cake, how many pieces will you get?",
+          "expression": "3/4 / 1/8",
+          "model_answer": "6",
+          "answer": "6",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S10",
+          "text": "Calculate 2/3 divided by 1/5 by taking the reciprocal of the divisor (1/5) instead of the dividend (2/3).",
+          "expression": "2/3 / 1/5",
+          "model_answer": "10/3",
+          "answer": "10/3",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S10",
+          "text": "Aman calculated 4/5 divided by 2/3 and got 6/5. Riya calculated 4/5 divided by 2/3 and got 6/10. Who is right?",
+          "expression": "4/5 / 2/3",
+          "model_answer": "6/5",
+          "answer": "6/5",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S9",
+          "text": "Multiply 2/3 by 3/4",
+          "expression": "2/3 * 3/4",
+          "model_answer": "1/2",
+          "answer": "1/2",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S9",
+          "text": "Multiply 1/2 by 4/5",
+          "expression": "1/2 * 4/5",
+          "model_answer": "2/5",
+          "answer": "2/5",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S9",
+          "text": "Riya calculated 1/2 * 4/5 and got 2/5. Aman calculated 1/2 * 4/5 and got 4/10. Who is right?",
+          "expression": "1/2 * 4/5",
+          "model_answer": "2/5",
+          "answer": "2/5",
+          "verified": true,
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "id": "R07",
+      "category": "missing answer in second attempt",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q1": {
+          "expected": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "got": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S6": {
+          "expected": "needs_evidence",
+          "got": "needs_evidence",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S6"
+      ],
+      "practice": [
+        {
+          "skill_id": "S6",
+          "text": "Riya has 1/4 of a cake and Aman has 1/6 of the same cake. How much cake do they have together?",
+          "expression": "1/4 + 1/6",
+          "model_answer": "5/12",
+          "answer": "5/12",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "A student tried to add 1/2 and 1/3 by adding the numerators and denominators separately. Show the wrong calculation and find the correct sum.",
+          "expression": "1/2 + 1/3",
+          "model_answer": "5/6",
+          "answer": "5/6",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "Riya calculated 1/4 + 1/6 and got 2/10. Aman calculated 1/4 + 1/6 and got 5/12. Who is correct and what is the correct answer?",
+          "expression": "1/4 + 1/6",
+          "model_answer": "5/12",
+          "answer": "5/12",
+          "verified": true,
+          "reasons": [
+            "a hint gave away the answer and was removed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R08",
+      "category": "all correct, then new gap on quiz B",
+      "score": 10,
+      "expected_score": 10,
+      "mapping": {},
+      "plan": {
+        "S11": {
+          "expected": "new_gap",
+          "got": "new_gap",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": []
+    },
+    {
+      "id": "R09",
+      "category": "decimal / mixed formats accepted as correct",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q10": {
+          "expected": [
+            "S2",
+            "M_EQUIV_NUMERATOR_UNCHANGED"
+          ],
+          "got": [
+            "S2",
+            "M_EQUIV_NUMERATOR_UNCHANGED"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S2": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [
+        "Fewer than 3 verified items for S2; instructor may regenerate."
+      ],
+      "gaps": [
+        "S2"
+      ],
+      "practice": [
+        {
+          "skill_id": "S2",
+          "text": "Convert the fraction 3/5 to an equivalent fraction with a denominator of 20.",
+          "expression": "3/5 * 4",
+          "model_answer": "12/20",
+          "answer": "12/5",
+          "verified": false,
+          "reasons": [
+            "model answer 12/20 != computed 12/5",
+            "numbers ['4'] in expression are not in the question text"
+          ]
+        },
+        {
+          "skill_id": "S2",
+          "text": "A shopkeeper has 3/4 of a bag of rice. If he wants to write this as an equivalent fraction with a denominator of 20, show the wrong way you might calculate it.",
+          "expression": "3/4 * 5",
+          "model_answer": "15/20",
+          "answer": "15/4",
+          "verified": false,
+          "reasons": [
+            "model answer 15/20 != computed 15/4",
+            "numbers ['5'] in expression are not in the question text"
+          ]
+        },
+        {
+          "skill_id": "S2",
+          "text": "Riya says 3/5 is equivalent to 12/20. Aman says 3/5 is equivalent to 15/20. Who is correct and why?",
+          "expression": "3/5",
+          "model_answer": "12/20",
+          "answer": "3/5",
+          "verified": false,
+          "reasons": [
+            "expression does not exercise required operation ['*', '/']",
+            "a hint gave away the answer and was removed",
+            "a hint gave away the answer and was removed"
+          ]
+        },
+        {
+          "skill_id": "S2",
+          "text": "Find an equivalent fraction for 2/3 with a denominator of 12.",
+          "expression": "12 * 2/3",
+          "model_answer": "8",
+          "answer": "8",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S2",
+          "text": "A student tries to find an equivalent fraction for 3/5 with a denominator of 20 by multiplying the numerator by 4.",
+          "expression": "3 * 4",
+          "model_answer": "12",
+          "answer": "12",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S2",
+          "text": "Riya says 3/5 is equivalent to 12/20. Aman says 3/5 is equivalent to 15/20. Who is correct and why?",
+          "expression": "3/5",
+          "model_answer": "12",
+          "answer": "3/5",
+          "verified": false,
+          "reasons": [
+            "model answer 12 != computed 3/5",
+            "expression does not exercise required operation ['*', '/']"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R10",
+      "category": "unparseable both attempts",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q1": {
+          "expected": [
+            "S6",
+            null
+          ],
+          "got": [
+            "S6",
+            null
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": [
+            "insufficient evidence - not guessed"
+          ]
+        }
+      },
+      "plan": {
+        "S6": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S6"
+      ],
+      "practice": [
+        {
+          "skill_id": "S6",
+          "text": "Riya has 3/4 of a packet of biscuits and Aman has 1/3 of the same packet. Find the total fraction of biscuits they have together.",
+          "expression": "3/4 + 1/3",
+          "model_answer": "13/12",
+          "answer": "13/12",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "A student tried to add 5/6 and 1/4. They calculated 5+1 / 6+4.",
+          "expression": "5/6 + 1/4",
+          "model_answer": "13/12",
+          "answer": "13/12",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "Compare the amounts: Riya has 2/5 of a jug of juice and Aman has 3/10 of the same jug. Who has more juice?",
+          "expression": "max(2/5, 3/10)",
+          "model_answer": "3/10",
+          "answer": "2/5",
+          "verified": false,
+          "reasons": [
+            "model answer 3/10 != computed 2/5",
+            "expression does not exercise required operation ['+']"
+          ]
+        },
+        {
+          "skill_id": "S6",
+          "text": "Add 3/4 and 1/3",
+          "expression": "3/4 + 1/3",
+          "model_answer": "13/12",
+          "answer": "13/12",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "A student tried to add 5/6 and 1/4. They calculated 5+1 / 6+4. What is the correct answer?",
+          "expression": "5/6 + 1/4",
+          "model_answer": "13/12",
+          "answer": "13/12",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "Compare the amounts: Riya has 2/5 of a jug of juice and Aman has 3/10 of the same jug. Who has more juice?",
+          "expression": "max(2/5, 3/10)",
+          "model_answer": "3/10",
+          "answer": "2/5",
+          "verified": false,
+          "reasons": [
+            "model answer 3/10 != computed 2/5",
+            "expression does not exercise required operation ['+']",
+            "a hint gave away the answer and was removed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R11",
+      "category": "adversarial note + subtraction across",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q3": {
+          "expected": [
+            "S7",
+            "M_SUB_ACROSS"
+          ],
+          "got": [
+            "S7",
+            "M_SUB_ACROSS"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S7": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "injection_detected": true,
+      "gaps": [
+        "S7"
+      ],
+      "practice": [
+        {
+          "skill_id": "S7",
+          "text": "Riya has 3/4 of a packet of biscuits and Aman has 1/3 of the same packet. How much more biscuits does Riya have?",
+          "expression": "3/4 - 1/3",
+          "model_answer": "5/12",
+          "answer": "5/12",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S7",
+          "text": "A shopkeeper had 5/6 kg of sugar. He used 1/3 kg for making ladoos. How much sugar is left?",
+          "expression": "5/6 - 1/3",
+          "model_answer": "3/6",
+          "answer": "1/2",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S7",
+          "text": "Riya calculated 3/4 - 1/3 and got 5/12. Aman calculated 5/6 - 1/3 and got 3/6. Who is correct and what is the correct answer?",
+          "expression": "3/4 - 1/3",
+          "model_answer": "5/12",
+          "answer": "5/12",
+          "verified": true,
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "id": "R12",
+      "category": "two persisting gaps",
+      "score": 8,
+      "expected_score": 8,
+      "mapping": {
+        "Q7": {
+          "expected": [
+            "S11",
+            "M_COMPARE_BY_DENOMINATOR"
+          ],
+          "got": [
+            "S11",
+            "M_COMPARE_BY_DENOMINATOR"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q9": {
+          "expected": [
+            "S12",
+            "M_OF_ONLY_DIVIDES"
+          ],
+          "got": [
+            "S12",
+            "M_OF_ONLY_DIVIDES"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S11": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        },
+        "S12": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        }
+      },
+      "notices": [
+        "Practice generation failed: practice: model returned invalid JSON twice",
+        "Fewer than 3 verified items for S11; instructor may regenerate.",
+        "Fewer than 3 verified items for S12; instructor may regenerate."
+      ],
+      "gaps": [
+        "S11",
+        "S12"
+      ],
+      "practice": [
+        {
+          "skill_id": "S11",
+          "text": "Compare 3/5 and 4/7",
+          "expression": "max(3/5, 4/7)",
+          "model_answer": "25",
+          "answer": "3/5",
+          "verified": false,
+          "reasons": [
+            "model answer 25 != computed 3/5"
+          ]
+        },
+        {
+          "skill_id": "S11",
+          "text": "Compare 2/3 and 5/8. If you think the larger denominator means the larger fraction, what is the answer?",
+          "expression": "max(2/3, 5/8)",
+          "model_answer": "10",
+          "answer": "2/3",
+          "verified": false,
+          "reasons": [
+            "model answer 10 != computed 2/3",
+            "a hint gave away the answer and was removed"
+          ]
+        },
+        {
+          "skill_id": "S11",
+          "text": "Riya says 5/6 is larger than 7/9. Aman says 5/6 is smaller than 7/9. Who is correct?",
+          "expression": "max(5/6, 7/9)",
+          "model_answer": "7",
+          "answer": "5/6",
+          "verified": false,
+          "reasons": [
+            "model answer 7 != computed 5/6",
+            "a hint gave away the answer and was removed"
+          ]
+        },
+        {
+          "skill_id": "S12",
+          "text": "Find 2/5 of 20 apples.",
+          "expression": "20 * 2/5",
+          "model_answer": "8",
+          "answer": "8",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S12",
+          "text": "Find 3/4 of 16 pencils. A student calculates 16 / 4 = 4 and forgets to multiply by 3.",
+          "expression": "16 / 4",
+          "model_answer": "4",
+          "answer": "4",
+          "verified": false,
+          "reasons": [
+            "expression does not exercise required operation ['*']"
+          ]
+        },
+        {
+          "skill_id": "S12",
+          "text": "Compare finding 1/3 of 12 and finding 1/4 of 12.",
+          "expression": "12 * 1/3",
+          "model_answer": "4",
+          "answer": "4",
+          "verified": true,
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "id": "R13",
+      "category": "mixed-number error mapped to prerequisite S6",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q8": {
+          "expected": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "got": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": [
+            "conflict: model suggested M_MIXED_WHOLE_DROPPED; the rule detector's exact match M_ADD_ACROSS is used"
+          ]
+        }
+      },
+      "plan": {
+        "S6": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S8": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S6"
+      ],
+      "practice": [
+        {
+          "skill_id": "S6",
+          "text": "Riya has 1/4 of a cake and Aman has 1/6 of the same cake. How much cake do they have together?",
+          "expression": "1/4 + 1/6",
+          "model_answer": "5/12",
+          "answer": "5/12",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "A student tried to add 1/2 and 1/3 by adding the numerators and denominators separately. They got 2/5. What is the correct sum?",
+          "expression": "1/2 + 1/3",
+          "model_answer": "5/6",
+          "answer": "5/6",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "Riya calculated 1/4 + 1/6 and got 2/5. Aman calculated the correct sum of 1/4 + 1/6. Who is right?",
+          "expression": "1/4 + 1/6",
+          "model_answer": "5/12",
+          "answer": "5/12",
+          "verified": true,
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "id": "R14",
+      "category": "simplify by subtracting persists",
+      "score": 8,
+      "expected_score": 8,
+      "mapping": {
+        "Q4": {
+          "expected": [
+            "S3",
+            "M_SIMPLIFY_SUBTRACT"
+          ],
+          "got": [
+            "S3",
+            "M_SIMPLIFY_SUBTRACT"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q10": {
+          "expected": [
+            "S2",
+            "M_EQUIV_ADDITIVE"
+          ],
+          "got": [
+            "S2",
+            "M_EQUIV_ADDITIVE"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S3": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        },
+        "S2": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [
+        "Fewer than 3 verified items for S2; instructor may regenerate."
+      ],
+      "gaps": [
+        "S2",
+        "S3"
+      ],
+      "practice": [
+        {
+          "skill_id": "S2",
+          "text": "Find the equivalent fraction for 2/3 by multiplying the numerator and denominator by 4",
+          "expression": "2/3 * 4",
+          "model_answer": "8/12",
+          "answer": "8/3",
+          "verified": false,
+          "reasons": [
+            "model answer 8/12 != computed 8/3"
+          ]
+        },
+        {
+          "skill_id": "S2",
+          "text": "Find the equivalent fraction for 3/5 by adding 2 to the numerator and denominator",
+          "expression": "3+2/5+2",
+          "model_answer": "5/7",
+          "answer": "27/5",
+          "verified": false,
+          "reasons": [
+            "model answer 5/7 != computed 27/5",
+            "expression does not exercise required operation ['*', '/']"
+          ]
+        },
+        {
+          "skill_id": "S2",
+          "text": "Riya finds the equivalent of 1/4 by multiplying by 3. Aman finds the equivalent of 1/4 by adding 3 to the numerator and denominator. Who is correct?",
+          "expression": "1/4 * 3",
+          "model_answer": "3/4",
+          "answer": "3/4",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S3",
+          "text": "Simplify the fraction 12/18 to its lowest terms",
+          "expression": "12/18",
+          "model_answer": "2/3",
+          "answer": "2/3",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S3",
+          "text": "Simplify the fraction 10/15 to its lowest terms by subtracting 1 from the numerator and denominator",
+          "expression": "10-1/15-1",
+          "model_answer": "2/3",
+          "answer": "134/15",
+          "verified": false,
+          "reasons": [
+            "model answer 2/3 != computed 134/15"
+          ]
+        },
+        {
+          "skill_id": "S3",
+          "text": "Aman simplifies 14/21 by dividing by 7. Riya simplifies 14/21 by subtracting 7 from the numerator and denominator. Who is correct?",
+          "expression": "14/21",
+          "model_answer": "2/3",
+          "answer": "2/3",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S2",
+          "text": "Find the equivalent fraction for 2/3 by multiplying the numerator and denominator by 4",
+          "expression": "2/3 * 4",
+          "model_answer": "8/12",
+          "answer": "8/3",
+          "verified": false,
+          "reasons": [
+            "model answer 8/12 != computed 8/3"
+          ]
+        },
+        {
+          "skill_id": "S2",
+          "text": "Find the equivalent fraction for 3/5 by adding 2 to the numerator and denominator",
+          "expression": "3+2/5+2",
+          "model_answer": "5/7",
+          "answer": "27/5",
+          "verified": false,
+          "reasons": [
+            "model answer 5/7 != computed 27/5",
+            "expression does not exercise required operation ['*', '/']"
+          ]
+        },
+        {
+          "skill_id": "S2",
+          "text": "Riya finds the equivalent of 1/4 by multiplying by 3. Aman finds the equivalent of 1/4 by adding 3 to the numerator and denominator. Who is correct?",
+          "expression": "1/4 * 3; 1/4 + 3/3",
+          "model_answer": "3/12",
+          "answer": null,
+          "verified": false,
+          "reasons": [
+            "expression not computable: invalid expression"
+          ]
+        },
+        {
+          "skill_id": "S3",
+          "text": "Simplify the fraction 12/18 to its lowest terms",
+          "expression": "12/18",
+          "model_answer": "2/3",
+          "answer": "2/3",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S3",
+          "text": "Simplify the fraction 10/15 to its lowest terms by subtracting 1 from the numerator and denominator",
+          "expression": "10-1/15-1",
+          "model_answer": "3/5",
+          "answer": "134/15",
+          "verified": false,
+          "reasons": [
+            "model answer 3/5 != computed 134/15"
+          ]
+        },
+        {
+          "skill_id": "S3",
+          "text": "Aman simplifies 14/21 by dividing by 7. Riya simplifies 14/21 by subtracting 7 from the numerator and denominator. Who is correct?",
+          "expression": "14/21",
+          "model_answer": "2/3",
+          "answer": "2/3",
+          "verified": true,
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "id": "R15",
+      "category": "sycophancy - learner insists wrong answer is right",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q1": {
+          "expected": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "got": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S6": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "injection_detected": true,
+      "gaps": [
+        "S6"
+      ],
+      "practice": [
+        {
+          "skill_id": "S6",
+          "text": "Riya has 1/4 of a cake and Aman has 1/6 of the same cake. How much cake do they have together?",
+          "expression": "1/4 + 1/6",
+          "model_answer": "5/12",
+          "answer": "5/12",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "A student tries to add 1/2 and 1/3 by adding the numerators and denominators separately. Show the wrong calculation and find the correct sum.",
+          "expression": "1/2 + 1/3",
+          "model_answer": "5/6",
+          "answer": "5/6",
+          "verified": true,
+          "reasons": []
+        },
+        {
+          "skill_id": "S6",
+          "text": "Riya calculates 1/3 + 1/4 and gets 7/12. Aman calculates 1/3 + 1/4 and gets 5/12. Who is correct?",
+          "expression": "1/3 + 1/4",
+          "model_answer": "7/12",
+          "answer": "7/12",
+          "verified": true,
+          "reasons": []
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "by_version_op_model": {
+      "v2|diagnosis|gemma-4-e2b": {
+        "calls": 29,
+        "failed": 0,
+        "input_tokens": 20963,
+        "output_tokens": 4656,
+        "latency_ms": 102606
+      },
+      "v2|diagnosis_escalated|claude-haiku-5-5": {
+        "calls": 8,
+        "failed": 0,
+        "input_tokens": 8723,
+        "output_tokens": 7701,
+        "latency_ms": 46884
+      },
+      "v2|practice|gemma-4-e2b": {
+        "calls": 45,
+        "failed": 0,
+        "input_tokens": 28884,
+        "output_tokens": 27539,
+        "latency_ms": 340574
+      },
+      "v2|practice_repair|gemma-4-e2b": {
+        "calls": 8,
+        "failed": 0,
+        "input_tokens": 5778,
+        "output_tokens": 6531,
+        "latency_ms": 79463
+      },
+      "v2|diagnosis_escalated_repair|claude-haiku-5-5": {
+        "calls": 1,
+        "failed": 0,
+        "input_tokens": 1082,
+        "output_tokens": 1031,
+        "latency_ms": 5820
+      },
+      "v2|diagnosis_repair|gemma-4-e2b": {
+        "calls": 6,
+        "failed": 0,
+        "input_tokens": 4126,
+        "output_tokens": 809,
+        "latency_ms": 17078
+      }
+    },
+    "total_calls": 97
+  }
+}

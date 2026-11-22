@@ -12,7 +12,7 @@ Nothing is estimated unless it says so. No code was changed by the audit
 |---|---|---|
 | M1 server freezes during AI work | **Fixed** (app + gateway) | status check during a submission: 3.19 s → **0.35 s**, identical to the 0.34–0.42 s baseline on this machine |
 | M2 no real photos / recordings | **Open — needs the team** | — |
-| M3 no live AI evaluation | **Open — needs the real key** | — |
+| M3 no live AI evaluation | **Fixed** | live runs on the real key: skill 100 %, misconception 100 % / 95.2 % (→ 100 % after the R05 fix), plan 100 %, injection 100 %, practice verified 58–62 %, 0 unverified releasable (README, PROMPTS.md) |
 | M4 README puts the key on Render | **Fixed** | README deploy step now points to the gateway; app still refuses to start with both set |
 | M5 children's data | **Open — needs your decisions** (notice text, retention period) | — |
 | S1 storage rewrites | **Partly fixed** — reads no longer write; writes are compact | open a quiz at 600 stored attempts 1,014 → **134 ms**; practice check 1,035 → **262 ms**; file 11.9 → 8.3 MB. A database is still the real fix. |
@@ -24,7 +24,7 @@ Nothing is estimated unless it says so. No code was changed by the audit
 | S7 accessibility | **Fixed** | axe-core: 2 serious rules → **0** on all 19 screens, light/desktop and dark/phone |
 | S8 tests / CI / hooks | **Fixed** | `engine.py` coverage 68 % → **86 %** (total 89 %); 13 detector cases + 5 correct-answer cases tested; `.github/workflows/tests.yml` runs the suite; pre-commit installed and proven to block a staged GitHub token |
 | S9 licences | **Fixed** — `LICENSE` (all rights reserved, assessors may view and run); `THIRD_PARTY_NOTICES.md` (Lucide ISC + Feather MIT text, all dependencies); graphify `LICENSE`, `LICENSE-MIT`, `NOTICE` copied; DESIGN.md's CC BY claim replaced | logo lettering redrawn from Gelasio (SIL OFL) at the same size, position and S/R balance; Gelasio web fonts for the header |
-| S10 docs drift | **Partly fixed** — test counts, PIN behaviour, deploy, storage limits, results steps updated; Word export now builds from `tools/package.json` | DESIGN.md / FEATURES.md still need a classes section |
+| S10 docs drift | **Fixed** — classes sections added to DESIGN.md and FEATURES.md; test counts, PIN behaviour, deploy, storage limits, results steps updated; Word export now builds from `tools/package.json` | all docs current as of 22 Nov 2026 |
 
 Totals after the fixes: **433 tests pass**, Bandit **0** issues (3,661 lines), gitleaks **0** in tracked files.
 

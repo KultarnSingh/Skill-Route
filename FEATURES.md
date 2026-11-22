@@ -45,6 +45,22 @@ Every feature follows the guidelines: all AI through Nexus, grading only against
 | 29 | Security pack | CSP + security headers, hash-chained audit log with verify, gitleaks config, promptfoo red-team via Nexus, "AI-assisted, teacher-reviewed" label | `main.security_headers`, `main.audit/verify_audit`, `.gitleaks.toml`, `security/promptfooconfig.yaml` | OWASP LLM Top 10 (2025) | promptfoo runs with remote generation disabled |
 | 30 | Token savers | Images shrunk to ≤1600 px JPEG; silence cut from recordings (volume threshold, 16 kHz WAV); TTS cache by content hash | `media.js`, `pipeline.synthesise` | Vision token studies; TTS caching | No local AI — plain signal processing |
 
+## Added after the 30 features: classes and a page-based teacher area (22 Nov 2026)
+| # | Feature | Code | Verified by |
+|---|---|---|---|
+| C1 | Classes with class lists (paste or CSV, header rows skipped); the student ID decides the class, unknown IDs refused | `app/school.py`, `main.enrol`, Settings page | `tests/test_classes.py` |
+| C2 | Several quizzes per class, each with default or its own uploaded content | `POST /api/instructor/classes/{id}/quizzes` | `tests/test_classes.py` |
+| C3 | Student start: name + ID → their class's quiz cards → paged quiz | `/api/learner/start`, `renderQuizCards` | browser run, tests |
+| C4 | Teacher sidebar pages; class cards; quiz and student cards; student page with Back and four tabs | `static/app.js` (`goClasses`, `goClass`, `renderStudent`) | design tests, axe-core 0 failures |
+| C5 | Review in four steps with a progress stepper | `reviewWizard`, `wizStepper` | browser run (full review of one student) |
+| C6 | Review queue across classes, with a count badge; stuck students listed as *Needs new practice* until new questions are approved | `goReview`, `main.needs_practice` | `test_stuck_student_is_listed_until_new_questions_are_approved` |
+| C7 | Student results in three steps; practice one question per page with its own Check | `showResults`, `practicePager` | browser run (page 5,620 px → 1,907 px) |
+| C8 | Replacing default content keeps old content for quizzes already taken | `main.set_cfg` | `test_replacing_default_content_keeps_what_students_already_answered` |
+
+## Changes from the live AI evaluation (22 Nov 2026)
+Rule-first diagnosis, unsure-answer and unreadable-answer rules, practice prompt and token-cap fixes, rate-limit pacing and
+the models chosen for this key: see PROMPTS.md ("What the live runs changed in the code") and AUDIT.md.
+
 ## Bugs found and fixed during verification
 1. **Interleaving** could still place two questions of the same skill next to each other at the end (found by a unit test). Fixed by always taking from the skill with the most questions left.
 2. **Escalation false alarm:** a harmless "label removed" flag triggered the stronger model. Fixed by matching only real validation failures.

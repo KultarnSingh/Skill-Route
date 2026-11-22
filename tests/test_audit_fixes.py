@@ -201,3 +201,18 @@ def test_logo_and_headings_use_the_open_licence_font():
         assert (ROOT / f).exists(), f
     assert "SIL Open Font License" in (ROOT / "static" / "fonts" / "OFL.txt").read_text(encoding="utf-8")
     assert "Gelasio" in (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+
+
+# Live finding (R05) -------------------------------------------- an unsure answer with no evidence is not a diagnosis
+def test_unsure_unmatched_answer_gets_no_misconception_without_evidence():
+    tree, key = load_default()
+    graded = engine.grade_attempt(key, {"Q1": "3/5"}, {"Q1": {"conf": "unsure", "ms": 15000}})
+    raw = {"findings": [{"question_id": "Q1", "skill_id": "S6", "misconception_id": "M_ADD_ACROSS", "description": "x",
+                         "confidence": 0.9, "evidence": [{"source": "answer", "quote": "3/5"}]}]}
+    f = pipeline.validate_findings(raw, graded, tree, [], "I was not sure at all.")[0]
+    assert f["misconception_id"] is None and f["ai_misconception_id"] == "M_ADD_ACROSS"
+    assert any("the teacher decides" in x for x in f["flags"])
+    # the same unsure answer WITH supporting working keeps the model's label
+    raw["findings"][0]["evidence"] = [{"source": "working", "quote": "1+2 / 2+3"}]
+    f = pipeline.validate_findings(raw, graded, tree, ["1/2 + 1/3 = 1+2 / 2+3 = 3/5"], "")[0]
+    assert f["misconception_id"] == "M_ADD_ACROSS"

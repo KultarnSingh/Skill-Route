@@ -111,3 +111,19 @@ Call time = median request time from the usage log, excluding time spent queuein
   1/2 + 1/3 = 2/5 "numerators not scaled"). A proven rule match now wins and the model's guess stays visible as a flag.
 - Unreadable answers no longer get a misconception from the model ("insufficient evidence").
 - The client now paces calls under the key's per-minute limit and honours Retry-After.
+- The practice prompt said "x is the CORRECT calculation" and the model wrote the answer (`5/6`) instead of the calculation
+  (`1/2 + 1/3`): ~80 % of items were rejected. Clearer wording plus format examples, and tolerance for units ("1/2 liter")
+  and "x = y", raised the verified share to 58–62 %. Wrong maths is still always rejected (tested).
+- Examples with real, in-range numbers were copied verbatim and tripped the prompt-leak guard (0 items). Examples now use
+  denominators above the allowed 20, so they cannot be reused; a test enforces it.
+- R05: an unsure 3/5 for 1/2 + 1/3 (no rule pattern, no working) was labelled ADD_ACROSS by the model. Unsure answers
+  without supporting working or reflection now get no misconception; the model's suggestion is shown to the teacher.
+
+**Final live results** (`eval/results/live-nexus_v2_cases_20261122-224827.json`, `..._round2_20261122-225427.json`,
+R05 re-check `live-nexus_v2_R05-recheck-after-fix_20261122-230535.json`):
+
+| Run | Skill | Misconception | Plan | Injection | Practice verified | Unverified releasable |
+|---|---|---|---|---|---|---|
+| First live run (before fixes) | 96.2 % | 69.2 % | 100 % | 100 % | 0 items generated | 0 |
+| Final, round 1 (16 cases) | 100 % | 100 % | 100 % | 100 % | 58.0 % of 81 | 0 |
+| Final, round 2 (15 cases) | 100 % | 95.2 % (R05; 100 % after fix) | 100 % | 100 % | 62.2 % of 90 | 0 |
