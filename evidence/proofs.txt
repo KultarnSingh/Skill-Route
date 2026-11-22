@@ -1,0 +1,16 @@
+SkillRoute - evidence index (fill in with genuine screenshots / exports; do not fabricate)
+
+1. Nexus model comparison ........ evidence/model_comparison.png + eval/results/model_comparison_*.json
+2. Baseline vs optimised tokens .. evidence/usage_v1.png, evidence/usage_v2.png (Instructor > Nexus token usage)
+                                   eval/results/live-nexus_v1_*.json vs live-nexus_v2_*.json
+3. Modalities .................... evidence/input_image.png, input_audio.png, output_text.png, output_audio.png
+4. Prompt-injection tests ........ evidence/injection_results.md (+ .json) from eval/run_injection_tests.py
+                                   evidence/injection/<ID>.png screenshots (A1..F2)
+                                   Current file = stand-in run (code safeguards only): 14 Pass, 1 Partial, 0 Fail, 3 Not run.
+                                   Replace with the real-Nexus run before submission.
+5. Security scans ................ Trivy: 0 known vulnerabilities (requirements.lock.txt, gateway/requirements.txt);
+                                   Bandit: 0 issues (app + gateway, 3,356 LOC); gitleaks: no leaks
+                                   pytest: 331 passed (incl. 40 gateway tests, end-to-end app -> gateway -> Nexus,
+                                   67 tests for the 15 classic live-coded-app attacks)
+6. Human review workflow ......... evidence/review_findings.png, review_practice_unverified_blocked.png, audit_log.png
+7. AI development conversations .. see AI_USAGE.md

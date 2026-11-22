@@ -1,0 +1,56 @@
+{
+  "seed": 7,
+  "problems": 500,
+  "checks_passed": 5955,
+  "checks_total": 5955,
+  "ambiguous_skipped": 123,
+  "seconds": 0.22,
+  "by_check": {
+    "evaluator": {
+      "passed": 492,
+      "total": 492,
+      "pct": 100.0
+    },
+    "detector": {
+      "passed": 963,
+      "total": 963,
+      "pct": 100.0
+    },
+    "grading_formats": {
+      "passed": 1234,
+      "total": 1234,
+      "pct": 100.0
+    },
+    "wrong_never_correct": {
+      "passed": 492,
+      "total": 492,
+      "pct": 100.0
+    },
+    "practice_verify": {
+      "passed": 492,
+      "total": 492,
+      "pct": 100.0
+    },
+    "worked_steps": {
+      "passed": 492,
+      "total": 492,
+      "pct": 100.0
+    },
+    "spoken": {
+      "passed": 474,
+      "total": 474,
+      "pct": 100.0
+    },
+    "interleave": {
+      "passed": 332,
+      "total": 332,
+      "pct": 100.0
+    },
+    "claim_checker": {
+      "passed": 984,
+      "total": 984,
+      "pct": 100.0
+    }
+  },
+  "first_failures": []
+}

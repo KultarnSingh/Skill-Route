@@ -1,0 +1,21 @@
+Copyright (c) 2026 the SkillRoute team (the team members named in README.md). All rights reserved.
+
+This repository - its source code, documentation, quiz content (skill trees, answer keys, practice
+templates, evaluation cases), designs, and the SkillRoute name and crest - is proprietary.
+
+No licence is granted to use, copy, modify, merge, publish, distribute, sublicense or sell any part
+of it, in whole or in part, without the prior written permission of the copyright holders.
+
+Permission is given only for the following, and only for as long as needed:
+  * course instructors, assessors and examiners may view, download, install and run this repository
+    to evaluate the project;
+  * GitHub or any other hosting service may store and display it as part of providing that service.
+
+Third-party components keep their own licences (MIT, BSD, Apache-2.0, ISC and others). They are
+listed, with the notices their licences require, in THIRD_PARTY_NOTICES.md and in each component's
+own licence file. Nothing in this file restricts the rights those licences give you for those
+components.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL
+THE COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE
+OR ITS USE.

@@ -1,0 +1,8 @@
+# Binary files: never diff them as text (Git for Windows otherwise calls docx2txt for .docx, which breaks the
+# gitleaks pre-commit scan when that tool is not installed).
+*.docx  binary
+*.pdf   binary
+*.png   binary
+*.jpg   binary
+*.ttf   binary
+*.woff2 binary

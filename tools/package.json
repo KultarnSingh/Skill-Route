@@ -1,0 +1,9 @@
+{
+  "name": "skillroute-tools",
+  "private": true,
+  "description": "Dev-only: builds the Word copies in word-docs/ (node tools/md2docx.js ...). Run `npm ci` in this folder first.",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "docx": "9.5.1"
+  }
+}

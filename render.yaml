@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: skillroute
+    runtime: python
+    plan: starter            # the smallest paid type: free instances can't have a persistent disk
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # Render's own disk is wiped on every deploy and restart: keep submissions, reviews and audio on a
+    # persistent disk instead (needs a paid instance type).
+    disk:
+      name: skillroute-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: SKILLROUTE_RUNTIME
+        value: /var/data/runtime
+      # Key stays OFF the cloud: the app calls your private gateway (gateway/DEPLOY.md)
+      - key: GATEWAY_URL
+        sync: false
+      - key: GATEWAY_TOKEN
+        sync: false
+      # Render's proxy appends the real client IP as the last X-Forwarded-For entry
+      - key: SKILLROUTE_TRUSTED_PROXY
+        value: "1"
+      - key: INSTRUCTOR_PIN
+        sync: false
+      - key: PROMPT_VERSION
+        value: v2

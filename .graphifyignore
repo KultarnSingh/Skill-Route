@@ -1,0 +1,5 @@
+# graphify: also skip these (on top of .gitignore, which already keeps out .venv, secrets and learner data)
+word-docs/
+evidence/
+.claude/
+tools/node_modules/

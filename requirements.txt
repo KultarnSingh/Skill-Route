@@ -1,0 +1,10 @@
+# Pinned after a Trivy vulnerability scan (see SECURITY.md). Full resolved tree: requirements.lock.txt
+fastapi==0.165.0
+starlette==1.10.0
+uvicorn[standard]==0.54.0
+httpx==0.28.1
+pydantic==2.14.4
+python-multipart==0.0.34
+python-dotenv==1.2.4
+pillow==13.0.0
+pytest==9.1.1

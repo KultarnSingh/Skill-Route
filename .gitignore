@@ -1,0 +1,27 @@
+# ---- secrets: never commit ----
+.env
+.env.*
+!.env.example
+*.env
+*.dpapi
+skillroute.edit.env
+gateway/data/
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials*.json
+service-account*.json
+# ---- runtime data (may contain learner data) ----
+data/runtime/
+data/runtime_demo/
+# ---- build / tooling ----
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+tools/node_modules/
+# ---- graphify: keep the graph, not its cache ----
+graphify-out/cache/
+graphify-out/.graphify_*

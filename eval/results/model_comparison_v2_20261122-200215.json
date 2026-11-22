@@ -1,0 +1,42 @@
+{
+  "nova-micro": {
+    "accuracy_pct": 65.4,
+    "failures": 0,
+    "cases": 15,
+    "mean_input_tokens": 718,
+    "mean_output_tokens": 237,
+    "mean_latency_ms": 7143
+  },
+  "gemma-4-e2b": {
+    "accuracy_pct": 80.8,
+    "failures": 2,
+    "cases": 15,
+    "mean_input_tokens": 746,
+    "mean_output_tokens": 210,
+    "mean_latency_ms": 8392
+  },
+  "claude-haiku-5-5": {
+    "accuracy_pct": 0.0,
+    "failures": 15,
+    "cases": 15,
+    "mean_input_tokens": null,
+    "mean_output_tokens": null,
+    "mean_latency_ms": null
+  },
+  "gpt-6-luna": {
+    "accuracy_pct": 61.5,
+    "failures": 3,
+    "cases": 15,
+    "mean_input_tokens": 625,
+    "mean_output_tokens": 246,
+    "mean_latency_ms": 7222
+  },
+  "llama3-8b-instruct": {
+    "accuracy_pct": 57.7,
+    "failures": 1,
+    "cases": 15,
+    "mean_input_tokens": 635,
+    "mean_output_tokens": 133,
+    "mean_latency_ms": 6703
+  }
+}

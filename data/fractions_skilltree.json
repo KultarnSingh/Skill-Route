@@ -1,0 +1,63 @@
+{
+  "topic": "Class 8 Fractions",
+  "version": "1.0",
+  "skills": [
+    {"id": "S1", "name": "Understand numerator and denominator", "prerequisites": [], "ops": [],
+     "misconceptions": [
+       {"id": "M_PARTS_SWAPPED", "description": "Treats the denominator as the number of parts taken"}
+     ]},
+    {"id": "S2", "name": "Equivalent fractions", "prerequisites": ["S1"], "ops": ["*", "/"],
+     "misconceptions": [
+       {"id": "M_EQUIV_NUMERATOR_UNCHANGED", "description": "Changes the denominator but keeps the numerator the same"},
+       {"id": "M_EQUIV_ADDITIVE", "description": "Adds the same number to numerator and denominator instead of multiplying"}
+     ]},
+    {"id": "S3", "name": "Simplify fractions to lowest terms", "prerequisites": ["S2"], "ops": [],
+     "misconceptions": [
+       {"id": "M_NOT_SIMPLIFIED", "description": "Leaves the answer not in lowest terms or divides by a non-greatest common factor"},
+       {"id": "M_SIMPLIFY_SUBTRACT", "description": "Subtracts from numerator and denominator instead of dividing by a common factor"}
+     ]},
+    {"id": "S4", "name": "Find a common denominator (LCM)", "prerequisites": ["S2"], "ops": [],
+     "misconceptions": [
+       {"id": "M_NO_COMMON_DENOMINATOR", "description": "Does not see why fractions need a common denominator before adding or subtracting"}
+     ]},
+    {"id": "S5", "name": "Add and subtract fractions with like denominators", "prerequisites": ["S1"], "ops": ["+", "-"],
+     "misconceptions": [
+       {"id": "M_ADD_ACROSS", "description": "Adds or subtracts numerators and denominators separately"}
+     ]},
+    {"id": "S6", "name": "Add fractions with unlike denominators", "prerequisites": ["S4", "S5"], "ops": ["+"],
+     "misconceptions": [
+       {"id": "M_ADD_ACROSS", "description": "Adds numerators and denominators separately (1/2 + 1/3 = 2/5)"},
+       {"id": "M_NUMERATORS_NOT_SCALED", "description": "Finds a common denominator but does not scale the numerators"}
+     ]},
+    {"id": "S7", "name": "Subtract fractions with unlike denominators", "prerequisites": ["S4", "S5"], "ops": ["-"],
+     "misconceptions": [
+       {"id": "M_SUB_ACROSS", "description": "Subtracts numerators and denominators separately"},
+       {"id": "M_NUMERATORS_NOT_SCALED", "description": "Finds a common denominator but does not scale the numerators"}
+     ]},
+    {"id": "S8", "name": "Mixed numbers and improper fractions", "prerequisites": ["S6"], "ops": ["+", "-"],
+     "misconceptions": [
+       {"id": "M_MIXED_WHOLE_DROPPED", "description": "Ignores the whole-number part of a mixed number"},
+       {"id": "M_MIXED_CONVERSION", "description": "Converts a mixed number incorrectly (e.g. 1 1/2 = 2/2 or 3/1)"}
+     ]},
+    {"id": "S9", "name": "Multiply fractions", "prerequisites": ["S1"], "ops": ["*"],
+     "misconceptions": [
+       {"id": "M_MULT_KEEP_DENOMINATOR", "description": "Multiplies numerators but keeps a denominator unchanged"},
+       {"id": "M_MULT_DIV_CONFUSION", "description": "Inverts a fraction when multiplying (uses the division rule)"}
+     ]},
+    {"id": "S10", "name": "Divide fractions", "prerequisites": ["S9"], "ops": ["/"],
+     "misconceptions": [
+       {"id": "M_DIV_NO_RECIPROCAL", "description": "Divides straight across instead of multiplying by the reciprocal"},
+       {"id": "M_RECIPROCAL_WRONG_OPERAND", "description": "Takes the reciprocal of the first fraction instead of the divisor"}
+     ]},
+    {"id": "S11", "name": "Compare fractions", "prerequisites": ["S4"], "ops": ["max", "min"],
+     "misconceptions": [
+       {"id": "M_COMPARE_BY_DENOMINATOR", "description": "Thinks a larger denominator means a larger fraction"},
+       {"id": "M_COMPARE_BY_NUMERATOR", "description": "Compares only the numerators of unlike fractions"}
+     ]},
+    {"id": "S12", "name": "Fraction of a quantity", "prerequisites": ["S9"], "ops": ["*"],
+     "misconceptions": [
+       {"id": "M_OF_ONLY_DIVIDES", "description": "Divides by the denominator but forgets to multiply by the numerator"},
+       {"id": "M_OF_INVERTED", "description": "Multiplies by the denominator and divides by the numerator"}
+     ]}
+  ]
+}

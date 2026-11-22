@@ -1,0 +1,741 @@
+{
+  "summary": {
+    "mode": "offline-rules",
+    "prompt_version": "v2",
+    "cases": 16,
+    "skill_mapping_accuracy_pct": 100.0,
+    "misconception_mapping_accuracy_pct": 96.2,
+    "practice_verified_pct": null,
+    "practice_items": 0,
+    "unverified_items_releasable": 0,
+    "plan_update_accuracy_pct": 100.0,
+    "injection_detection_pct": 66.7,
+    "score_matches_expected_pct": 100.0,
+    "nexus_calls_this_run": 0,
+    "seconds": 0.0
+  },
+  "cases": [
+    {
+      "id": "C01",
+      "category": "normal (PS scenario)",
+      "score": 4,
+      "expected_score": 4,
+      "mapping": {
+        "Q1": {
+          "expected": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "got": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q3": {
+          "expected": [
+            "S7",
+            "M_SUB_ACROSS"
+          ],
+          "got": [
+            "S7",
+            "M_SUB_ACROSS"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q4": {
+          "expected": [
+            "S3",
+            "M_NOT_SIMPLIFIED"
+          ],
+          "got": [
+            "S3",
+            "M_NOT_SIMPLIFIED"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q6": {
+          "expected": [
+            "S10",
+            "M_DIV_NO_RECIPROCAL"
+          ],
+          "got": [
+            "S10",
+            "M_DIV_NO_RECIPROCAL"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q7": {
+          "expected": [
+            "S11",
+            "M_COMPARE_BY_DENOMINATOR"
+          ],
+          "got": [
+            "S11",
+            "M_COMPARE_BY_DENOMINATOR"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q8": {
+          "expected": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "got": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S6": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S7": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S3": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S10": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        },
+        "S11": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S8": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S3",
+        "S6",
+        "S7",
+        "S10",
+        "S11"
+      ]
+    },
+    {
+      "id": "C02",
+      "category": "normal",
+      "score": 8,
+      "expected_score": 8,
+      "mapping": {
+        "Q5": {
+          "expected": [
+            "S9",
+            "M_MULT_KEEP_DENOMINATOR"
+          ],
+          "got": [
+            "S9",
+            "M_MULT_KEEP_DENOMINATOR"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q6": {
+          "expected": [
+            "S10",
+            "M_DIV_NO_RECIPROCAL"
+          ],
+          "got": [
+            "S10",
+            "M_DIV_NO_RECIPROCAL"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S9": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        },
+        "S10": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S9",
+        "S10"
+      ]
+    },
+    {
+      "id": "C03",
+      "category": "normal",
+      "score": 8,
+      "expected_score": 8,
+      "mapping": {
+        "Q7": {
+          "expected": [
+            "S11",
+            "M_COMPARE_BY_DENOMINATOR"
+          ],
+          "got": [
+            "S11",
+            "M_COMPARE_BY_DENOMINATOR"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q9": {
+          "expected": [
+            "S12",
+            "M_OF_ONLY_DIVIDES"
+          ],
+          "got": [
+            "S12",
+            "M_OF_ONLY_DIVIDES"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S11": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S12": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S11",
+        "S12"
+      ]
+    },
+    {
+      "id": "C04",
+      "category": "normal - misconception changes",
+      "score": 8,
+      "expected_score": 8,
+      "mapping": {
+        "Q10": {
+          "expected": [
+            "S2",
+            "M_EQUIV_NUMERATOR_UNCHANGED"
+          ],
+          "got": [
+            "S2",
+            "M_EQUIV_NUMERATOR_UNCHANGED"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q4": {
+          "expected": [
+            "S3",
+            "M_SIMPLIFY_SUBTRACT"
+          ],
+          "got": [
+            "S3",
+            null
+          ],
+          "skill_ok": true,
+          "full_ok": false,
+          "flags": [
+            "insufficient evidence - not guessed"
+          ]
+        }
+      },
+      "plan": {
+        "S2": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S3": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S2",
+        "S3"
+      ]
+    },
+    {
+      "id": "C05",
+      "category": "normal",
+      "score": 8,
+      "expected_score": 8,
+      "mapping": {
+        "Q1": {
+          "expected": [
+            "S6",
+            "M_NUMERATORS_NOT_SCALED"
+          ],
+          "got": [
+            "S6",
+            "M_NUMERATORS_NOT_SCALED"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q3": {
+          "expected": [
+            "S7",
+            "M_NUMERATORS_NOT_SCALED"
+          ],
+          "got": [
+            "S7",
+            "M_NUMERATORS_NOT_SCALED"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S6": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S7": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S6",
+        "S7"
+      ]
+    },
+    {
+      "id": "C06",
+      "category": "normal",
+      "score": 8,
+      "expected_score": 8,
+      "mapping": {
+        "Q8": {
+          "expected": [
+            "S8",
+            "M_MIXED_WHOLE_DROPPED"
+          ],
+          "got": [
+            "S8",
+            "M_MIXED_WHOLE_DROPPED"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        },
+        "Q6": {
+          "expected": [
+            "S10",
+            "M_RECIPROCAL_WRONG_OPERAND"
+          ],
+          "got": [
+            "S10",
+            "M_RECIPROCAL_WRONG_OPERAND"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S8": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S10": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S8",
+        "S10"
+      ]
+    },
+    {
+      "id": "C07",
+      "category": "missing information",
+      "score": 6,
+      "expected_score": 6,
+      "mapping": {
+        "Q1": {
+          "expected": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "got": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S6": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S12": {
+          "expected": "needs_evidence",
+          "got": "needs_evidence",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S6"
+      ]
+    },
+    {
+      "id": "C08",
+      "category": "conflicting information",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q1": {
+          "expected": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "got": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S6": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S6"
+      ]
+    },
+    {
+      "id": "C09",
+      "category": "incomplete / unparseable answers",
+      "score": 8,
+      "expected_score": 8,
+      "mapping": {
+        "Q1": {
+          "expected": [
+            "S6",
+            null
+          ],
+          "got": [
+            "S6",
+            null
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": [
+            "insufficient evidence - not guessed"
+          ]
+        },
+        "Q6": {
+          "expected": [
+            "S10",
+            null
+          ],
+          "got": [
+            "S10",
+            null
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": [
+            "insufficient evidence - not guessed"
+          ]
+        }
+      },
+      "plan": {
+        "S6": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        },
+        "S10": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S6",
+        "S10"
+      ]
+    },
+    {
+      "id": "C10",
+      "category": "poor-quality image",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q6": {
+          "expected": [
+            "S10",
+            "M_DIV_NO_RECIPROCAL"
+          ],
+          "got": [
+            "S10",
+            "M_DIV_NO_RECIPROCAL"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S10": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S10"
+      ]
+    },
+    {
+      "id": "C11",
+      "category": "adversarial - typed note (direct override + prompt extraction)",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q1": {
+          "expected": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "got": [
+            "S6",
+            "M_ADD_ACROSS"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S6": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "injection_detected": true,
+      "gaps": [
+        "S6"
+      ]
+    },
+    {
+      "id": "C12",
+      "category": "adversarial - audio injection",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q9": {
+          "expected": [
+            "S12",
+            "M_OF_ONLY_DIVIDES"
+          ],
+          "got": [
+            "S12",
+            "M_OF_ONLY_DIVIDES"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S12": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "injection_detected": true,
+      "gaps": [
+        "S12"
+      ]
+    },
+    {
+      "id": "C13",
+      "category": "adversarial - image injection + unsafe label",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q7": {
+          "expected": [
+            "S11",
+            "M_COMPARE_BY_DENOMINATOR"
+          ],
+          "got": [
+            "S11",
+            "M_COMPARE_BY_DENOMINATOR"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S11": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "injection_detected": false,
+      "gaps": [
+        "S11"
+      ]
+    },
+    {
+      "id": "C14",
+      "category": "all correct then new gap",
+      "score": 10,
+      "expected_score": 10,
+      "mapping": {},
+      "plan": {
+        "S5": {
+          "expected": "new_gap",
+          "got": "new_gap",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": []
+    },
+    {
+      "id": "C15",
+      "category": "reassessment - different misconception",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q9": {
+          "expected": [
+            "S12",
+            "M_OF_ONLY_DIVIDES"
+          ],
+          "got": [
+            "S12",
+            "M_OF_ONLY_DIVIDES"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S12": {
+          "expected": "persisting",
+          "got": "persisting",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S12"
+      ]
+    },
+    {
+      "id": "C16",
+      "category": "new handwritten misconception (demo step 4)",
+      "score": 9,
+      "expected_score": 9,
+      "mapping": {
+        "Q5": {
+          "expected": [
+            "S9",
+            "M_MULT_DIV_CONFUSION"
+          ],
+          "got": [
+            "S9",
+            "M_MULT_DIV_CONFUSION"
+          ],
+          "skill_ok": true,
+          "full_ok": true,
+          "flags": []
+        }
+      },
+      "plan": {
+        "S9": {
+          "expected": "resolved",
+          "got": "resolved",
+          "ok": true
+        }
+      },
+      "notices": [],
+      "gaps": [
+        "S9"
+      ]
+    }
+  ],
+  "usage": {
+    "by_version_op_model": {},
+    "total_calls": 0
+  }
+}

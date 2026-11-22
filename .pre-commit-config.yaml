@@ -1,0 +1,13 @@
+# Blocks commits that contain secrets.   pip install pre-commit && pre-commit install
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.2
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: no-env-files
+        name: block .env files
+        entry: .env files must never be committed (only .env.example)
+        language: fail
+        files: '(^|/)\.env($|\.(?!example$))'
