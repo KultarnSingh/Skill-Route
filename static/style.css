@@ -47,7 +47,6 @@
   --ink-2: #333333;
   --muted: #595959;
   --line: rgb(0 0 0 / 0.10);
-  --scrim: rgb(0 0 0 / 0.32);   /* behind the sliding menu */
   --field-line: #8a8a8a;
   --accent: #111111;
   --accent-ink: #ffffff;
@@ -99,7 +98,6 @@
     --ink-2: #dcdcdc;
     --muted: #a8a8a8;
     --line: rgb(255 255 255 / 0.10);
-    --scrim: rgb(0 0 0 / 0.60);
     --field-line: #767676;
     --accent: #f2f2f2;
     --accent-ink: #111111;
@@ -741,15 +739,3 @@ ol.steps { margin: var(--s2) 0 0; padding-left: var(--s5); }
 .dt-students :is(.dt-head, .dt-row) { grid-template-columns: minmax(0,2fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.1fr) minmax(0,.8fr) var(--s5); }
 .dt-attempts :is(.dt-head, .dt-row) { grid-template-columns: minmax(0,1.2fr) minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.2fr) var(--s5); }
 @media (max-width: 720px) { .dtable .dt-row { grid-template-columns: minmax(0, 1fr) var(--s5); } }
-
-/* the teacher menu is hidden; the Menu button slides it in from the left over the page (Escape or a click outside closes it) */
-.t-app, .t-app.menu-open { display: block; }
-.menu-btn { margin: 0 0 var(--s4); }
-.t-app .t-side { display: none; }
-.t-app.menu-open .t-side { display: flex; flex-direction: column; position: fixed; z-index: 20; top: 0; bottom: 0; left: 0;
-  width: min(300px, 86vw); min-height: 0; padding: var(--s6) var(--s4); overflow-y: auto; border: 0; border-right: var(--hairline) solid var(--line);
-  background: var(--surface); box-shadow: var(--shadow-2); animation: slide-in var(--dur) var(--ease-out) both; }
-.t-app.menu-open .t-nav { width: 100%; flex: none; }
-.t-app.menu-open .t-signout { margin: var(--s4) 0 0; }
-.t-backdrop { position: fixed; inset: 0; z-index: 19; background: var(--scrim); }
-@keyframes slide-in { from { transform: translateX(-100%); } to { transform: none; } }
