@@ -784,3 +784,7 @@ table.marked td.result > span:last-child { margin-left: var(--s1); font-weight: 
 #startStep .row > button, #startStep .row > .button-link { font-size: var(--fs-body); font-weight: var(--w-strong); justify-content: center; text-align: center;
   border: var(--hairline) solid var(--field-line); }
 #startStep .row > button { font-weight: 700; -webkit-font-smoothing: auto; border-color: var(--accent); }
+/* each start button lines up under the box above it: same two columns, same gap, full column width */
+#startStep .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
+#startStep .row > button, #startStep .row > .button-link { width: 100%; min-width: 0; }
+@media (max-width: 640px) { #startStep .row { grid-template-columns: 1fr; } }
