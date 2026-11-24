@@ -30,7 +30,7 @@ from starlette.concurrency import run_in_threadpool  # noqa: E402
 from pydantic import BaseModel, ConfigDict, Field, field_validator  # noqa: E402
 
 from . import extras, nexus, pipeline, prompts, school, store  # noqa: E402
-from .config import (ConfigError, add_misconception, load_default, load_default_b, skill_map,  # noqa: E402
+from .config import (ConfigError, add_misconception, load_default, load_default_b, skill_map, topo_order,  # noqa: E402
                      validate_answer_key, validate_skill_tree)
 from .security import UploadError, check_audio, check_image, clean_text, sanitize_image  # noqa: E402
 from .secrets_guard import contains_secret, install_log_redaction, startup_problems  # noqa: E402
@@ -336,6 +336,36 @@ def explanation_view(e: dict, streak: int) -> dict:
             "worked_steps": extras.faded(e.get("worked_steps", []), streak)}      # #14 fading
 
 
+def route_view(a: dict, cfg: dict, mastery: dict) -> list[dict]:
+    """The student's route (SkillRoute's signature): every skill in their quiz as a stop, in prerequisite order.
+    secure = all its answers right; detour = a confirmed gap to practise; fixed = that gap mastered or resolved;
+    waiting = out of fresh questions, the teacher is adding more; checked = answered wrong but no gap confirmed."""
+    tree = cfg["skill_tree"]
+    names = skill_map(tree)
+    graded = a["attempt1"]["graded"]
+    tested = {g["skill"] for g in graded}
+    gaps = {g["skill_id"] for g in a.get("gaps", [])}
+    plan = {s["skill_id"]: s["status"] for s in (a.get("plan") or {}).get("skills", [])}
+    stops = []
+    for sid in topo_order(tree):
+        if sid not in tested and sid not in gaps:
+            continue
+        m = mastery.get(sid) or {}
+        if plan.get(sid) in ("persisting", "new_gap"):
+            state = "waiting" if m.get("out_of_items") else "detour"
+        elif sid in gaps:
+            state = ("fixed" if m.get("mastered") or plan.get(sid) in ("resolved", "secure")
+                     else "waiting" if m.get("out_of_items") else "detour")
+        else:
+            state = "secure" if all(g["status"] == "correct" for g in graded if g["skill"] == sid) else "checked"
+        fresh = m.get("fresh_items")
+        if fresh is None and sid in gaps:                # not practised yet: every approved question is still fresh
+            fresh = sum(1 for p in a.get("practice", []) if p["status"] == "approved" and p["skill_id"] == sid)
+        stops.append({"skill_id": sid, "name": names[sid]["name"], "state": state,
+                      "fresh_items": fresh, "streak": min(3, m.get("current_streak", 0))})
+    return stops
+
+
 def learner_view(a: dict, cfg: dict) -> dict:
     """What a learner may see. Nothing unreviewed, no answer key, no unapproved practice."""
     skills = skill_map(cfg["skill_tree"])
@@ -359,6 +389,7 @@ def learner_view(a: dict, cfg: dict) -> dict:
                              "hints": p.get("hints") or ([p["hint"]] if p.get("hint") else [])}
                             for p in a["practice"] if p["status"] == "approved"]
         view["mastery"] = mastery
+        view["route"] = route_view(a, cfg, mastery)
         view["teachback"] = a.get("teachback", {})
         rk = reassess_key(cfg)
         view["reassessment_quiz"] = rk.get("quiz_id")

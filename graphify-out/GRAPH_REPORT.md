@@ -1,30 +1,30 @@
 # Graph Report - skillroute  (2026-11-24)
 
 ## Corpus Check
-- 101 files · ~156,293 words
+- 101 files · ~157,357 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: (none) 7, .example 2, .woff2 2)
 
 ## Summary
-- 1153 nodes · 2987 edges · 65 communities (50 shown, 15 thin omitted)
+- 1173 nodes · 3025 edges · 72 communities (52 shown, 20 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 143 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `07e29b25`
+- Built from commit: `bb5cf43e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - app.js
-- os
+- secrets_tool.py
 - re
 - gateway.py
 - SkillRoute — AI misconception diagnosis & verified practice
 - pipeline.py
 - nexus.py
 - test_secrets.py
-- extras.py
+- FEATURES.md — Additional features (all 30 implemented)
 - rate_limit
 - all_correct
 - test_attacks.py
@@ -34,13 +34,13 @@
 - lock
 - engine.py
 - load
-- chat
+- _post
 - config
 - Should fix
 - released
 - test_audit_fixes.py
 - md2docx.js
-- redraw_logo_letters.py
+- startup_problems
 - test_classes.py
 - one_at_a_time
 - DESIGN.md — SkillRoute (Problem Statement 16)
@@ -54,66 +54,67 @@
 - test_end_to_end_app_to_gateway_to_nexus
 - prompts.py
 - PROMPTS.md
-- run_eval.py
+- security.py
 - Third-party notices
 - redact
-- NexusError
+- _cfg
 - injection_tests.md
 - AUDIO_SCRIPTS.md
 - time
-- update_plan
-- round3_random.py
-- load_default
-- gateway_mode
-- evaluate
-- Runner
-- FakeNexus
+- load
+- demo_server.py
+- os
+- dpapi.py
+- test_app.py
+- secrets_guard.py
+- learner_practice
 - AI_USAGE.md
-- _reassess_work
+- make_attack_inputs.py
+- normalise_vision
 
 ## God Nodes (most connected - your core abstractions)
-1. `all_correct()` - 48 edges
-2. `esc()` - 47 edges
+1. `all_correct()` - 50 edges
+2. `esc()` - 49 edges
 3. `submit()` - 37 edges
 4. `FEATURES.md — Additional features (all 30 implemented)` - 36 edges
 5. `load()` - 32 edges
-6. `released()` - 30 edges
-7. `load_default()` - 27 edges
+6. `released()` - 32 edges
+7. `load_default()` - 28 edges
 8. `startup_problems()` - 25 edges
 9. `lock()` - 24 edges
 10. `save()` - 22 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `FEATURES.md — Additional features (all 30 implemented)` --references--> `grade_attempt()`  [INFERRED]
-  FEATURES.md → app/engine.py
-- `The 15 classic attacks on live-coded apps (`tests/test_common_attacks.py`, 67 tests)` --references--> `grade_attempt()`  [INFERRED]
-  SECURITY.md → app/engine.py
-- `AI-generated mistakes and corrections (found while building)` --references--> `_operands()`  [INFERRED]
-  AI_USAGE.md → app/engine.py
-- `Nice to have` --references--> `detect_misconception()`  [INFERRED]
-  AUDIT.md → app/engine.py
-- `Classes, quizzes and screens (`app/school.py`, `static/app.js`)` --references--> `verify_practice_item()`  [INFERRED]
-  DESIGN.md → app/engine.py
+- `Protection layers (all enforced in code and tested)` --references--> `leak_guard()`  [INFERRED]
+  SECURITY.md → app/main.py
+- `The 15 classic attacks on live-coded apps (`tests/test_common_attacks.py`, 67 tests)` --references--> `leak_guard()`  [INFERRED]
+  SECURITY.md → app/main.py
+- `FEATURES.md — Additional features (all 30 implemented)` --references--> `security_headers()`  [INFERRED]
+  FEATURES.md → app/main.py
+- `Protection layers (all enforced in code and tested)` --references--> `require_instructor()`  [INFERRED]
+  SECURITY.md → app/main.py
+- `The 15 classic attacks on live-coded apps (`tests/test_common_attacks.py`, 67 tests)` --references--> `one_at_a_time()`  [INFERRED]
+  SECURITY.md → app/main.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (65 total, 15 thin omitted)
+## Communities (72 total, 20 thin omitted)
 
 ### Community 0 - "app.js"
 Cohesion: 0.05
-Nodes (120): Added after the 30 features: classes and a page-based teacher area (22 Nov 2026), answerInputs(), answerProblem(), api(), arrow(), attention(), audioBlock(), avg10() (+112 more)
+Nodes (127): Added after the 30 features: classes and a page-based teacher area (22 Nov 2026), answerInputs(), answerProblem(), api(), arrow(), attention(), audioBlock(), avg10() (+119 more)
 
-### Community 1 - "os"
-Cohesion: 0.06
-Nodes (48): available(), _Blob, _blob(), DpapiError, protect(), _take(), unprotect(), encrypted_path() (+40 more)
+### Community 1 - "secrets_tool.py"
+Cohesion: 0.17
+Nodes (17): encrypted_path(), read_values(), secrets_path(), cmd_edit(), cmd_encrypt(), cmd_list(), cmd_new_pin(), cmd_set() (+9 more)
 
 ### Community 2 - "re"
-Cohesion: 0.05
-Nodes (24): font(), main(), page(), save(), chat(), reply(), run_fake(), stt() (+16 more)
+Cohesion: 0.06
+Nodes (20): test_body_text_16px_and_line_height_1_5(), test_chalkboard_three_colour_palette_on_white(), test_colours_only_live_in_tokens(), test_dark_mode_lifts_surfaces_and_shadows_are_soft(), test_every_input_has_a_label_and_empty_states_say_what_next(), test_every_spacing_like_value_is_on_the_4px_scale(), test_line_length_is_capped(), test_no_text_smaller_than_14px_anywhere() (+12 more)
 
 ### Community 3 - "gateway.py"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (26): allowed_models(), _bump(), _call_log(), cfg(), cfg_int(), chat(), _check_model(), data_dir() (+18 more)
 
 ### Community 4 - "SkillRoute — AI misconception diagnosis & verified practice"
@@ -121,76 +122,76 @@ Cohesion: 0.14
 Nodes (14): Additional features (30, all implemented), Architecture, Classes, students and teachers, Evaluation, Features (all mandatory PS-16 features), Licence, Limitations, Logo and brand (+6 more)
 
 ### Community 5 - "pipeline.py"
-Cohesion: 0.10
-Nodes (32): skill_map(), hint_leaks(), leaks_answer(), model(), ai_json(), AIOutputError, check_explanation(), diagnose() (+24 more)
+Cohesion: 0.09
+Nodes (35): ancestors(), skill_map(), topo_order(), visit(), grade_attempt(), route_view(), ai_json(), AIOutputError (+27 more)
 
 ### Community 6 - "nexus.py"
-Cohesion: 0.21
-Nodes (10): _cfg(), image_part(), _log(), _pace(), _path(), _post(), _request_ms(), _retry_after() (+2 more)
+Cohesion: 0.23
+Nodes (10): chat(), image_part(), _log(), model(), _path(), _request_ms(), speak(), transcribe() (+2 more)
 
 ### Community 7 - "test_secrets.py"
-Cohesion: 0.09
-Nodes (8): collect_files(), env(), test_full_workflow_never_exposes_key_or_pin(), test_gitleaks_catches_a_planted_key(), test_key_only_travels_in_the_authorization_header(), test_leak_guard_blocks_any_response_containing_a_secret(), test_upstream_error_echoing_the_key_is_redacted(), fake_post()
+Cohesion: 0.08
+Nodes (10): client(), FakeNexus, collect_files(), env(), test_full_workflow_never_exposes_key_or_pin(), test_gitleaks_catches_a_planted_key(), test_key_only_travels_in_the_authorization_header(), test_leak_guard_blocks_any_response_containing_a_secret() (+2 more)
 
-### Community 8 - "extras.py"
-Cohesion: 0.18
-Nodes (9): check_arithmetic_claims(), compile_eval(), estimate_band(), faded(), interleave(), mastery_state(), _num(), parse_spoken() (+1 more)
+### Community 8 - "FEATURES.md — Additional features (all 30 implemented)"
+Cohesion: 0.10
+Nodes (16): estimate_band(), faded(), hint_leaks(), interleave(), leaks_answer(), mastery_state(), _num(), parse_spoken() (+8 more)
 
 ### Community 9 - "rate_limit"
-Cohesion: 0.17
-Nodes (18): check_answers(), _client_ip(), exclusive(), get_assessment(), parse_json_obj(), practice_by_voice(), rate_limit(), read_uploads() (+10 more)
+Cohesion: 0.15
+Nodes (21): check_answers(), _client_ip(), exclusive(), get_assessment(), parse_json_obj(), practice_by_voice(), rate_limit(), read_uploads() (+13 more)
 
 ### Community 10 - "all_correct"
-Cohesion: 0.11
-Nodes (31): all_correct(), _png(), release_flow(), submit(), test_api_failure_falls_back_to_rules(), test_cascade_escalates_to_stronger_model(), test_full_workflow_with_all_features(), test_injection_in_note_is_flagged_and_grades_unchanged() (+23 more)
+Cohesion: 0.13
+Nodes (28): all_correct(), submit(), test_api_failure_falls_back_to_rules(), test_cascade_escalates_to_stronger_model(), test_injection_in_note_is_flagged_and_grades_unchanged(), test_leaked_canary_output_is_discarded(), test_no_escalation_when_cheap_model_is_good(), test_rapid_guess_is_not_a_misconception() (+20 more)
 
 ### Community 11 - "test_attacks.py"
-Cohesion: 0.11
-Nodes (15): _img(), test_A1_every_instructor_route_requires_the_exact_pin(), test_B1_no_file_outside_static_can_be_read(), test_C1_hostile_answers_never_crash_or_corrupt_grading(), test_C2_malformed_or_deeply_nested_json_is_rejected_cleanly(), test_C4_dangerous_image_types_rejected(), test_C5_audio_extension_allow_list(), test_C6_expression_evaluator_cannot_run_code_or_hang() (+7 more)
+Cohesion: 0.12
+Nodes (12): _img(), test_A1_every_instructor_route_requires_the_exact_pin(), test_B1_no_file_outside_static_can_be_read(), test_C1_hostile_answers_never_crash_or_corrupt_grading(), test_C2_malformed_or_deeply_nested_json_is_rejected_cleanly(), test_C4_dangerous_image_types_rejected(), test_C5_audio_extension_allow_list(), test_C6_expression_evaluator_cannot_run_code_or_hang() (+4 more)
 
 ### Community 12 - "test_common_attacks.py"
-Cohesion: 0.12
-Nodes (15): _burst(), _gaps(), test_01_script_in_username_is_stripped_and_csp_blocks_scripts(), test_03_admin_style_paths_are_closed(), test_06_extra_fields_cannot_grant_roles_or_skip_review(), test_09_parallel_clicks_cannot_exceed_limits(), test_09b_parallel_release_generates_feedback_once(), test_10_negative_and_absurd_answers_are_just_wrong() (+7 more)
+Cohesion: 0.11
+Nodes (16): _burst(), _gaps(), test_01_script_in_username_is_stripped_and_csp_blocks_scripts(), test_03_admin_style_paths_are_closed(), test_06_extra_fields_cannot_grant_roles_or_skip_review(), test_09_parallel_clicks_cannot_exceed_limits(), test_09b_parallel_release_generates_feedback_once(), test_10_negative_and_absurd_answers_are_just_wrong() (+8 more)
 
 ### Community 13 - "test_gateway.py"
 Cohesion: 0.09
-Nodes (8): app_gateway_mode(), client(), test_app_gateway_config_checks(), test_app_refuses_nexus_key_on_app_server_in_gateway_mode(), test_bad_or_missing_token_is_401_and_upstream_not_called(), test_chat_rejections(), test_gateway_refuses_insecure_start(), test_upstream_redirect_refused()
+Nodes (6): test_app_gateway_config_checks(), test_app_refuses_nexus_key_on_app_server_in_gateway_mode(), test_bad_or_missing_token_is_401_and_upstream_not_called(), test_chat_rejections(), test_gateway_refuses_insecure_start(), test_upstream_redirect_refused()
 
 ### Community 14 - "SECURITY.md — How SkillRoute keeps the Nexus API key and instructor PIN secret"
 Cohesion: 0.22
 Nodes (9): Current results, Honest limits, How it was verified (`pytest -q tests/test_secrets.py`, 13 tests), Mapping to the required test categories, Production: gateway mode (key on a separate private server), Prompt-injection defence architecture (OWASP LLM01), SECURITY.md — How SkillRoute keeps the Nexus API key and instructor PIN secret, Team checklist (things code cannot do for you) (+1 more)
 
 ### Community 15 - "lock"
-Cohesion: 0.14
-Nodes (16): approve_misconception(), audit(), enrol(), get_cfg(), get_config(), learner_start(), NewMisconception, recheck() (+8 more)
+Cohesion: 0.12
+Nodes (18): audit(), enrol(), explanation_view(), get_cfg(), get_config(), learner_get(), learner_notices(), learner_start() (+10 more)
 
 ### Community 16 - "engine.py"
-Cohesion: 0.17
-Nodes (8): _across(), detect_misconception(), _eval(), _is_mixed_node(), _lit(), normalise_answer(), _operands(), test_rule_detectors_find_classic_mistakes()
+Cohesion: 0.10
+Nodes (23): _across(), detect_misconception(), _eval(), evaluate(), ExprError, expression_ops(), fmt(), _is_mixed_node() (+15 more)
 
 ### Community 17 - "load"
-Cohesion: 0.11
-Nodes (25): add_quiz(), _attention(), audio_file(), class_detail(), ClassReq, create_class(), disagreements(), _get_class() (+17 more)
+Cohesion: 0.19
+Nodes (13): add_quiz(), class_detail(), ClassReq, create_class(), _get_class(), _roster(), update_class(), _avg() (+5 more)
 
-### Community 18 - "chat"
+### Community 18 - "_post"
 Cohesion: 0.29
-Nodes (5): chat(), _daily_cap_reached(), test_14c_daily_ai_call_cap_inside_the_app(), test_plain_http_to_remote_host_is_refused(), test_redirects_are_refused()
+Nodes (4): _daily_cap_reached(), _post(), _retry_after(), test_14c_daily_ai_call_cap_inside_the_app()
 
 ### Community 19 - "config"
 Cohesion: 0.10
 Nodes (19): type, value, body, headers, method, transformResponse, url, defaultTest (+11 more)
 
 ### Community 20 - "Should fix"
-Cohesion: 0.08
-Nodes (23): Fix status (same day, re-measured after the fixes), M2. No real handwritten photos or voice recordings in the test inputs — but the docs say there are, M3. No live AI evaluation exists, M4. The README tells you to put the Nexus API key on Render, M5. Children's personal data has no privacy notice, consent, deletion or retention limit, Must fix (before real students or before submission), Nice to have, Not checked (+15 more)
+Cohesion: 0.09
+Nodes (22): Fix status (same day, re-measured after the fixes), M2. No real handwritten photos or voice recordings in the test inputs — but the docs say there are, M3. No live AI evaluation exists, M4. The README tells you to put the Nexus API key on Render, M5. Children's personal data has no privacy notice, consent, deletion or retention limit, Must fix (before real students or before submission), Not checked, S10. Documentation and tooling drift (+14 more)
 
 ### Community 21 - "released"
 Cohesion: 0.19
 Nodes (16): released(), test_D4_injection_in_teachback_cannot_change_mastery(), test_G1_learner_view_exposes_no_answers_or_internal_data(), test_J6_hindi_and_english_ability_labels_removed_from_spoken_feedback(), test_J8_every_learner_block_in_every_prompt_is_nonce_tagged(), test_04_no_key_or_token_reaches_the_browser(), test_10d_practice_payload_bounds(), test_14_per_address_limit() (+8 more)
 
 ### Community 22 - "test_audit_fixes.py"
-Cohesion: 0.10
-Nodes (13): _finding(), test_agreeing_model_and_rule_are_marked_as_both(), test_ai_calls_are_paced_under_the_rpm_limit(), test_ai_endpoints_hand_their_work_to_a_thread(), test_answers_typed_with_fraction_characters_are_accepted(), test_correct_answers_are_never_labelled_with_a_misconception(), test_pacing_gives_up_with_a_clear_message_instead_of_hanging(), test_practice_prompt_examples_cannot_be_copied_into_real_items() (+5 more)
+Cohesion: 0.06
+Nodes (26): load_default(), Runner, test_confidence_and_rapid_guess_grading(), test_quiz_b_upload_must_not_reuse_ids(), test_F1_malicious_skill_tree_and_answer_key_rejected(), test_J7_instruction_like_text_in_uploaded_configuration_is_rejected(), _upload(), _finding() (+18 more)
 
 ### Community 23 - "md2docx.js"
 Cohesion: 0.09
@@ -200,9 +201,9 @@ Nodes (19): docx, border, cellBorders, children, doc, {
   Footer, Header, PageNumber, ImageRun,
 }, fs, inline() (+11 more)
 
-### Community 24 - "redraw_logo_letters.py"
-Cohesion: 0.16
-Nodes (6): bbox_of_d(), fit(), instance(), main(), swap(), run_path()
+### Community 24 - "startup_problems"
+Cohesion: 0.14
+Nodes (14): inside_project(), load_secrets(), lifespan(), refuse_insecure_settings(), startup_problems(), secrets_dir(), test_corrupted_encrypted_file_is_not_loaded(), test_encrypt_wipes_plaintext_and_app_loads_encrypted_copy() (+6 more)
 
 ### Community 25 - "test_classes.py"
 Cohesion: 0.19
@@ -229,98 +230,106 @@ Cohesion: 0.11
 Nodes (18): SKILLROUTE_NO_ENV_FILE, jobs, pytest, name, on, permissions, contents, runs-on (+10 more)
 
 ### Community 31 - "main.py"
-Cohesion: 0.11
-Nodes (17): _entry_hash(), FindingDecision, FindingDecisions, instructor_get(), ItemDecision, ItemDecisions, learner_practice(), mastery_view() (+9 more)
+Cohesion: 0.15
+Nodes (11): approve_misconception(), FindingDecision, FindingDecisions, ItemDecision, ItemDecisions, NewMisconception, Regenerate, regenerate() (+3 more)
 
 ### Community 33 - "hooks"
 Cohesion: 0.20
 Nodes (9): entry, files, id, language, name, repos, hooks, repo (+1 more)
 
 ### Community 34 - "test_students.py"
-Cohesion: 0.18
-Nodes (6): _reset_abuse_guards(), _submit(), test_learner_view_never_exposes_the_student_id(), test_name_and_student_id_are_required_and_checked(), test_second_attempt_marks_appear_in_the_list(), test_student_id_is_stored_in_capitals_and_listed_with_marks()
+Cohesion: 0.27
+Nodes (6): c(), _submit(), test_learner_view_never_exposes_the_student_id(), test_name_and_student_id_are_required_and_checked(), test_second_attempt_marks_appear_in_the_list(), test_student_id_is_stored_in_capitals_and_listed_with_marks()
 
 ### Community 35 - "json"
 Cohesion: 0.25
 Nodes (9): add_misconception(), ConfigError, load_default_b(), _no_instructions(), validate_answer_key(), validate_skill_tree(), visit(), read_quiz_files() (+1 more)
 
 ### Community 36 - "test_end_to_end_app_to_gateway_to_nexus"
-Cohesion: 0.25
-Nodes (4): env(), FakeNexus, test_end_to_end_app_to_gateway_to_nexus(), route()
+Cohesion: 0.22
+Nodes (5): app_gateway_mode(), client(), env(), FakeNexus, route()
 
 ### Community 37 - "prompts.py"
-Cohesion: 0.17
-Nodes (14): _bounded(), diagnosis_prompt(), feedback_prompt(), normalise_feedback(), normalise_vision(), practice_prompt(), simplify_prompt(), teachback_prompt() (+6 more)
+Cohesion: 0.16
+Nodes (17): parse_json(), usage_summary(), _bounded(), diagnosis_prompt(), feedback_prompt(), normalise_diagnosis(), normalise_feedback(), normalise_practice() (+9 more)
 
 ### Community 39 - "PROMPTS.md"
 Cohesion: 0.22
 Nodes (7): Design rules used in every system prompt, Final (v2) prompts, Model comparison (diagnosis) — live, 22 Nov 2026, Nexus usage (fill from real runs — `eval/results/*.json` → `usage`, or the Instructor → *Nexus token usage* panel), Optimisation results, Prompt size (measured offline over the eval set, v2.1 with all additional features), Version history
 
-### Community 40 - "run_eval.py"
-Cohesion: 0.19
-Nodes (10): usage_summary(), check_audio(), check_image(), leaked(), _shingles(), UploadError, full_answers(), main() (+2 more)
+### Community 40 - "security.py"
+Cohesion: 0.33
+Nodes (3): leaked(), _shingles(), trust_boundary()
 
 ### Community 41 - "Third-party notices"
 Cohesion: 0.33
 Nodes (6): Agent skills in `.claude/skills/`, Font — Gelasio (SIL Open Font Licence 1.1), Icons — Lucide (ISC, with MIT portions from Feather), Python packages (installed, not copied into this repository), Third-party notices, Word export tool (`tools/md2docx.js`, dev only)
 
-### Community 43 - "NexusError"
-Cohesion: 0.18
-Nodes (8): security_headers(), _base(), _headers(), NexusError, check_base_url(), is_local_host(), Protection layers (all enforced in code and tested), boom()
+### Community 42 - "redact"
+Cohesion: 0.15
+Nodes (7): security_headers(), check_base_url(), is_local_host(), redact(), Protection layers (all enforced in code and tested), test_plain_http_to_remote_host_is_refused(), test_redact_handles_generic_credential_shapes()
+
+### Community 43 - "_cfg"
+Cohesion: 0.22
+Nodes (10): health(), _base(), _cfg(), configured(), gateway_mode(), _headers(), NexusError, _pace() (+2 more)
 
 ### Community 53 - "time"
 Cohesion: 0.24
 Nodes (5): default_config(), leak_guard(), _recent(), set_cfg(), ensure_school()
 
-### Community 54 - "update_plan"
+### Community 54 - "load"
+Cohesion: 0.17
+Nodes (15): _attention(), audio_file(), disagreements(), _entry_hash(), heatmap(), index(), instructor_get(), list_assessments() (+7 more)
+
+### Community 55 - "demo_server.py"
 Cohesion: 0.18
-Nodes (8): ancestors(), topo_order(), visit(), build_gaps(), run_recheck(), _skill_state(), update_plan(), Classes, quizzes and screens (`app/school.py`, `static/app.js`)
+Nodes (6): chat(), reply(), run_fake(), stt(), tone_wav(), tts()
 
-### Community 55 - "round3_random.py"
+### Community 56 - "os"
 Cohesion: 0.18
-Nodes (9): fmt(), parse_answer(), verify_practice_item(), main(), rand_frac(), wrong_values(), test_answer_parsing(), test_practice_verification_uses_code_not_model() (+1 more)
+Nodes (4): plaintext_problem(), full_answers(), map_to_b(), main()
 
-### Community 56 - "load_default"
-Cohesion: 0.15
-Nodes (11): load_default(), grade_attempt(), parse_json(), normalise_diagnosis(), main(), main(), test_confidence_and_rapid_guess_grading(), test_quiz_b_upload_must_not_reuse_ids() (+3 more)
+### Community 57 - "dpapi.py"
+Cohesion: 0.34
+Nodes (9): available(), _Blob, _blob(), DpapiError, protect(), _take(), unprotect(), test_other_program_entropy_and_tampering_are_rejected() (+1 more)
 
-### Community 57 - "gateway_mode"
-Cohesion: 0.60
-Nodes (4): health(), configured(), gateway_mode(), test_app_gateway_mode_clean_config_has_no_problems()
+### Community 60 - "test_app.py"
+Cohesion: 0.13
+Nodes (8): _reset_abuse_guards(), _png(), release_flow(), test_answer_parsing(), test_evaluate(), test_evaluate_rejects_unsafe(), test_full_workflow_with_all_features(), test_practice_verification_uses_code_not_model()
 
-### Community 60 - "evaluate"
-Cohesion: 0.20
-Nodes (8): evaluate(), ExprError, expression_ops(), normalise_expression(), visual_for(), worked_steps(), test_evaluate(), test_evaluate_rejects_unsafe()
+### Community 61 - "secrets_guard.py"
+Cohesion: 0.19
+Nodes (6): secrets_files_in_project(), contains_secret(), install_log_redaction(), RedactingFilter, secret_values(), test_no_secrets_in_source_frontend_or_examples()
 
-### Community 62 - "FakeNexus"
-Cohesion: 0.22
-Nodes (3): client(), FakeNexus, c()
+### Community 62 - "learner_practice"
+Cohesion: 0.24
+Nodes (7): learner_practice(), mastery_view(), practice_history(), PracticeAnswers, _record_practice(), _stuck_alerts(), _voice_work()
 
 ### Community 63 - "AI_USAGE.md"
 Cohesion: 0.25
 Nodes (6): AI-assisted components, AI-generated mistakes and corrections (found while building), Development token / cost notes, Further AI-generated mistakes found while adding the 30 extra features, Important AI development conversations (≤5), Tools used
 
-### Community 64 - "_reassess_work"
-Cohesion: 0.32
-Nodes (6): explanation_view(), learner_get(), learner_notices(), learner_view(), reassess_key(), _reassess_work()
+### Community 64 - "make_attack_inputs.py"
+Cohesion: 0.43
+Nodes (4): font(), main(), page(), save()
 
 ## Knowledge Gaps
-- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **20 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Added after the 30 features: classes and a page-based teacher area (22 Nov 2026)` connect `app.js` to `pipeline.py`, `lock`, `load`, `time`, `test_audit_fixes.py`, `test_classes.py`?**
-  _High betweenness centrality (0.178) - this node is a cross-community bridge._
+- **Why does `Added after the 30 features: classes and a page-based teacher area (22 Nov 2026)` connect `app.js` to `FEATURES.md — Additional features (all 30 implemented)`, `lock`, `time`, `test_audit_fixes.py`, `load`, `test_classes.py`?**
+  _High betweenness centrality (0.203) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `esc()` (e.g. with `skipped()` and `wizAnswers()`) actually correct?**
   _`esc()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `app.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.054511528721844595 - nodes in this community are weakly interconnected._
-- **Why does `FEATURES.md — Additional features (all 30 implemented)` connect `pipeline.py` to `README.md`, `app.js`, `json`, `nexus.py`, `extras.py`, `rate_limit`, `NexusError`, `load`, `update_plan`, `load_default`, `evaluate`, `main.py`?**
-  _High betweenness centrality (0.116) - this node is a cross-community bridge._
-- **Should `os` be split into smaller, more focused modules?**
-  _Cohesion score 0.05759623861298854 - nodes in this community are weakly interconnected._
-- **Why does `SkillRoute — AI misconception diagnosis & verified practice` connect `SkillRoute — AI misconception diagnosis & verified practice` to `README.md`?**
-  _High betweenness centrality (0.037) - this node is a cross-community bridge._
+  _Cohesion score 0.05116279069767442 - nodes in this community are weakly interconnected._
+- **Why does `FEATURES.md — Additional features (all 30 implemented)` connect `FEATURES.md — Additional features (all 30 implemented)` to `README.md`, `app.js`, `json`, `pipeline.py`, `nexus.py`, `rate_limit`, `redact`, `engine.py`, `load`, `learner_practice`?**
+  _High betweenness centrality (0.092) - this node is a cross-community bridge._
 - **Should `re` be split into smaller, more focused modules?**
-  _Cohesion score 0.05450733752620545 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05893719806763285 - nodes in this community are weakly interconnected._
+- **Why does `test_replacing_default_content_keeps_what_students_already_answered()` connect `test_classes.py` to `app.js`, `released`, `prompts.py`, `test_audit_fixes.py`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Should `gateway.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.11627906976744186 - nodes in this community are weakly interconnected._

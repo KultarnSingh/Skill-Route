@@ -368,11 +368,11 @@ function explanationHtml(e, idx) {
     ${steps.length ? `<div class="steps"><b>Worked example</b><ol>${steps.map((s, i) => s.hidden
       ? `<li><button class="secondary small" data-reveal="${idx}_${i}">Try this step yourself, then tap to check</button><span class="hidden-step" id="step_${idx}_${i}" hidden>${esc(s.text)}</span></li>`
       : `<li>${esc(s.text)}</li>`).join("")}</ol></div>` : ""}
-    <div class="row">
+    <details class="more-help"><summary>More help with this</summary><div class="row">
       ${(e.simplified || []).length < 2 && CURRENT?.lang === "en" ? `<button class="secondary small" data-simplify="${esc(e.skill_id)}">Explain it more simply</button>` : ""}
       <button class="secondary small" data-teach="${esc(e.skill_id)}">${micLabel("Explain it back")}</button>
       <span class="muted" id="teach_${esc(e.skill_id)}"></span>
-    </div></div>`;
+    </div></details></div>`;
 }
 function audioBlock(src, script) {
   if (!src) return script ? `<p class="transcript">${esc(script)}</p>` : "";
@@ -437,7 +437,7 @@ async function showResults(id) {
       if (fb) gaps += `<h3>Listen</h3>` + audioBlock(audio, fb.audio_script);
       gaps += `<details><summary>Hindi fraction words</summary><table>${(d.glossary || []).map(([w, v]) => `<tr><td>${esc(w)}</td><td>${esc(v)}</td></tr>`).join("")}</table></details>`;
       let practice = d.practice?.length ? `<p class="muted">One question at a time. Estimate first, then type or say your answer and check it.</p>
-        <div id="practiceList">${d.practice.map((p, i) => `<div class="item practice-item" data-pid="${esc(p.id)}">
+        <div id="practiceList">${d.practice.map((p, i) => `<div class="item practice-item" data-pid="${esc(p.id)}" data-skill="${esc(p.skill_id)}">
           <span class="chip">${esc(KIND_LABEL[p.kind] || "Practice")}</span>
           <p><b>${i + 1}.</b> ${esc(p.text)}</p>
           <div class="row"><span class="muted">First, estimate: the answer is</span>
@@ -452,6 +452,8 @@ async function showResults(id) {
       const steps = [["gaps", "1. Your gaps"], ["practice", "2. Practice"], ["second", d.status === "reassessed" ? "3. Your plan" : "3. Second attempt"]];
       const tab = CURRENT.tab || (d.status === "reassessed" ? "second" : "gaps");
       CURRENT.tab = tab;
+      CURRENT.route = (d.route || []).map((x) => ({ ...x }));
+      h += `<h3>Your route</h3><div id="routeBox">${routeHtml(CURRENT.route)}</div><div id="nextBox"></div>`;
       h += subtabs(steps, tab, "Your results") +
         `<div class="res-panel" data-panel="gaps"${tab === "gaps" ? "" : " hidden"}>${gaps}</div>` +
         `<div class="res-panel" data-panel="practice"${tab === "practice" ? "" : " hidden"}>${practice}</div>` +
@@ -533,14 +535,11 @@ function wireResults(id, d, fb) {
     });
   });
   // the three result steps
-  $$("[data-subtab]", box).forEach((t) => t.addEventListener("click", () => {
-    CURRENT.tab = t.dataset.subtab;
-    $$("[data-subtab]", box).forEach((x) => x.setAttribute("aria-selected", String(x === t)));
-    $$(".res-panel", box).forEach((pnl) => { pnl.hidden = pnl.dataset.panel !== CURRENT.tab; });
-  }));
+  $$("[data-subtab]", box).forEach((t) => t.addEventListener("click", () => openStep(t.dataset.subtab)));
   wireSubtabs(box, () => {});
   const list = $("#practiceList");
   if (list) practicePager(list, id);
+  renderNext(d);
   if ($("#a2box")) { wireQuestions($("#a2box")); pager($("#a2box"), { submit: $("#reassessBtn") }); }
   $("#reassessBtn")?.addEventListener("click", (ev) => busy(ev.target, async () => {
     if (!validateAnswers("a2", d.questions)) return;
@@ -593,12 +592,80 @@ function practicePager(list, id) {
         (x.note ? ` <span class="caption">${esc(x.note)}</span>` : "");
     });
     $("#masteryBox").innerHTML = masteryHtml(r.mastery);
+    updateRoute(r.mastery);
   }));
   $$("[data-ans]", list).forEach((inp) => inp.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter") { ev.preventDefault(); $("#checkPractice").click(); }
   }));
+  list._pager = {
+    showSkill(sid) {                                     // the Next button jumps to an unanswered question of that skill
+      const open = items.findIndex((it) => it.dataset.skill === sid && !$("[data-ans]", it).value);
+      const any = items.findIndex((it) => it.dataset.skill === sid);
+      show(open >= 0 ? open : any >= 0 ? any : at);
+      $("[data-ans]", items[at])?.focus({ preventScroll: true });
+    },
+  };
   const firstOpen = items.findIndex((it) => !$("[data-ans]", it).value);
   show(firstOpen < 0 ? 0 : firstOpen);
+}
+
+// ---------- Signature: the student's route. Every skill is a stop, gaps are detours, and one button shows the next step.
+// Hick's law: one obvious main action; it hides when its step is already open, so two main buttons never compete.
+const ROUTE_NOTE = { secure: "Secure", fixed: "Fixed", detour: "Detour: practise this", checked: "Look at this with your teacher",
+  waiting: "Your teacher is adding questions" };
+const ROUTE_ICON = { secure: "check", fixed: "check", detour: "alert", waiting: "alert" };
+function routeHtml(stops) {
+  if (!stops?.length) return "";
+  return `<ol class="route-map paper" aria-label="Your route through the skills">${stops.map((x) => {
+    const left = x.state === "detour" && x.fresh_items != null ? ` · ${plural(x.fresh_items, "question")} left` : "";
+    return `<li class="stop ${x.state}" data-stop="${esc(x.skill_id)}"><span class="stop-dot" aria-hidden="true">${ROUTE_ICON[x.state] ? icon(ROUTE_ICON[x.state]) : ""}</span>
+      <span class="stop-text"><span class="stop-name">${esc(x.name)}</span><span class="stop-note">${esc(ROUTE_NOTE[x.state] || "")}${left}</span></span></li>`;
+  }).join("")}</ol>`;
+}
+function nextStep(d) {
+  const detour = (CURRENT.route || []).find((x) => x.state === "detour" && x.fresh_items !== 0);
+  if (detour && d.practice?.length) return { tab: "practice", skill: detour.skill_id, label: `Next: practise ${detour.name}` };
+  if (d.status === "released") return { tab: "second", label: "Next: take your second attempt" };
+  if (d.recheck?.open) return { tab: "second", label: "Next: do your one-week re-check" };
+  return null;
+}
+function renderNext(d) {
+  const box = $("#nextBox");
+  if (!box || !d) return;
+  const n = nextStep(d);
+  if (!n) {
+    const waiting = (CURRENT.route || []).some((x) => x.state === "waiting");
+    box.innerHTML = `<div class="success"><span>${waiting ? "Your teacher is adding new questions for you. Check back soon."
+      : "You are on track. Nothing more to do right now."}</span></div>`;
+    return;
+  }
+  box.innerHTML = n.tab === CURRENT.tab ? ""
+    : `<button type="button" class="next-cta" data-next="${n.tab}">${esc(n.label)} ${icon("next")}</button>`;
+  $("[data-next]", box)?.addEventListener("click", () => openStep(n.tab, n.skill));
+}
+function openStep(tab, skill) {
+  const box = $("#results");
+  CURRENT.tab = tab;
+  $$("[data-subtab]", box).forEach((x) => x.setAttribute("aria-selected", String(x.dataset.subtab === tab)));
+  $$(".res-panel", box).forEach((pnl) => { pnl.hidden = pnl.dataset.panel !== tab; });
+  if (skill) $("#practiceList")?._pager?.showSkill(skill);
+  renderNext(CURRENT.data);
+  if (skill) $(".subtabs", box)?.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+function updateRoute(mastery) {
+  if (!CURRENT.route) return;
+  const before = Object.fromEntries(CURRENT.route.map((x) => [x.skill_id, x.state]));
+  CURRENT.route.forEach((x) => {
+    const m = mastery?.[x.skill_id];
+    if (!m || !["detour", "waiting", "fixed"].includes(x.state)) return;
+    x.state = m.mastered ? "fixed" : m.out_of_items ? "waiting" : "detour";
+    x.fresh_items = m.fresh_items;
+  });
+  $("#routeBox").innerHTML = routeHtml(CURRENT.route);
+  CURRENT.route.forEach((x) => {                         // follow-through: a detour that just became fixed pops in
+    if (before[x.skill_id] !== "fixed" && x.state === "fixed") $(`[data-stop="${CSS.escape(x.skill_id)}"]`)?.classList.add("just-fixed");
+  });
+  renderNext(CURRENT.data);
 }
 async function refreshMastery(id) {
   try { const d = await api(`/api/learner/assessments/${id}`); $("#masteryBox").innerHTML = masteryHtml(d.mastery); } catch {}

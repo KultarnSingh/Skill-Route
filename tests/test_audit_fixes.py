@@ -253,3 +253,48 @@ def test_every_ai_wait_shows_progress_at_once():
     js = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
     assert js.count("progressNotes($(") == 4                                      # submit, second attempt, save review, release
     assert "setInterval" in js and 'role="status"' in js
+
+
+# Signature: the student's route ------------------------------------ stops, detours, fixed, waiting
+def test_released_student_gets_a_route_in_prerequisite_order(c):
+    from tests.test_attacks import released
+    aid = released(c)
+    v = c.get(f"/api/learner/assessments/{aid}").json()
+    stops = {s["skill_id"]: s for s in v["route"]}
+    gaps = {g["skill_id"] for g in v["learning_gaps"]}
+    assert gaps and all(stops[g]["state"] == "detour" for g in gaps)               # each gap is a detour to practise
+    assert any(s["state"] == "secure" for s in v["route"])                          # right answers are secure stops
+    tree, _ = load_default()
+    from app.config import topo_order
+    order = [s for s in topo_order(tree) if s in stops]
+    assert [s["skill_id"] for s in v["route"]] == order
+
+
+def test_route_turns_a_detour_into_waiting_then_reflects_mastery(c):
+    from tests.test_attacks import released
+    aid = released(c)
+    v = c.get(f"/api/learner/assessments/{aid}").json()
+    gap = v["learning_gaps"][0]["skill_id"]
+    items = [p for p in v["practice"] if p["skill_id"] == gap]
+    c.post(f"/api/learner/assessments/{aid}/practice", json={"responses": {p["id"]: "999" for p in items}})
+    stop = next(s for s in c.get(f"/api/learner/assessments/{aid}").json()["route"] if s["skill_id"] == gap)
+    assert stop["state"] == "waiting" and stop["fresh_items"] == 0                  # out of questions: teacher adds more
+
+
+def test_route_is_not_shown_before_the_teacher_releases(c):
+    import json as _json
+    from tests.conftest import STUDENT
+    from tests.test_app import all_correct
+    aid = c.post("/api/assessments", data={**STUDENT, "answers": _json.dumps(all_correct() | {"Q1": "2/5"})}).json()["id"]
+    assert "route" not in c.get(f"/api/learner/assessments/{aid}").json()
+
+
+def test_route_follows_hicks_law_one_main_action():
+    """One obvious next step; it hides when its own step is open (never two equal main buttons); advanced help folded."""
+    js = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+    css = (ROOT / "static" / "style.css").read_text(encoding="utf-8")
+    assert "function routeHtml(" in js and "function nextStep(" in js and "function updateRoute(" in js
+    assert 'n.tab === CURRENT.tab ? ""' in js                                    # rule 4/5: CTA hidden on its own step
+    assert '<details class="more-help"><summary>More help with this</summary>' in js  # rule 3: advanced help hidden
+    assert ".next-cta { width: 100%; min-height: calc(var(--tap) + var(--s3))" in css  # rule 2: bigger than its neighbours
+    assert ".stop.detour .stop-dot" in css and ".stop.just-fixed .stop-dot { animation: stop-pop" in css

@@ -365,6 +365,32 @@ details summary { min-height: var(--tap); display: flex; align-items: center; cu
 .stepper li.current { color: var(--ink); font-weight: var(--w-strong); }
 .stepper li.done { color: var(--ink-2); }
 
+/* signature: the student's route - every skill a stop on squared paper; detours (gaps) in saffron, done in slate.
+   Below it, ONE main button with the next step (Hick's law): bigger and stronger than anything around it. */
+.route-map { list-style: none; margin: var(--s2) 0 var(--s3); padding: var(--s4); display: flex; flex-wrap: wrap;
+  align-items: center; row-gap: var(--s4); }
+.stop { display: flex; align-items: center; gap: var(--s2); max-width: none; }
+.stop:not(:first-child)::before { content: ""; flex: none; width: var(--s6); height: 2px; margin-right: var(--s1); background: var(--accent); }
+.stop.detour::before, .stop.waiting::before, .stop.checked::before { height: 0; background: none; border-top: 2px dashed var(--field-line); }
+.stop-dot { flex: none; display: grid; place-items: center; width: var(--s8); height: var(--s8); border-radius: var(--r-pill);
+  border: 2px solid var(--field-line); background: var(--surface); color: var(--muted); }
+.stop.secure .stop-dot, .stop.fixed .stop-dot { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.stop.detour .stop-dot, .stop.waiting .stop-dot { background: var(--warn-bg); border-color: var(--accent-line); color: var(--warn); }
+.stop-text { display: flex; flex-direction: column; min-width: 0; }
+.stop-name { font-size: var(--fs-small); font-weight: var(--w-strong); color: var(--ink); max-width: calc(var(--s16) * 2.5); line-height: var(--lh-tight); }
+.stop-note { font-size: var(--fs-small); color: var(--muted); }
+.stop.detour .stop-note, .stop.waiting .stop-note { color: var(--warn); }
+@keyframes stop-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.stop.just-fixed .stop-dot { animation: stop-pop var(--dur-slow) var(--ease-out) both; }
+.next-cta { width: 100%; min-height: calc(var(--tap) + var(--s3)); justify-content: space-between; padding: 0 var(--s5);
+  margin: 0 0 var(--s4); font-size: var(--fs-body); box-shadow: var(--shadow-1); }
+.next-cta .icon { width: var(--s5); height: var(--s5); }
+details.more-help > summary { min-height: var(--tap); font-size: var(--fs-small); color: var(--ink-2); }
+@media (max-width: 640px) {
+  .route-map { flex-direction: column; align-items: flex-start; row-gap: var(--s3); }
+  .stop:not(:first-child)::before { display: none; }
+}
+
 /* instructor detail: header, summary tiles, next step, collapsible sections */
 .detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s4); }
 .detail-head h2 { margin: 0; }
