@@ -421,7 +421,7 @@ a:hover { text-decoration-thickness: 2px; }
 .crumbs [aria-current] { color: var(--ink-2); }
 @media (min-width: 721px) { .back-link { display: none; } }
 @media (max-width: 720px) { .crumbs { display: none; } }
-.page-title:focus:not(:focus-visible) { outline-color: transparent; }
+.page-title:focus { outline-color: transparent; }   /* moved here by the app on a new page, not by the user */
 .purpose { margin: var(--s2) 0 0; color: var(--ink-2); max-width: var(--measure); }
 
 /* cards that open a page (Home, a class, a student, insights, set up): icon, name, one line on what it does */
@@ -739,3 +739,19 @@ ol.steps { margin: var(--s2) 0 0; padding-left: var(--s5); }
 .dt-students :is(.dt-head, .dt-row) { grid-template-columns: minmax(0,2fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.1fr) minmax(0,.8fr) var(--s5); }
 .dt-attempts :is(.dt-head, .dt-row) { grid-template-columns: minmax(0,1.2fr) minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.2fr) var(--s5); }
 @media (max-width: 720px) { .dtable .dt-row { grid-template-columns: minmax(0, 1fr) var(--s5); } }
+
+/* the teacher menu tucks away to a thin rail of icons and opens by itself when the pointer or keyboard reaches it:
+   no button. It slides over the page, so nothing underneath moves. Phones keep the row of tabs. */
+@media (min-width: 901px) {
+  .t-app { grid-template-columns: var(--s14) minmax(0, 1fr); gap: var(--s6); }
+  .t-side { position: sticky; z-index: 5; width: var(--s14); overflow: hidden; padding: var(--s2) var(--s1); min-height: calc(100vh - var(--s16) * 3);
+    background: var(--bg); border-right: var(--hairline) solid var(--line); border-radius: 0;
+    transition: width var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out); }
+  .t-side:hover, .t-side:focus-within { width: calc(var(--s16) * 4); background: var(--surface); box-shadow: var(--shadow-2); }
+  .t-nav { position: relative; padding: 0 var(--s3) 0 calc((var(--s14) - var(--s2) - var(--s5)) / 2); white-space: nowrap; }
+  .t-nav > span:not(.badge) { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+  .t-side:hover .t-nav > span, .t-side:focus-within .t-nav > span { opacity: 1; }
+  /* closed: the waiting count shrinks to a dot on the icon; the number shows when the menu opens */
+  .t-side:not(:hover):not(:focus-within) .t-nav .badge { position: absolute; top: var(--s2); left: calc(var(--s14) / 2 + var(--s1)); min-width: 0;
+    width: var(--s2); height: var(--s2); padding: 0; overflow: hidden; color: transparent; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); }
+}
