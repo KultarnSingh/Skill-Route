@@ -854,7 +854,19 @@ function markNav(path) {
   });
   $$(".t-nav[data-path]").forEach((b) => { if (b === best) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
 }
-$$(".t-nav[data-path]").forEach((b) => b.addEventListener("click", () => { T.from = null; nav(b.dataset.path); }));
+$$(".t-nav[data-path]").forEach((b) => b.addEventListener("click", () => { T.from = null; setMenu(false); nav(b.dataset.path); }));
+// The teacher menu is hidden so pages get the full width; the Menu button slides it in over the page.
+function setMenu(open) {
+  $("#instrBody").classList.toggle("menu-open", open);
+  $("#tBackdrop").hidden = !open;
+  $("#menuBtn").setAttribute("aria-expanded", String(open));
+  if (open) $(".t-nav[aria-current=page], .t-nav", $("#tSide"))?.focus();
+}
+$("#menuBtn").addEventListener("click", () => setMenu(!$("#instrBody").classList.contains("menu-open")));
+$("#tBackdrop").addEventListener("click", () => setMenu(false));
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && $("#instrBody").classList.contains("menu-open")) { setMenu(false); $("#menuBtn").focus(); }
+});
 // a student opened from the review queue goes back to the queue; opened from a class, back to the class
 document.addEventListener("click", (ev) => { const a = ev.target.closest?.("a[data-from]"); if (a) T.from = a.dataset.from; });
 const tError = (trail, title, e) => tView(pageTop({ trail, title }) + errBox(`${e.message || e}. Refresh the page to try again.`));
@@ -872,6 +884,8 @@ async function refreshClasses() {
   $("#reviewCount").textContent = n || "";
   $("#reviewCount").hidden = !n;
   $("#reviewCount").setAttribute("aria-label", `${plural(n, "submission")} waiting`);
+  $("#menuCount").textContent = n || ""; $("#menuCount").hidden = !n;
+  $("#menuCount").setAttribute("aria-label", `${plural(n, "submission")} waiting`);
   fillClassSelects();
   return CLASSES;
 }
