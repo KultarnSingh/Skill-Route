@@ -775,3 +775,13 @@ table.marked td.result > span:last-child { margin-left: var(--s1); font-weight: 
 .wiz-nav > .wiz-note + button { margin-left: var(--s3); }
 
 .child-name { font-size: var(--fs-h2); margin: 0; }
+
+/* student start: one narrow sign-in card in the middle of the window, fields stacked, one main button */
+#s-start:not([hidden]) { display: grid; place-items: center; min-height: calc(100vh - var(--header-h, 80px) - var(--s16) * 3); }
+#startCard { width: 100%; max-width: calc(var(--s16) * 7.5); margin: 0; padding: var(--s8); }
+#startCard .page-head { margin-bottom: var(--s5); }
+.start-fields { display: flex; flex-direction: column; gap: var(--s4); }
+.start-fields input { width: 100%; }
+.start-btn { width: 100%; margin-top: var(--s5); min-height: calc(var(--tap) + var(--s1)); }
+.start-alt { margin: var(--s4) 0 0; text-align: center; }
+@media (max-width: 640px) { #s-start:not([hidden]) { min-height: 0; } #startCard { padding: var(--s5); } }

@@ -35,7 +35,7 @@
       <div id="startStep">
         <div class="page-head"><div><h2 class="page-title">Start a quiz</h2>
           <p class="purpose">Enter your name and student ID to see the quizzes your teacher set for your class.</p></div></div>
-        <div class="grid2">
+        <div class="start-fields">
           <div class="field">
             <label for="alias">Your name</label>
             <input id="alias" maxlength="40" autocomplete="name" aria-describedby="alias-hint">
@@ -47,7 +47,8 @@
             <p class="field-hint" id="uid-hint">The ID from your school, for example S1001.</p>
           </div>
         </div>
-        <div class="row"><button id="startBtn">Find my quizzes</button><a class="button-link" href="#/results">See my results</a></div>
+        <button id="startBtn" class="start-btn">Find my quizzes</button>
+        <p class="caption start-alt">Already took a quiz? <a href="#/results">See my results</a></p>
       </div>
     </div>
   </div>
