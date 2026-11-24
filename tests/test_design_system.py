@@ -141,17 +141,18 @@ def test_wide_tables_scroll_inside_their_card_never_the_page():
 
 
 def test_chalkboard_three_colour_palette_on_white():
-    """Slate green, chalk, saffron on a white page; white top bar; 56 px crest with a display-size wordmark."""
+    """Slate green, chalk, saffron; white sheets and top bar on a warm desk; 48 px crest with a display-size wordmark."""
     tokens = "\n".join(TOKEN_LINES)
     hexes = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", tokens)}
     for old in ("#1f3a60", "#a9c1e8", "#a92630", "#1a6b3f"):
         assert old not in hexes, old                                   # old navy / red / green are gone
     assert {"#24443a", "#f5f3ee"} <= hexes and "--accent-line: #b7791f" in CSS
     light = CSS[:CSS.index("prefers-color-scheme: dark")]
-    for tok in ("bg", "surface", "topbar"):
-        assert re.search(rf"--{tok}:\s*#ffffff", light), tok             # white is the dominant colour
+    for tok in ("surface", "topbar"):
+        assert re.search(rf"--{tok}:\s*#ffffff", light), tok             # white sheets
+    assert re.search(r"--bg:\s*#f6f5f1", light)                          # on a warm desk
     assert "background: var(--topbar)" in CSS and "--s14: 56px" in CSS
-    assert ".logo { width: var(--s14); height: var(--s14)" in CSS and "font-size: var(--fs-display)" in CSS
+    assert ".logo { width: var(--s12); height: var(--s12)" in CSS and "font-size: var(--fs-display)" in CSS
 
 
 def test_teacher_area_is_pages_not_one_long_scroll():

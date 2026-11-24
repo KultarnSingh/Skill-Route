@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>SkillRoute</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css?v=2026-11-24">
+<link rel="stylesheet" href="/static/style.css?v=2026-11-24b">
 </head>
 <body>
 <header class="topbar">
@@ -31,11 +31,21 @@
 <!-- ============================ STUDENT: one page per step (#/, #/quizzes, #/quiz, #/submitted, #/results...) ============================ -->
 <section id="learner" class="panel active">
   <div class="s-page" id="s-start">
-    <div class="card" id="startCard">
-      <div id="startStep">
-        <div class="page-head"><div><h2 class="page-title">Start a quiz</h2>
-          <p class="purpose">Enter your name and student ID to see the quizzes your teacher set for your class.</p></div></div>
-        <div class="grid2">
+    <div class="welcome">
+      <div class="welcome-text">
+        <p class="eyebrow">Class 8 fractions</p>
+        <h2 class="welcome-title">Find out why an answer went wrong, then fix it</h2>
+        <p class="welcome-lead">Take a short quiz. Your teacher checks what SkillRoute finds, and you get practice made for the skills you missed.</p>
+        <ol class="metro welcome-route" aria-label="How SkillRoute works">
+          <li class="metro-stop done"><span class="metro-dot" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></span><span class="metro-text"><span class="metro-name">Take the quiz</span><span class="metro-note">One question at a time. Add a photo of your working if you like.</span></span></li>
+          <li class="metro-stop done"><span class="metro-dot" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></span><span class="metro-text"><span class="metro-name">Your teacher checks your work</span><span class="metro-note">SkillRoute suggests why an answer went wrong; your teacher decides.</span></span></li>
+          <li class="metro-stop current"><span class="metro-dot" aria-hidden="true"></span><span class="metro-text"><span class="metro-name">Practise the skills you missed</span><span class="metro-note">Three right in a row fixes a skill.</span></span></li>
+          <li class="metro-stop todo"><span class="metro-dot" aria-hidden="true"></span><span class="metro-text"><span class="metro-name">Take a second attempt</span><span class="metro-note">See how much you improved.</span></span></li>
+        </ol>
+      </div>
+      <div class="card welcome-card" id="startCard">
+        <div id="startStep">
+          <h2 class="card-title">Start a quiz</h2>
           <div class="field">
             <label for="alias">Your name</label>
             <input id="alias" maxlength="40" autocomplete="name" aria-describedby="alias-hint">
@@ -46,18 +56,10 @@
             <input id="uid" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="uid-hint">
             <p class="field-hint" id="uid-hint">The ID from your school, for example S1001.</p>
           </div>
+          <button id="startBtn" class="wide-btn">Find my quizzes</button>
+          <p class="caption welcome-alt">Already took a quiz? <a href="#/results">See my results</a></p>
         </div>
-        <div class="row"><button id="startBtn">Find my quizzes</button><a class="button-link" href="#/results">See my results</a></div>
       </div>
-    </div>
-    <div class="card" id="howCard">
-      <h3 class="card-title">How SkillRoute works</h3>
-      <ol class="how-steps">
-        <li><span><b>Take a quiz.</b> One question at a time. You can add a photo of your working and say how you solved it.</span></li>
-        <li><span><b>Your teacher checks.</b> The app suggests why an answer went wrong; your teacher checks every suggestion.</span></li>
-        <li><span><b>Follow your route.</b> Practise the skills that need work. Three right in a row fixes a skill.</span></li>
-        <li><span><b>Take a second attempt.</b> See how much you improved and what to do next.</span></li>
-      </ol>
     </div>
   </div>
 
@@ -287,7 +289,7 @@
 </main>
 
 <footer><p>All AI runs through Nexus AI on the server. Practice is only shown after answer checks and teacher approval.</p></footer>
-<script src="/static/media.js?v=2026-11-24"></script>
-<script src="/static/app.js?v=2026-11-24"></script>
+<script src="/static/media.js?v=2026-11-24b"></script>
+<script src="/static/app.js?v=2026-11-24b"></script>
 </body>
 </html>
