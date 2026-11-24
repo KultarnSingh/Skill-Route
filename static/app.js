@@ -17,6 +17,16 @@ async function api(path, opts = {}) {
   if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (${r.status})`);
   return data;
 }
+// Doherty threshold: answer within 400 ms, then keep showing what is happening while the AI works (10-30 s).
+// Messages advance every 2.5 s and stop on the last one; screen readers hear each step (aria-live).
+function progressNotes(el, steps) {
+  if (!el) return () => {};
+  let i = 0;
+  const show = () => { el.innerHTML = `<p class="progress-note" role="status">${esc(steps[Math.min(i, steps.length - 1)])}</p>`; };
+  show();
+  const timer = setInterval(() => { if (i < steps.length - 1) { i += 1; show(); } }, 2500);
+  return () => { clearInterval(timer); if ($(".progress-note", el)) el.innerHTML = ""; };
+}
 async function busy(btn, fn) {
   // keeps the button's own markup (icons, card content); cards only show the spinner
   const t = btn.innerHTML, card = btn.classList.contains("tile");
@@ -81,9 +91,13 @@ const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 const section = (title, body, open = false, meta = "") =>
   `<details class="section"${open ? " open" : ""}><summary><span>${title}</span>${meta ? `<span class="caption">${meta}</span>` : ""}</summary><div class="section-body">${body}</div></details>`;
 const ANSWER_RE = /^-?\s*(\d+\s+)?\d+(\s*\/\s*\d+)?$|^-?\d+\.\d{1,6}$/;   // same formats as engine.parse_answer
+// Postel's law: accept ½, 1½, 3÷4, the fraction slash and full-width digits - same rule as engine.normalise_answer
+const normAnswer = (v) => String(v ?? "").trim().replace(/(\d)([¼-¾⅐-⅞])/g, "$1 $2")
+  .normalize("NFKC").replace(/\s*[⁄∕÷]\s*/g, "/").trim();
 function answerProblem(v) {
   if (!v) return null;
-  if (!ANSWER_RE.test(v)) return "Write a number like 3/4, 1 1/2, 2 or 0.75.";
+  v = normAnswer(v);
+  if (!ANSWER_RE.test(v)) return "Write a number like 3/4, 1 1/2, ½, 2 or 0.75.";
   if (/\/\s*0+$/.test(v)) return "The bottom number can't be 0. Check the denominator.";
   return null;
 }
@@ -327,14 +341,18 @@ $("#submitBtn").addEventListener("click", (ev) => busy(ev.target, async () => {
   if (img) fd.append("image", img);
   const aud = $("#audio").files[0] || recordedFile;
   if (aud) fd.append("audio", aud);
+  const done = progressNotes($("#submitOut"), ["Sending your answers…", "Checking your answers against the key…",
+    ...(img ? ["Reading your handwritten working…"] : []), ...(aud ? ["Listening to your reflection…"] : []),
+    "Finding what to practise next…", "Almost done - thank you for waiting."]);
   try {
     const d = await api("/api/assessments", { body: fd });
+    done();
     store.set("sr_last", JSON.stringify({ id: d.id, uid: LEARNER.student_uid }));
     $("#lookupId").value = d.id;
     $("#submitOut").innerHTML = `<div class="success">Score: <b>${d.score}/${d.out_of}</b>. ${esc(d.message)}<br>
       Your assessment ID: <code>${esc(d.id)}</code> (saved in this browser).</div>` + notices(d.notices);
     showResults(d.id);
-  } catch (e) { routeUploadError(e, $("#submitOut")); }
+  } catch (e) { done(); routeUploadError(e, $("#submitOut")); }
 }));
 
 // ------------------------------------------------------------------ learner results
@@ -528,8 +546,10 @@ function wireResults(id, d, fb) {
     if (!validateAnswers("a2", d.questions)) return;
     const { answers, meta } = collect("a2", d.questions);
     const fd = new FormData(); fd.append("answers", JSON.stringify(answers)); fd.append("meta", JSON.stringify(meta));
-    try { const r = await api(`/api/learner/assessments/${id}/reassess`, { body: fd }); $("#reOut").innerHTML = notices(r.notices); showResults(id); }
-    catch (e) { $("#reOut").innerHTML = errBox(e); }
+    const done = progressNotes($("#reOut"), ["Sending your second attempt…", "Checking your answers against the key…",
+      "Comparing with your first attempt…", "Updating your learning plan…", "Almost done - thank you for waiting."]);
+    try { const r = await api(`/api/learner/assessments/${id}/reassess`, { body: fd }); done(); $("#reOut").innerHTML = notices(r.notices); showResults(id); }
+    catch (e) { done(); $("#reOut").innerHTML = errBox(e); }
   }));
   if ($("#rcbox")) { wireQuestions($("#rcbox")); pager($("#rcbox"), { submit: $("#recheckBtn") }); }
   $("#recheckBtn")?.addEventListener("click", (ev) => busy(ev.target, async () => {
@@ -812,7 +832,11 @@ function renderStudent() {
   let h = backBtn(S.from === "review" ? "Review queue" : latest.class_name || "Class", `data-back="${S.from === "review" ? "review" : "class"}"`);
   h += pageHead(esc(s.name), `${s.uid ? `Student ID <span class="num">${esc(s.uid)}</span> · ` : ""}${esc(latest.class_name || "")} · ${plural(S.all.length, "attempt")}`);
   h += subtabs([["overview", "Overview"], ["route", "Skill route"], ["review", "Review", todoCount(a)], ["history", "Practice and history"]], S.tab, "Student report");
-  h += `<div class="tabpanel" role="tabpanel">${({ overview: studentOverview, route: studentRoute, review: reviewWizard, history: studentHistory })[S.tab](a)}</div>`;
+  const panel = ({ overview: studentOverview, route: studentRoute, review: reviewWizard, history: studentHistory })[S.tab](a);
+  // staging: fade in only when the view really changes (tab, review step, attempt), not after every approve click
+  const view = `${S.tab}|${S.wiz}|${a.id}`, changed = view !== S.lastView;
+  S.lastView = view;
+  h += `<div class="tabpanel${changed ? " enter" : ""}" role="tabpanel">${panel}</div>`;
   el.innerHTML = h;
   wireBack(el);
   wireSubtabs(el, (tab) => { S.tab = tab; renderStudent(); });
@@ -1043,7 +1067,10 @@ function wireReview(a) {
       id: row.dataset.fid, action: row.querySelector("input[type=radio]:checked").value,
       skill_id: row.querySelector(".fs").value, misconception_id: row.querySelector(".fm").value,
     }));
-    try { await api(`/api/instructor/assessments/${a.id}/findings`, { json: { decisions } }); await reloadStudent(2); } catch (e) { out(e, ev.target); }
+    const done = progressNotes($("#detailOut"), ["Saving your decisions…", "Writing practice questions for each confirmed gap…",
+      "Checking every answer in code…", "Almost done…"]);
+    try { await api(`/api/instructor/assessments/${a.id}/findings`, { json: { decisions } }); done(); await reloadStudent(2); }
+    catch (e) { done(); out(e, ev.target); }
   }));
   const decide = (b, id, action) => busy(b, async () => {
     try { await api(`/api/instructor/assessments/${a.id}/practice`, { json: { decisions: [{ id, action }] } }); await reloadStudent(); } catch (e) { out(e, b); }
@@ -1054,7 +1081,10 @@ function wireReview(a) {
     try { await api(`/api/instructor/assessments/${a.id}/practice/regenerate`, { json: { skill_id: b.dataset.regen } }); await reloadStudent(); } catch (e) { out(e, b); }
   })));
   $("#releaseBtn")?.addEventListener("click", (ev) => busy(ev.target, async () => {
-    try { await api(`/api/instructor/assessments/${a.id}/release`, { method: "POST" }); await reloadStudent(3); } catch (e) { out(e, ev.target); }
+    const done = progressNotes($("#detailOut"), ["Writing the explanations…", "Checking them against the practice answers…",
+      "Recording the audio version…", "Almost done…"]);
+    try { await api(`/api/instructor/assessments/${a.id}/release`, { method: "POST" }); done(); await reloadStudent(3); }
+    catch (e) { done(); out(e, ev.target); }
   }));
 }
 

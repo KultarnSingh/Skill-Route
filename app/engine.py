@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ast
 import math
+import unicodedata
 import re
 from fractions import Fraction
 
@@ -92,12 +93,23 @@ def expression_ops(expr: str) -> set[str]:
     return ops
 
 
+_VULGAR = re.compile(r"(\d)([¼-¾⅐-⅞])")      # "1½" -> "1 ½" before NFKC turns ½ into 1⁄2
+
+
+def normalise_answer(text) -> str:
+    """Postel's law: accept answers the way students type them - ½, 1½, 3÷4, the fraction slash ⁄, full-width digits -
+    and turn them into the plain form the grader reads. Anything still unclear is rejected as before."""
+    t = _VULGAR.sub(r"\1 \2", str(text).strip())
+    t = unicodedata.normalize("NFKC", t)
+    return re.sub(r"\s*[⁄∕÷]\s*", "/", t).strip()
+
+
 def parse_answer(text: str):
     """Parse a learner answer: integer, a/b, mixed 'w a/b', or a short decimal.
     Returns (Fraction|None, is_simplest: bool)."""
     if text is None:
         return None, False
-    t = str(text).strip()
+    t = normalise_answer(text)
     if not t or len(t) > 20:
         return None, False
     m = _ANSWER.match(t)

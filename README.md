@@ -72,6 +72,15 @@ Rules, enforced by `tests/test_design_system.py` and checked in the browser:
 - **Feedback:** every input has a label 4 px above it; errors appear right under their field and say how to fix it; empty states say what to do next.
 - **unslop polish:** audited with [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0): one line-icon set instead of text symbols, plain status words instead of code names, one date format with fixed-width figures, quiet meta text instead of pill clusters, serif screen titles matching the crest, no italic. Signature: the teacher's **margin mark** (an inked tick or cross in a margin column wherever an answer is judged). Moments: fraction diagrams and the learner's working shown on **squared paper**, with the wrong line underlined like red-pen marking.
 - **Dark mode:** surfaces get lighter as they stack (page → card → block), input wells sit slightly below, and nothing is inverted.
+- **Motion (animation principles that suit a school tool):** short, eased timings (`--dur-*`, `--ease-*` tokens: *snappy timing*, *slow in / slow out*);
+  new pages, tabs, review steps and quiz questions fade in with a small rise (*staging*); cards lift slightly on hover (*anticipation*);
+  a correct practice tick lands with a small overshoot (*follow-through*, mild *exaggerated feedback*); wrong answers only fade in.
+  All motion switches off when the system asks for reduced motion. Squash and stretch, arcs, secondary action and 3D drawing were left out: they suit games, not assessment.
+- **UX laws:** *Doherty threshold* — every AI wait shows progress within 400 ms (measured: 60 ms) and keeps updating while the AI works;
+  *Postel's law* — answers typed as ½, 1½, 3÷4, 1⁄2 or full-width digits are accepted in the browser and on the server;
+  *Fitts's law* — every button is at least 44 × 44 px (measured on 19 screens at phone size) and whole cards are clickable;
+  *Hick's and Miller's laws* — one question, one review step and one results step at a time; *Jakob's law* — sidebar, tabs and Back
+  work as on familiar sites; *frequency of use* — the Review page carries a live count and lists the most urgent work first.
 
 ## Architecture
 See [DESIGN.md](DESIGN.md). The backend is FastAPI (`app/`) and the frontend is vanilla JS (`static/`). Every Nexus call is in `app/nexus.py` (server-side only) and is logged with its tokens and latency.

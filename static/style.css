@@ -77,6 +77,11 @@
   /* elevation: soft, low opacity, big blur */
   --shadow-1: 0 1px 2px rgb(28 51 44 / 0.04), 0 12px 32px rgb(28 51 44 / 0.06);
   --shadow-2: 0 2px 4px rgb(28 51 44 / 0.04), 0 16px 40px rgb(28 51 44 / 0.08);
+  /* motion: short (snappy timing) and eased (slow in, slow out); everything below is switched off for reduced motion */
+  --dur-fast: 120ms; --dur: 200ms; --dur-slow: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);           /* fast start, gentle landing: things arriving */
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);          /* both ends eased: things moving between states */
+  --lift: -2px;                                         /* anticipation: a card rises a little before the click */
   color-scheme: light;
 }
 
@@ -206,10 +211,11 @@ input[type=file]::file-selector-button { min-height: calc(var(--tap) - var(--s3)
 .field > input, .field > textarea, .field > select { width: 100%; }
 
 /* ------------------------------------------------------------------ buttons: one filled (primary) per section */
-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap);
+button { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); min-width: var(--tap);
   padding: 0 var(--s4); border: var(--hairline) solid transparent; border-radius: var(--r-ctl, var(--r-inner));
   font: inherit; font-weight: var(--w-strong); line-height: 1; cursor: pointer;
-  background: var(--accent); color: var(--accent-ink); transition: background-color .12s, border-color .12s, transform .06s; }
+  background: var(--accent); color: var(--accent-ink); transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
 button:hover { background: var(--accent-hover); }
 button:active { background: var(--accent-press); transform: translateY(1px); }
 button.secondary { background: var(--surface); color: var(--ink); border-color: var(--field-line); }
@@ -225,7 +231,25 @@ button[aria-busy=true] { cursor: progress; }
 button[aria-busy=true]::before { content: ""; width: var(--s4); height: var(--s4); border-radius: var(--r-pill);
   border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+/* Doherty threshold: progress that answers at once and keeps moving while the AI works */
+.progress-note { display: flex; align-items: center; gap: var(--s2); margin: var(--s3) 0 0; color: var(--ink-2); font-size: var(--fs-small); }
+.progress-note::before { content: ""; flex: none; width: var(--s4); height: var(--s4); border-radius: var(--r-pill);
+  border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .tile:hover { transform: none; }
+}
+
+/* staging: a new page, tab or review step fades in with a small rise, so the eye lands on what changed */
+@keyframes enter { from { opacity: 0; transform: translateY(var(--s1)); } to { opacity: 1; transform: none; } }
+.t-page:not([hidden]), .tabpanel.enter, .res-panel:not([hidden]), #pickStep:not([hidden]), #quizStep:not([hidden]),
+.questions.paged .q:not([hidden]) { animation: enter var(--dur-slow) var(--ease-out) both; }
+/* follow-through: a correct practice answer's tick lands with a small overshoot and settles (no celebration for errors) */
+@keyframes tick-pop { 0% { opacity: 0; transform: rotate(-8deg) scale(0.6); } 60% { opacity: 1; transform: rotate(-8deg) scale(1.15); }
+  100% { transform: rotate(-8deg) scale(1); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+[id^="pr_"] .mark-ok { animation: tick-pop var(--dur-slow) var(--ease-out) both; }
+[id^="pr_"] .mark-no { animation: fade-in var(--dur) var(--ease-out) both; }
 
 /* confidence chips */
 .conf { display: flex; gap: var(--s1); }
@@ -362,7 +386,7 @@ details summary { min-height: var(--tap); display: flex; align-items: center; cu
                      list-style: none; font-weight: var(--w-strong); color: var(--ink); }
 .section > summary::-webkit-details-marker { display: none; }
 .section > summary::before { content: ""; width: var(--s4); height: var(--s4); flex: none; background-color: var(--muted);
-  -webkit-mask: var(--i-chevron) center / var(--s4) no-repeat; mask: var(--i-chevron) center / var(--s4) no-repeat; transition: transform .12s; }
+  -webkit-mask: var(--i-chevron) center / var(--s4) no-repeat; mask: var(--i-chevron) center / var(--s4) no-repeat; transition: transform var(--dur) var(--ease-in-out); }
 .section[open] > summary::before { transform: rotate(90deg); }
 .section > summary > .caption { margin-left: auto; font-weight: var(--w-regular); }
 .section > summary:hover { color: var(--accent); }
@@ -443,8 +467,9 @@ details summary { min-height: var(--tap); display: flex; align-items: center; cu
 .tile { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--s3); min-height: calc(var(--tap) * 3);
   padding: var(--pad-card); border: var(--hairline) solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--ink);
   text-align: left; font-weight: var(--w-regular); line-height: var(--lh); box-shadow: var(--shadow-1); }
-.tile:hover { background: var(--surface); border-color: var(--field-line); box-shadow: var(--shadow-2); }
-.tile:active { background: var(--surface-2); }
+.tile { transition: box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); }
+.tile:hover { background: var(--surface); border-color: var(--field-line); box-shadow: var(--shadow-2); transform: translateY(var(--lift)); }
+.tile:active { background: var(--surface-2); transform: translateY(0); }
 .tile[aria-busy=true]::before { position: absolute; top: var(--s4); right: var(--s4); }
 .tile:disabled { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .tile[aria-busy=true] { position: relative; }

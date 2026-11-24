@@ -216,3 +216,40 @@ def test_unsure_unmatched_answer_gets_no_misconception_without_evidence():
     raw["findings"][0]["evidence"] = [{"source": "working", "quote": "1+2 / 2+3"}]
     f = pipeline.validate_findings(raw, graded, tree, ["1/2 + 1/3 = 1+2 / 2+3 = 3/5"], "")[0]
     assert f["misconception_id"] == "M_ADD_ACROSS"
+
+
+# UX laws ---------------------------------------------------------- Postel's law: accept how students actually type
+@pytest.mark.parametrize("typed,value", [("½", "1/2"), ("1½", "3/2"), ("1 ½", "3/2"), ("¾", "3/4"),
+                                         ("3÷4", "3/4"), ("1⁄2", "1/2"), ("３/４", "3/4")])
+def test_answers_typed_with_fraction_characters_are_accepted(typed, value):
+    from fractions import Fraction
+    assert engine.parse_answer(typed)[0] == Fraction(value)
+
+
+@pytest.mark.parametrize("typed", ["½½", "abc", "1/0", "3//4"])
+def test_unclear_answers_are_still_refused(typed):
+    assert engine.parse_answer(typed)[0] is None
+
+
+def test_quiz_marks_a_typed_half_correct(c):
+    tree, key = load_default()
+    q = next(x for x in key["questions"] if "/" in x["answer"])
+    typed = q["answer"].replace("/", " ⁄ ")                     # e.g. "5 ⁄ 6" with the fraction slash
+    assert engine.grade_attempt({"questions": [q]}, {q["id"]: typed})[0]["status"] == "correct"
+
+
+# Motion and the Doherty threshold --------------------------------- calm, eased, optional; progress during AI work
+def test_motion_is_tokenised_eased_and_respects_reduced_motion():
+    css = (ROOT / "static" / "style.css").read_text(encoding="utf-8")
+    for tok in ("--dur-fast: 120ms", "--dur: 200ms", "--dur-slow: 320ms", "--ease-out: cubic-bezier", "--ease-in-out: cubic-bezier"):
+        assert tok in css, tok
+    assert "transition: background-color .12s" not in css                      # no hard-coded linear timings left
+    reduced = css[css.index("@media (prefers-reduced-motion: reduce)"):][:220]
+    assert "animation: none !important" in reduced and "transition: none !important" in reduced and ".tile:hover { transform: none; }" in reduced
+    assert "@keyframes enter" in css and "@keyframes tick-pop" in css and ".mark-no { animation: fade-in" in css
+
+
+def test_every_ai_wait_shows_progress_at_once():
+    js = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+    assert js.count("progressNotes($(") == 4                                      # submit, second attempt, save review, release
+    assert "setInterval" in js and 'role="status"' in js
