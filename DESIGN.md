@@ -44,10 +44,10 @@ Status machine: `awaiting_review → practice_review → released → reassessed
 - **Navigation:** a small hash router (`#/…`) gives every screen its own address, so Back works and pages can be linked.
   Every inner page: Back (phones) or a where-you-are trail (wider screens), a title, and one sentence on what the page is for.
 - **Student flow:** Start (name + student ID) → Choose a quiz → the quiz (one question per page) → "Your answers are in"
-  (score, what happens next, assessment ID) → Your results: the route as a metro line (done, *You are here*, ahead), one
-  Continue button, and cards opening Your gaps, Practice (all skills or one stop's skill) and Second attempt / Your plan.
+  (score, what happens next, assessment ID) → Your results: one next step (progress bar, one *Do this now* card with one
+  button, what is done, quiet links to gaps, practice and the second attempt); the full metro route is folded below.
   Results reopen only for the same student ID.
-- **Teacher area:** Home of feature cards (Review work, My classes, Class insights, Set up, How SkillRoute works),
+- **Teacher area:** Home with one *Do this now* card (the most urgent review), then feature cards (Review work, My classes, Class insights, Set up, How SkillRoute works),
   also in the sidebar. My classes → a class (cards: Students, Quizzes, Add a quiz, Edit class) → a student's Home (next step
   and cards: Review work, Skill route, History). Review is four pages with their own
   addresses: 1 Check answers, 2 Confirm misconceptions, 3 Approve practice, 4 Release. *Review work* lists every

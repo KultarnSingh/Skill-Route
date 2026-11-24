@@ -520,24 +520,29 @@ function resultsPage(view, skill) {
   $("#results").innerHTML = `<div class="${ENTER ? "enter" : ""}">${h}</div>`;
   wireResults(CURRENT.id, d, fb, skill);
 }
+// Results Home, "one next step": a progress bar, ONE card saying what to do now with one button, a line of what is done,
+// and quiet links to everything else. The whole route is still there, folded, for students who want to see it.
 function resultsHome(d) {
-  const released = !!d.learning_gaps;
-  let h = pageTop({ title: "Your results", purpose: released ? "Follow your route from top to bottom. The highlighted stop is where you are now."
-    : "Your teacher is checking your work. Your route opens here when they finish." });
+  const stops = journeyStops(d), done = stops.filter((x) => x.state === "done");
+  const now = stops.find((x) => x.state === "current"), at = Math.min(stops.length, done.length + 1);
+  let h = pageTop({ title: "Your results", purpose: "One step at a time. Your progress is saved after every answer." });
   h += CURRENT.flash || "";
-  h += `<div id="routeBox">${routeHtml(journeyStops(d))}</div><div id="nextBox">${nextHtml(d)}</div>`;
-  if (released) {
-    const gapStops = CURRENT.route.filter((x) => ["detour", "waiting", "fixed"].includes(x.state));
-    const fixed = gapStops.filter((x) => x.state === "fixed").length, n = d.practice?.length || 0;
-    h += `<h3>Open a part of your results</h3>` + fcards(
-      fcard({ path: "/results/gaps", ic: "target", title: "Your gaps", desc: "What went wrong and why, with explanations you can read or listen to.",
-        meta: d.learning_gaps.length ? esc(plural(d.learning_gaps.length, "gap")) : "No gaps found" }),
-      fcard({ path: "/results/practice", ic: "pen", title: "Practice", desc: "Questions for each gap. Three right in a row fixes a skill.",
-        meta: n ? `${plural(n, "question")} · ${fixed} of ${plural(gapStops.length, "skill")} fixed` : "Your teacher is preparing questions" }),
-      fcard({ path: "/results/second", ic: "repeat", title: d.status === "reassessed" ? "Your plan" : "Second attempt",
-        desc: d.status === "reassessed" ? "How much you improved and what to do next." : "Answer the same skills again, in a new order, to show what you fixed.",
-        meta: d.status === "reassessed" && d.plan ? `Score ${arrow(d.plan.score_change)}` : "Open any time" }));
+  h += `<div class="journey-bar"><progress max="${stops.length}" value="${done.length}" aria-label="Your progress"></progress>
+    <span class="caption num">${done.length === stops.length ? "All steps done" : `Step ${at} of ${stops.length}`}</span></div>`;
+  if (now) {
+    const gap = now.skill && (d.learning_gaps || []).find((g) => g.skill_id === now.skill);
+    h += `<div class="do-now"><p class="caption">${now.go ? "Do this now" : "Next"}</p><h3>${esc(now.title)}</h3>
+      <p>${esc(gap ? `${gap.gap}. ${now.note}.` : now.note)}</p>${now.go ? `<div id="nextBox">${nextHtml(d, now.cta)}</div>` : ""}</div>`;
+  } else {
+    h += `<div class="do-now"><p class="caption">Next</p><h3>${d.learning_gaps ? "All done for now" : "Waiting for your teacher"}</h3><div id="nextBox">${nextHtml(d) || ""}</div></div>`;
   }
+  if (done.length) h += `<p class="caption done-line">Done: ${done.map((x) => esc(x.short || x.title)).join(" · ")}</p>`;
+  if (d.learning_gaps) {
+    h += `<nav class="quiet-links" aria-label="More about your results">
+      <a href="#/results/gaps">Why I got it wrong</a><a href="#/results/practice">All practice</a>
+      <a href="#/results/second">${d.status === "reassessed" ? "Your plan" : "Second attempt"}</a></nav>`;
+  }
+  h += section("See your whole route", `<div id="routeBox">${routeHtml(stops)}</div>`);
   h += `<p class="caption">Not you? <a href="#/">Start again with your own student ID</a>.</p>`;
   return h;
 }
@@ -732,7 +737,7 @@ const STOP_SR = { done: "Done.", current: "You are here.", todo: "Coming up.", w
 function journeyStops(d) {
   const route = CURRENT.route || [];
   const secure = route.filter((x) => x.state === "secure");
-  const stops = [{ state: "done", title: "Quiz taken", go: d.learning_gaps ? "/results/gaps" : null, detail: secure.map((x) => x.name),
+  const stops = [{ state: "done", title: "Quiz taken", short: `quiz taken (${d.score}/${d.out_of})`, go: d.learning_gaps ? "/results/gaps" : null, detail: secure.map((x) => x.name),
     note: `Score ${d.score}/${d.out_of}${secure.length ? ` · ${plural(secure.length, "skill")} already secure` : ""}` }];
   if (!d.learning_gaps) {
     return stops.concat([
@@ -743,7 +748,7 @@ function journeyStops(d) {
   const gaps = route.filter((x) => ["detour", "waiting", "fixed", "checked"].includes(x.state));
   gaps.forEach((x) => {
     const empty = x.state === "waiting" || (x.state === "detour" && x.fresh_items === 0);
-    stops.push({ skill: x.skill_id, title: `Practise: ${x.name}`, label: `practise ${x.name}`, popped: CURRENT.justFixed.has(x.skill_id),
+    stops.push({ skill: x.skill_id, title: `Practise: ${x.name}`, label: `practise ${x.name}`, cta: "Start practice", short: `${x.name} fixed`, popped: CURRENT.justFixed.has(x.skill_id),
       state: x.state === "fixed" ? "done" : x.state === "detour" && !empty ? "todo" : "wait",
       note: x.state === "fixed" ? "Fixed: three right in a row" : empty ? "Your teacher is adding new questions"
         : x.state === "checked" ? "Look at this with your teacher" : x.fresh_items != null ? `${plural(x.fresh_items, "question")} left` : "Practise this skill",
@@ -751,10 +756,10 @@ function journeyStops(d) {
   });
   if (!gaps.length) stops.push({ state: "done", title: "No gaps to practise", note: "Every skill in this quiz is secure" });
   const re = d.status === "reassessed";
-  stops.push({ state: re ? "done" : "todo", title: re ? "Second attempt and your plan" : "Second attempt", label: "take your second attempt", go: "/results/second",
+  stops.push({ state: re ? "done" : "todo", title: re ? "Second attempt and your plan" : "Take your second attempt", short: "second attempt", label: "take your second attempt", cta: "Start second attempt", go: "/results/second",
     note: re && d.plan ? `Score ${String(d.plan.score_change || "").replace("->", "→")}` : "Same skills, new order. Take it when you feel ready." });
   if (d.recheck || d.recheck_result) {
-    stops.push({ state: d.recheck_result ? "done" : d.recheck?.open ? "todo" : "wait", title: "One-week re-check", label: "do your one-week re-check", go: "/results/second",
+    stops.push({ state: d.recheck_result ? "done" : d.recheck?.open ? "todo" : "wait", title: "One-week re-check", short: "re-check", label: "do your one-week re-check", cta: "Start re-check", go: "/results/second",
       note: d.recheck_result ? "Done" : d.recheck?.open ? "Open now" : `Opens on ${new Date(d.recheck.due * 1000).toLocaleDateString()}` });
   }
   const here = stops.find((s) => s.state === "todo");
@@ -776,9 +781,9 @@ function nextStep(d) {
   const s = journeyStops(d).find((x) => x.state === "current" && x.go);
   return s ? { go: s.go, label: s.label } : null;
 }
-function nextHtml(d) {
+function nextHtml(d, text = null) {
   const n = nextStep(d);
-  if (n) return `<a class="next-cta" href="#${esc(n.go)}"><span>Continue: ${esc(n.label)}</span>${icon("next")}</a>`;
+  if (n) return `<a class="next-cta" href="#${esc(n.go)}"><span>${esc(text || `Continue: ${n.label}`)}</span>${icon("next")}</a>`;
   if (!d.learning_gaps) return "";
   const waiting = CURRENT.route.some((x) => x.state === "waiting" || (x.state === "detour" && x.fresh_items === 0));
   return `<div class="success"><span>${waiting ? "Your teacher is adding new questions for you. Check back soon."
@@ -885,17 +890,30 @@ async function refreshClasses() {
 }
 
 // ---------- Home: one card per thing a teacher does
+// the most urgent first: reviews by attention, then students stuck in practice
+const isStuck = (r) => !WAITING.includes(r.status) && (r.needs_practice || []).length > 0;
+const queue = (rows) => rows.filter((r) => WAITING.includes(r.status) || isStuck(r))
+  .sort((a, b) => (isStuck(a) - isStuck(b)) || (b.attention - a.attention) || (a.created - b.created));
+const reviewHref = (r) => `#${esc(studentPath(r.class_id, r.student_uid || `name:${r.learner_alias}`))}/review/${esc(r.id)}${isStuck(r) ? "/3" : ""}`;
+// Teacher home, one next step: the most urgent piece of work first, with one button; everything else below.
 route("/t", async () => {
-  try { await refreshClasses(); } catch (e) { tError([], "Teacher home", e); return; }
-  const waiting = CLASSES.reduce((t, c) => t + toReview(c), 0);
-  tView(pageTop({ title: "Teacher home", purpose: "Choose what you want to do. Each card opens its own page, and every page starts by saying what it is for." }) + fcards(
-    fcard({ path: "/t/review", ic: "clipboard", title: "Review work", primary: waiting > 0, badge: waiting || "",
-      desc: "Check what the AI found in each student's answers, approve the practice questions, then release them to the student.",
-      meta: waiting ? `<span class="tone-warn">${plural(waiting, "submission")} waiting for you</span>` : "Nothing waiting right now" }),
+  let rows;
+  try { [rows] = await Promise.all([api("/api/instructor/assessments"), refreshClasses()]); } catch (e) { tError([], "Teacher home", e); return; }
+  const q = queue(rows), top = q[0];
+  const now = top ? `<div class="do-now"><p class="caption">Do this now</p>
+      <h3>${isStuck(top) ? `Add practice for ${esc(top.learner_alias)}` : `Review ${esc(top.learner_alias)}'s work`}</h3>
+      <p>${esc(top.class_name)} · ${esc(top.quiz_title)} · ${isStuck(top) ? `stuck on ${esc(top.needs_practice.join(", "))}` : `submitted ${fmtDay(top.created)}`}${q.length > 1 ? ` · <a href="#/t/review">${plural(q.length - 1, "more")} waiting</a>` : ""}</p>
+      <a class="button-link primary" data-from="review" href="${reviewHref(top)}">${isStuck(top) ? "Add practice" : "Start review"}</a></div>`
+    : `<div class="do-now"><p class="caption">Do this now</p><h3>Nothing to review</h3><p>New submissions appear here as soon as students finish a quiz.</p></div>`;
+  tView(pageTop({ title: "Teacher home", purpose: "The most urgent work is first. Everything else is below." }) + now +
+    `<h3>Everything else</h3>` + fcards(
+    fcard({ path: "/t/review", ic: "clipboard", title: "Review work", badge: q.length || "",
+      desc: "Everything waiting for you, most urgent first. Each review is four short steps.",
+      meta: q.length ? `<span class="tone-warn">${plural(q.length, "submission")} waiting</span>` : "Nothing waiting right now" }),
     fcard({ path: "/t/classes", ic: "grid", title: "My classes", desc: "Each class with its quizzes and students. Open a student to see marks, gaps and progress.",
       meta: plural(CLASSES.length, "class", "classes") }),
-    fcard({ path: "/t/insights", ic: "chart", title: "Class insights", desc: "Which skills a class is missing, where you disagreed with the AI, and how much AI was used." }),
-    fcard({ path: "/t/setup", ic: "sliders", title: "Set up", desc: "Create a class, add its list of student IDs, add quizzes, or change the questions." }),
+    fcard({ path: "/t/insights", ic: "chart", title: "Class insights", desc: "Which skills each class is missing, and which small groups to teach together." }),
+    fcard({ path: "/t/setup", ic: "sliders", title: "Set up", desc: "Create a class, add its list of student IDs, or add a quiz." }),
     fcard({ path: "/t/help", ic: "help", title: "How SkillRoute works", desc: "The four steps from a quiz to a fixed skill, what the AI does, and what you decide." })));
 });
 
@@ -906,11 +924,9 @@ route("/t/review", async () => {
   try { [rows] = await Promise.all([api("/api/instructor/assessments"), refreshClasses()]); }
   catch (e) { tError(HOME, "Review work", e); return; }
   // reviews first (most urgent first), then students stuck in practice who need new questions approved
-  const stuck = (r) => !WAITING.includes(r.status) && (r.needs_practice || []).length > 0;
-  const waiting = rows.filter((r) => WAITING.includes(r.status) || stuck(r))
-    .sort((a, b) => (stuck(a) - stuck(b)) || (b.attention - a.attention) || (a.created - b.created));
+  const stuck = isStuck, waiting = queue(rows);
   tView(pageTop({ trail: HOME, title: "Review work", purpose: "Work waiting for you, most urgent first. Open one: each review takes four short steps, and nothing reaches the student until you release it." }) +
-    (waiting.length ? `<div class="tiles">${waiting.map((r) => `<a class="tile" data-from="review" href="#${esc(studentPath(r.class_id, r.student_uid || `name:${r.learner_alias}`))}/review/${esc(r.id)}${stuck(r) ? "/3" : ""}">
+    (waiting.length ? `<div class="tiles">${waiting.map((r) => `<a class="tile" data-from="review" href="${reviewHref(r)}">
       <span class="tile-top"><span class="tile-title">${esc(r.learner_alias)}</span>${stuck(r) ? '<span class="chip warn">Needs new practice</span>' : statusChip(r.status)}</span>
       <span class="caption">${esc(r.class_name)} · ${esc(r.quiz_title)}${r.student_uid ? ` · <span class="num">${esc(r.student_uid)}</span>` : ""}</span>
       <span class="figs">${fig("First attempt", esc(r.score))}${stuck(r) ? fig("Stuck on", esc(r.needs_practice.join(", "))) : fig("Attention", r.status === "awaiting_review" ? attention(r.attention) : "—")}${fig("Submitted", fmtDay(r.created))}</span></a>`).join("")}</div>`

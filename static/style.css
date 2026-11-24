@@ -640,3 +640,16 @@ fieldset.choice legend { padding: 0; margin-bottom: var(--s1); }
 .card > div > .page-head, .card > .page-head { margin-bottom: var(--s4); }
 .who-line { margin: 0 0 var(--s4); }
 .card-title { font-family: var(--font-brand); font-weight: var(--w-regular); font-size: var(--fs-h2); margin: 0 0 var(--s2); }
+
+/* results Home, one next step: progress, one "do this now" card, what is done, quiet links */
+.journey-bar { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s4); }
+.journey-bar progress { flex: 1; width: auto; height: var(--s2); }
+.do-now { border: var(--hairline) solid var(--field-line); border-left: var(--s1) solid var(--accent-line); border-radius: 0 var(--r-inner) var(--r-inner) 0;
+  padding: var(--s5); margin: 0 0 var(--s4); background: var(--surface-raised); }
+.do-now > .caption { margin: 0 0 var(--s1); }
+.do-now h3 { font-family: var(--font-brand); font-weight: var(--w-regular); font-size: var(--fs-display); margin: 0 0 var(--s2); }
+.do-now p { margin: 0 0 var(--s4); color: var(--ink-2); }
+.do-now .next-cta { margin: 0; }
+.done-line { margin: 0 0 var(--s4); }
+.quiet-links { display: flex; flex-wrap: wrap; gap: 0 var(--s5); margin: 0 0 var(--s4); }
+.quiet-links a { display: inline-flex; align-items: center; min-height: var(--tap); }
