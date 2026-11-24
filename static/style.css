@@ -775,3 +775,8 @@ table.marked td.result > span:last-child { margin-left: var(--s1); font-weight: 
 .wiz-nav > .wiz-note + button { margin-left: var(--s3); }
 
 .child-name { font-size: var(--fs-h2); margin: 0; }
+
+/* student start: the two buttons the same size, and the same space above the fields and above the buttons */
+#startStep .page-head { margin-bottom: var(--s6); }
+#startStep .row { margin: var(--s6) 0 0; gap: var(--s3); }
+#startStep .row > button, #startStep .row > .button-link { min-width: calc(var(--s16) * 2.75); line-height: var(--lh-tight); }
