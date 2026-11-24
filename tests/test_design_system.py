@@ -140,19 +140,18 @@ def test_wide_tables_scroll_inside_their_card_never_the_page():
         assert '<div class="scroll"><table>' in JS[max(0, i - 120):i], title
 
 
-def test_chalkboard_three_colour_palette_on_white():
-    """Slate green, chalk, saffron on a white page; white top bar; 56 px crest with a display-size wordmark."""
+def test_white_grey_black_palette():
+    """White, grey and black only: no hue anywhere in the tokens; near-black ink and buttons; 56 px crest."""
     tokens = "\n".join(TOKEN_LINES)
-    hexes = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", tokens)}
-    for old in ("#1f3a60", "#a9c1e8", "#a92630", "#1a6b3f"):
-        assert old not in hexes, old                                   # old navy / red / green are gone
-    assert {"#24443a", "#f5f3ee"} <= hexes and "--accent-line: #b7791f" in CSS
+    for h in re.findall(r"#([0-9a-fA-F]{6})", tokens):
+        r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+        assert r == g == b, h                                          # every colour is a grey
     light = CSS[:CSS.index("prefers-color-scheme: dark")]
     for tok in ("bg", "surface", "topbar"):
-        assert re.search(rf"--{tok}:\s*#ffffff", light), tok             # white is the dominant colour
+        assert re.search(rf"--{tok}:\s*#ffffff", light), tok             # white page
+    assert re.search(r"--accent:\s*#111111", light) and re.search(r"--ink:\s*#111111", light)
     assert "background: var(--topbar)" in CSS and "--s14: 56px" in CSS
     assert ".logo { width: var(--s14); height: var(--s14)" in CSS and "font-size: var(--fs-display)" in CSS
-
 
 def test_teacher_area_is_pages_not_one_long_scroll():
     """Drill-down like a phone's Settings: Home of cards -> feature page -> its parts, each with its own address,
