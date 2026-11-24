@@ -1059,7 +1059,7 @@ route(`${SP}/review/:aid/:step`, (cid, key, aid, step) => withStudent(cid, key, 
   const at = Math.min(Math.max(0, (parseInt(step, 10) || 1) - 1), WIZ_MAX[a.status] ?? 0);
   if (String(at + 1) !== step) history.replaceState(null, "", `${location.pathname}#${S.base}/review/${a.id}/${at + 1}`);
   S.wiz = at;
-  tView(pageTop({ trail: S.inner, title: "Review work", purpose: "Four short steps. Nothing reaches the student until you release it in step 4." }) + reviewWizard(a));
+  tView(pageTop({ trail: S.inner, title: `Review ${S.s.name}'s work`, purpose: `${a.quiz_title || "Quiz"} · submitted ${fmtDate(a.created)} · nothing reaches the student until you release it` }) + reviewWizard(a));
   wireReview(a);
 }));
 const reviewPath = (a, step) => `${T.student.base}/review/${a.id}/${step}`;
@@ -1118,10 +1118,13 @@ const WIZ = ["Check answers", "Confirm misconceptions", "Approve practice", "Rel
 const WIZ_DONE = { awaiting_review: 0, practice_review: 2, released: 4, reassessed: 4 };   // steps finished for this status
 const WIZ_MAX = { awaiting_review: 1, practice_review: 3, released: 3, reassessed: 3 };    // furthest step the teacher can open
 const WIZ_START = { awaiting_review: 0, practice_review: 2, released: 3, reassessed: 3 };
+// plain words for the tree's codes: a skill's name and a misconception's description
+const misInfo = (sid, mid) => TREE?.skills.find((s) => s.id === sid)?.misconceptions.find((m) => m.id === mid);
+const misText = (mid) => (TREE?.skills || []).flatMap((s) => s.misconceptions).find((m) => m.id === mid)?.description || mid;
 function misOptions(skillId, selected) {
   const s = TREE?.skills.find((x) => x.id === skillId);
-  return `<option value="">(none / unlisted)</option>` + (s ? s.misconceptions : []).map((m) =>
-    `<option value="${esc(m.id)}" ${m.id === selected ? "selected" : ""}>${esc(m.id)}</option>`).join("");
+  return `<option value="">No misconception, or one not listed</option>` + (s ? s.misconceptions : []).map((m) =>
+    `<option value="${esc(m.id)}" ${m.id === selected ? "selected" : ""}>${esc(m.description || m.id)}</option>`).join("");
 }
 function wizStepper(a, at) {
   const decided = a.status === "practice_review" && !(a.practice || []).some((p) => p.status === "pending");
@@ -1133,91 +1136,108 @@ function wizStepper(a, at) {
     return `<li class="${cls}"${i === at ? ' aria-current="step"' : ""}>${i !== at && i <= max ? `<button type="button" class="step-btn" data-wiz="${i}">${inner}</button>` : inner}</li>`;
   }).join("")}</ol>`;
 }
-const wizNav = (at, primary = "") => `<div class="row wiz-nav">${at > 0 ? `<button type="button" class="secondary" data-wiz="${at - 1}">${icon("back")}<span>Back</span></button>` : ""}${primary}</div>`;
+// the step's buttons stay in view at the bottom of the window while the teacher reads a long step
+const wizNav = (at, primary = "", note = "") => `<div class="wiz-nav">${at > 0 ? `<button type="button" class="secondary" data-wiz="${at - 1}">${icon("back")}<span>Back</span></button>` : "<span></span>"}
+  ${note ? `<span class="caption wiz-note">${note}</span>` : ""}${primary}</div>`;
 const nextBtn = (at, label) => `<button type="button" data-wiz="${at + 1}">${esc(label)} ${icon("next")}</button>`;
+const kpiStrip = (items) => `<div class="kpis">${items.map(([l, v]) => `<div class="kpi"><span class="kpi-label">${esc(l)}</span><span class="kpi-value num">${v}</span></div>`).join("")}</div>`;
+const WIZ_LEAD = [
+  "Look over the marked answers and the student's working. Nothing changes until the next step.",
+  "For each wrong answer, keep or reject what the AI suggests. Only kept misconceptions get practice.",
+  "Every question was solved in code. Approve the ones the student should practise.",
+  "Check the summary, then release. The student then sees their gaps, the explanations and the approved practice.",
+];
 function reviewWizard(a) {
   const S = T.student;
   const at = Math.min(S.wiz ?? WIZ_START[a.status] ?? 0, WIZ_MAX[a.status] ?? 0);
   S.wiz = at;
-  let h = "";
-  if (S.all.length > 1) {
-    h += `<div class="field field-narrow"><label for="attemptPick">Attempt</label><select id="attemptPick">${S.all.map((x) =>
-      `<option value="${esc(x.id)}"${x.id === a.id ? " selected" : ""}>${fmtDate(x.created)} · ${esc(x.quiz_title || "")} · ${esc(STATUS[x.status] || x.status)}</option>`).join("")}</select></div>`;
-  }
-  h += `<p class="caption">Reviewing ${esc(a.learner_alias)}'s ${esc(a.quiz_title || "quiz")} attempt from ${fmtDate(a.created)}. ID <code>${esc(a.id)}</code></p>`;
-  h += wizStepper(a, at);
-  h += `<h3 class="step-title">Step ${at + 1} of ${WIZ.length}: ${esc(WIZ[at])}</h3>`;
-  h += [wizAnswers, wizFindings, wizPractice, wizRelease][at](a, at);
-  return `<div id="detail">${h}<div id="detailOut"></div></div>`;
+  const pick = S.all.length > 1 ? `<div class="field attempt-pick"><label for="attemptPick">Attempt</label><select id="attemptPick">${S.all.map((x) =>
+    `<option value="${esc(x.id)}"${x.id === a.id ? " selected" : ""}>${fmtDate(x.created)} · ${esc(x.quiz_title || "")} · ${esc(STATUS[x.status] || x.status)}</option>`).join("")}</select></div>` : "";
+  return `<div id="detail" class="review">${pick}${wizStepper(a, at)}<p class="step-lead">${esc(WIZ_LEAD[at])}</p>
+    ${[wizAnswers, wizFindings, wizPractice, wizRelease][at](a, at)}<div id="detailOut"></div></div>`;
 }
+// 1. Check answers: the marks, then the working
 function wizAnswers(a, at) {
   const r = a.attempt1, dm = r.diagnosis_model || {};
-  const st = { correct: "ok", incorrect: "bad", missing: "warn", unparseable: "warn", rapid_guess: "warn" };
   const hot = new Set(r.findings.flatMap((f) => f.working_line_refs || []));
   const wrong = r.graded.filter((g) => g.status !== "correct").length;
-  const pending = r.findings.filter((f) => f.status === "pending").length;
-  let h = `<p class="muted">Look over the marked answers, the photo of the working and the spoken reflection. Nothing changes until the next step.</p>`;
-  h += `<div class="stats">${stat("First attempt", `${r.score}/${r.out_of}`, "", { wide: true, sub: wrong ? `<span class="tone-warn">${wrong} wrong or missing</span>` : '<span class="tone-ok">All correct</span>' })}${stat("Findings to review", pending, pending ? "warn" : "ok")}${stat("Injection flags", r.injection_flags.length, r.injection_flags.length ? "bad" : "ok")}${stat("Audit log", a.audit_check?.valid ? "Intact" : "Tampered", a.audit_check?.valid ? "ok" : "bad")}</div>`;
-  h += notices(r.notices) + (r.injection_flags.length ? `<div class="error"><span>Injection indicators: ${r.injection_flags.map(esc).join("; ")}</span></div>` : "");
-  h += `<h3>Answers marked against the key</h3><div class="scroll"><table class="marked"><tr><th class="margin"><span class="visually-hidden">Mark</span></th><th>Q</th><th>Expression</th><th>Student</th><th>Key</th><th>Status</th><th>Sure?</th><th>Time</th><th>Rule detector</th></tr>${r.graded.map((g) =>
-    `<tr><td class="margin">${g.status === "correct" ? mark(true) : g.status === "incorrect" ? mark(false) : ""}</td><td>${esc(g.question_id)}</td><td>${esc(g.expression)}</td><td class="num">${esc(g.given || "—")}</td><td class="num">${esc(g.expected)}</td>
-    <td><span class="tone-${st[g.status]}">${esc(GRADE[g.status] || g.status)}</span></td><td>${esc(g.confidence === "unsure" ? "Not sure" : g.confidence === "sure" ? "Sure" : "—")}</td>
-    <td class="num">${g.ms != null ? (g.ms / 1000).toFixed(1) + " s" : "—"}</td><td>${esc(g.rule_misconception || "")}</td></tr>`).join("")}</table></div>`;
-  h += `<div class="grid2"><div><h3>Handwritten working</h3>${r.working.provided ? `<p class="caption">Read by Nexus vision · quality ${esc(r.working.quality || "n/a")} · underlined lines contain the error</p><ol class="working">${r.working.lines.map((l, i) => `<li class="${hot.has(i) ? "hot" : ""}">${esc(l)}</li>`).join("") || "<li>(nothing read)</li>"}</ol>` : `<p class="muted">The student did not send a photo.</p>`}</div>
-    <div><h3>Spoken reflection</h3>${r.reflection.provided ? `<p class="caption">Nexus speech-to-text</p><pre>${esc(r.reflection.text || "(empty)")}</pre>` : `<p class="muted">The student did not send a recording.</p>`}
-    ${r.note ? `<h3>Typed note</h3><pre>${esc(r.note)}</pre>` : ""}</div></div>`;
-  h += `<p class="caption">Diagnosis model: ${esc(dm.model || "rules only")}${dm.escalated ? ' <span class="chip warn">escalated to stronger model</span>' : ""}</p>`;
+  const showSure = r.graded.some((g) => g.confidence), showTime = r.graded.some((g) => g.ms != null);
+  let h = kpiStrip([["Score", `${r.score}/${r.out_of}`], ["Wrong or missing", wrong], ["Suggestions to check", r.findings.filter((f) => f.status === "pending").length], ["Injection flags", r.injection_flags.length]]);
+  h += notices(r.notices) + (r.injection_flags.length ? `<div class="error"><span>The student's photo or recording tried to give the AI instructions; they were ignored: ${r.injection_flags.map(esc).join("; ")}</span></div>` : "");
+  h += `<div class="scroll"><table class="marked"><tr><th class="margin"><span class="visually-hidden">Mark</span></th><th>Question</th><th>Answer</th><th>Correct</th>${showSure ? "<th>Sure?</th>" : ""}${showTime ? "<th>Time</th>" : ""}<th>Likely mistake</th></tr>${r.graded.map((g) =>
+    `<tr class="${g.status === "correct" ? "" : "wrong"}"><td class="margin">${g.status === "correct" ? mark(true) : g.status === "incorrect" ? mark(false) : ""}</td>
+    <td><b>${esc(g.question_id)}</b>&nbsp; ${esc(g.expression)}</td><td class="num">${esc(g.given || "—")}</td><td class="num">${esc(g.expected)}</td>
+    ${showSure ? `<td>${esc(g.confidence === "unsure" ? "Not sure" : g.confidence === "sure" ? "Sure" : "—")}</td>` : ""}${showTime ? `<td class="num">${g.ms != null ? (g.ms / 1000).toFixed(1) + " s" : "—"}</td>` : ""}
+    <td>${g.rule_misconception ? esc(misText(g.rule_misconception)) : g.status === "correct" ? "" : `<span class="muted">${esc(GRADE[g.status] || g.status)}</span>`}</td></tr>`).join("")}</table></div>`;
+  const parts = [];
+  if (r.working.provided) parts.push(`<div><h3>Handwritten working</h3><p class="caption">Read from the photo · underlined lines contain the error</p><ol class="working">${r.working.lines.map((l, i) => `<li class="${hot.has(i) ? "hot" : ""}">${esc(l)}</li>`).join("") || "<li>(nothing read)</li>"}</ol></div>`);
+  if (r.reflection.provided) parts.push(`<div><h3>What the student said</h3><pre>${esc(r.reflection.text || "(empty)")}</pre></div>`);
+  if (r.note) parts.push(`<div><h3>Typed note</h3><pre>${esc(r.note)}</pre></div>`);
+  h += parts.length ? `<div class="grid2">${parts.join("")}</div>` : `<p class="caption">The student sent no photo of their working and no recording.</p>`;
+  h += `<p class="caption">Checked by ${esc(dm.model || "the rule detector only")}${dm.escalated ? " and a stronger model" : ""}.</p>`;
   return h + wizNav(at, nextBtn(at, "Next: confirm misconceptions"));
 }
+// 2. Confirm misconceptions: one card per wrong answer, in plain words, with Keep / Reject
+const sureWords = (c) => (c >= 0.8 ? "AI is confident" : c >= 0.5 ? "AI is fairly sure" : "AI is unsure");
 function wizFindings(a, at) {
-  const r = a.attempt1;
+  const r = a.attempt1, editing = a.status === "awaiting_review";
   const order = a.findings_by_priority || r.findings.map((f) => f.id);
   const findings = order.map((fid) => r.findings.find((f) => f.id === fid)).filter(Boolean);
-  const editing = a.status === "awaiting_review";
-  let h = `<p class="muted">${editing ? "Least certain first. Confirm, change or reject each one. Only confirmed misconceptions get practice." : "Your decisions on this attempt. They can't be changed after saving."}</p>`;
-  h += findings.length ? findings.map((f) => `<div class="item ${f.status === "confirmed" ? "approved" : f.status === "rejected" ? "rejected" : ""}">
-    <div class="row"><b>${esc(f.id)} · ${esc(f.question_id)}</b><span class="chip">${esc(F_STATUS[f.status] || f.status)}</span></div>
-    <p class="meta">${esc(SOURCE[f.source] || f.source)} · confidence ${fmt2(f.confidence)} · priority ${fmt2(f.priority ?? 0)}${f.learner_confidence ? ` · student was ${f.learner_confidence === "sure" ? "sure" : '<span class="tone-warn">not sure</span>'}` : ""}</p>
-    <div>${esc(f.description)}</div>
-    <div class="muted">Evidence: ${f.evidence.map((e) => `<span class="evidence" title="${e.verified ? "Found in the student's data" : "Not found in the student's data"}">${mark(e.verified)}${esc(e.source)}: “${esc(e.quote)}”</span>`).join(" ")}</div>
-    ${f.flags.length ? notices(f.flags) : ""}
-    ${f.suggested_misconception ? `<div class="suggest">AI suggests a new misconception for ${esc(f.suggested_misconception.skill_id)}: <b>${esc(f.suggested_misconception.id)}</b> - ${esc(f.suggested_misconception.description)}
-      <button class="small secondary" data-addmis='${esc(JSON.stringify(f.suggested_misconception))}'>Add to skill tree</button></div>` : ""}
-    ${editing ? `<div class="row" data-fid="${esc(f.id)}">
-      <label class="inline">Skill <select class="fs">${(TREE?.skills || []).map((s) => `<option ${s.id === f.skill_id ? "selected" : ""}>${esc(s.id)}</option>`).join("")}</select></label>
-      <label class="inline">Misconception <select class="fm">${misOptions(f.skill_id, f.misconception_id)}</select></label>
-      <label class="inline"><input type="radio" name="d_${esc(f.id)}" value="confirm" ${f.status !== "rejected" ? "checked" : ""}> Confirm</label>
-      <label class="inline"><input type="radio" name="d_${esc(f.id)}" value="reject" ${f.status === "rejected" ? "checked" : ""}> Reject</label></div>` : `<div class="muted">Mapped to ${esc(f.skill_id)} / ${esc(f.misconception_id || "-")}</div>`}
-    </div>`).join("") : emptyState("No incorrect answers", "Nothing to diagnose. Save the review to move on to practice and release.");
-  if (a.gaps?.length) h += `<h3>Skill gaps</h3>${a.gaps.map((g) => `<span class="chip">${esc(g.skill_id)} ${esc(g.misconception_id || "")}${g.root_prerequisites.length ? ` · prerequisite gap ${esc(g.root_prerequisites.join(","))}` : ""}</span>`).join(" ")}`;
-  return h + wizNav(at, editing ? `<button type="button" id="confirmFindings">Save and generate practice</button>` : nextBtn(at, "Next: approve practice"));
+  let h = editing && findings.length > 1 ? `<div class="bulk"><span class="caption">${plural(findings.length, "suggestion")}, least certain first</span>
+    <button type="button" class="secondary small" data-all="confirm">Keep all</button><button type="button" class="secondary small" data-all="reject">Reject all</button></div>` : "";
+  h += findings.length ? findings.map((f) => {
+    const g = r.graded.find((x) => x.question_id === f.question_id), m = misInfo(f.skill_id, f.misconception_id);
+    return `<div class="finding ${f.status}">
+      <div class="finding-head"><span><b>${esc(f.question_id)}</b>&nbsp; ${esc(g?.expression || "")}</span>
+        <span class="caption">answered <b class="num">${esc(g?.given || "—")}</b> · correct <span class="num">${esc(g?.expected || "")}</span></span></div>
+      <p class="finding-what">${esc(m?.description || f.description)}</p>
+      <p class="caption">${esc(sureWords(f.confidence))} · ${esc(skillName(f.skill_id))}${SOURCE[f.source] ? ` · found by ${esc(SOURCE[f.source].toLowerCase())}` : ""}${f.learner_confidence ? ` · student was ${f.learner_confidence === "sure" ? "sure" : "not sure"}` : ""}</p>
+      ${f.evidence.length ? `<p class="evidence-line">${f.evidence.map((e) => `<span class="evidence" title="${e.verified ? "Found in the student's work" : "Not found in the student's work"}">${mark(e.verified)}“${esc(e.quote)}”</span>`).join(" ")}</p>` : ""}
+      ${f.flags.length ? notices(f.flags) : ""}
+      ${f.suggested_misconception ? `<div class="suggest">The AI suggests a new misconception: <b>${esc(f.suggested_misconception.description)}</b>
+        <button class="small secondary" data-addmis='${esc(JSON.stringify(f.suggested_misconception))}'>Add it to the skill tree</button></div>` : ""}
+      ${editing ? `<div class="finding-decide" data-fid="${esc(f.id)}">
+        <div class="seg" role="radiogroup" aria-label="Decision for ${esc(f.question_id)}">
+          <label><input type="radio" name="d_${esc(f.id)}" value="confirm" ${f.status !== "rejected" ? "checked" : ""}><span>Keep</span></label>
+          <label><input type="radio" name="d_${esc(f.id)}" value="reject" ${f.status === "rejected" ? "checked" : ""}><span>Reject</span></label></div>
+        <details class="change"><summary>Change the skill or misconception</summary><div class="row">
+          <label class="inline">Skill <select class="fs">${(TREE?.skills || []).map((s) => `<option value="${esc(s.id)}" ${s.id === f.skill_id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
+          <label class="inline">Misconception <select class="fm">${misOptions(f.skill_id, f.misconception_id)}</select></label></div></details></div>`
+      : `<p class="decision">${f.status === "rejected" ? mark(false) : mark(true)} ${esc(F_STATUS[f.status] || f.status)}</p>`}
+    </div>`;
+  }).join("") : emptyState("No wrong answers", "Nothing to diagnose. Save to move on to practice and release.");
+  return h + wizNav(at, editing ? `<button type="button" id="confirmFindings">Save and write practice</button>` : nextBtn(at, "Next: approve practice"),
+    editing ? "Saving writes practice for each kept misconception" : "");
 }
+// 3. Approve practice: the question and its checked answer; hints and details folded; approve all at once
 function wizPractice(a, at) {
-  const items = a.practice || [];
-  const pendingItems = items.filter((p) => p.status === "pending").length;
-  let h = `<p class="muted">Every question was solved by the engine. Only verified questions can be approved. ${a.status === "practice_review" ? "Approve or reject each one." : "Need more? Add new verified questions; approved ones reach the student straight away."}</p>`;
-  h += notices(a.practice_notices);
-  h += items.length ? items.map((p) => `<div class="item ${p.status}"><div class="row"><b>${esc(skillName(p.skill_id))}</b><span class="meta">${esc(KIND_LABEL[p.kind] || p.kind || "Practice")}</span>
-      ${p.verified ? `<span class="flag tone-ok">${icon("check")}Answer verified</span>` : `<span class="flag tone-bad">${icon("x")}Failed verification</span>`}<span class="chip">${esc(P_STATUS[p.status] || p.status)}</span></div>
-      <div>${esc(p.text)}</div><div class="muted">expression <code>${esc(p.expression)}</code> · computed answer <b>${esc(p.answer ?? "—")}</b> · model said ${esc(p.model_answer)} · estimate band ${esc(BAND_LABEL[p.band] || "-")}</div>
-      ${(p.hints || []).length ? `<ol class="hints">${p.hints.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
-      ${p.reasons.length ? notices(p.reasons) : ""}
-      ${p.status === "pending" ? `<div class="row"><button class="small secondary" data-approve="${esc(p.id)}" ${p.verified ? "" : "disabled title='unverified items cannot be approved'"}>Approve</button>
+  const items = a.practice || [], pending = items.filter((p) => p.status === "pending");
+  const ready = pending.filter((p) => p.verified).length;
+  let h = notices(a.practice_notices);
+  if (pending.length) h += `<div class="bulk"><span class="caption">${items.length - pending.length} of ${plural(items.length, "question")} decided</span>
+    ${ready ? `<button type="button" class="secondary small" id="approveAll">Approve all ${ready} checked</button>` : ""}</div>`;
+  h += items.length ? items.map((p) => `<div class="pq ${p.status}">
+      <div class="pq-head"><span class="caption">${esc(skillName(p.skill_id))} · ${esc(KIND_LABEL[p.kind] || "Practice")}</span>${p.status !== "pending" ? `<span class="chip">${esc(P_STATUS[p.status] || p.status)}</span>` : ""}</div>
+      <p class="pq-text">${esc(p.text)}</p>
+      <p class="pq-answer">${p.verified ? `${mark(true)}<span>Answer <b class="num">${esc(p.answer)}</b>, checked in code</span>` : `${mark(false)}<span>The answer couldn't be checked, so this question can't be approved</span>`}</p>
+      ${(p.hints || []).length || p.reasons.length ? `<details class="change"><summary>Hints and details</summary>
+        ${(p.hints || []).length ? `<ol class="hints">${p.hints.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${p.reasons.length ? notices(p.reasons) : ""}
+        <p class="caption">Worked out as <code>${esc(p.expression)}</code> · the AI's own answer was ${esc(p.model_answer)}</p></details>` : ""}
+      ${p.status === "pending" ? `<div class="row"><button class="small secondary" data-approve="${esc(p.id)}" ${p.verified ? "" : "disabled"}>Approve</button>
         <button class="small danger" data-reject="${esc(p.id)}">Reject</button></div>` : ""}</div>`).join("")
-    : emptyState("No practice generated", "Add new questions for a skill below, or go on and release the feedback without practice.");
-  const regen = (a.gaps || []).map((g) => `<button class="secondary small" data-regen="${esc(g.skill_id)}">${a.status === "practice_review" ? "Regenerate" : "Add new questions for"} ${esc(skillName(g.skill_id))}</button>`).join("");
-  if (regen) h += `<div class="row">${regen}</div>`;
-  const label = pendingItems ? `Next: release (${pendingItems} still to decide)` : "Next: release";
-  return h + wizNav(at, nextBtn(at, label));
+    : emptyState("No practice yet", "Write new questions for a skill below, or release the feedback without practice.");
+  const regen = (a.gaps || []).map((g) => `<button class="secondary small" data-regen="${esc(g.skill_id)}">${a.status === "practice_review" ? "Write new questions for" : "Add questions for"} ${esc(skillName(g.skill_id))}</button>`).join("");
+  if (regen) h += `<details class="change more-q"><summary>Need different questions?</summary><div class="row">${regen}</div></details>`;
+  return h + wizNav(at, nextBtn(at, "Next: release"), pending.length ? `${plural(pending.length, "question")} still to decide` : "");
 }
+// 4. Release: what the student will get, then one button
 function wizRelease(a, at) {
-  const items = a.practice || [];
-  const n = (st) => items.filter((p) => p.status === st).length;
-  let h = `<div class="stats">${stat("Approved", n("approved"), "ok")}${stat("Rejected", n("rejected"))}${stat("Still to decide", n("pending"), n("pending") ? "warn" : "ok")}${stat("Learning gaps", (a.gaps || []).length)}</div>`;
+  const items = a.practice || [], n = (st) => items.filter((p) => p.status === st).length;
+  let h = kpiStrip([["Learning gaps", (a.gaps || []).length], ["Practice approved", n("approved")], ["Rejected", n("rejected")], ["Still to decide", n("pending")]]);
   if (a.status === "practice_review") {
-    h += `<p class="muted">The student will see their learning gaps, an explanation for each, the audio version and the approved practice.</p>`;
     if (n("pending")) h += `<div class="notice"><span>Approve or reject the ${plural(n("pending"), "question")} still to decide in step 3 first.</span></div>`;
-    return h + wizNav(at, `<button type="button" id="releaseBtn">Release to student</button>`);
+    else h += `<p>${esc(a.learner_alias)} will see ${plural((a.gaps || []).length, "learning gap")}, an explanation for each with an audio version, and ${plural(n("approved"), "practice question")}.</p>`;
+    return h + wizNav(at, `<button type="button" id="releaseBtn"${n("pending") ? " disabled" : ""}>Release to ${esc(a.learner_alias)}</button>`);
   }
   h += `<div class="success"><span>Released to ${esc(a.learner_alias)}. ${a.status === "reassessed" ? "The second attempt is in: see the learning plan below." : "Waiting for practice and the second attempt."}</span></div>`;
   if (a.feedback?.explanations) h += section("What the student sees", releasedFeedback(a), false, plural(a.feedback.explanations.length, "explanation"));
@@ -1229,7 +1249,7 @@ function wireReview(a) {
   // errors appear directly under the control that failed (not at the bottom of the page)
   const out = (e, el) => {
     $$(".action-error", box).forEach((x) => x.remove());
-    const host = el?.closest(".row, .suggest") || $("#detailOut");
+    const host = el?.closest(".row, .suggest, .bulk") || (el?.closest(".wiz-nav") ? $("#detailOut") : null) || $("#detailOut");
     const msg = String(e.message || e).replace(/\.?$/, ".");
     // server messages that already say what to do ("approve or reject every item first") are shown as they are;
     // the rest get a next step so the teacher is never left without one
@@ -1262,6 +1282,13 @@ function wireReview(a) {
     try { await api(`/api/instructor/assessments/${a.id}/practice`, { json: { decisions: [{ id, action }] } }); await refresh(); } catch (e) { out(e, b); }
   });
   $$("[data-approve]", box).forEach((b) => b.addEventListener("click", () => decide(b, b.dataset.approve, "approve")));
+  $("#approveAll")?.addEventListener("click", (ev) => busy(ev.target, async () => {
+    const decisions = (a.practice || []).filter((p) => p.status === "pending" && p.verified).map((p) => ({ id: p.id, action: "approve" }));
+    try { await api(`/api/instructor/assessments/${a.id}/practice`, { json: { decisions } }); await refresh(); } catch (e) { out(e, ev.target); }
+  }));
+  $$("[data-all]", box).forEach((b) => b.addEventListener("click", () => {
+    $$(`[data-fid] input[value="${b.dataset.all}"]`, box).forEach((r) => { r.checked = true; });
+  }));
   $$("[data-reject]", box).forEach((b) => b.addEventListener("click", () => decide(b, b.dataset.reject, "reject")));
   $$("[data-regen]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
     try { await api(`/api/instructor/assessments/${a.id}/practice/regenerate`, { json: { skill_id: b.dataset.regen } }); await refresh(); } catch (e) { out(e, b); }

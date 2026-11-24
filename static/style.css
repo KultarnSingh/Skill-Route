@@ -47,7 +47,6 @@
   --ink-2: #333333;
   --muted: #595959;
   --line: rgb(0 0 0 / 0.10);
-  --scrim: rgb(0 0 0 / 0.32);   /* dims the page behind the open teacher menu */
   --field-line: #8a8a8a;
   --accent: #111111;
   --accent-ink: #ffffff;
@@ -99,7 +98,6 @@
     --ink-2: #dcdcdc;
     --muted: #a8a8a8;
     --line: rgb(255 255 255 / 0.10);
-    --scrim: rgb(0 0 0 / 0.60);
     --field-line: #767676;
     --accent: #f2f2f2;
     --accent-ink: #111111;
@@ -747,15 +745,14 @@ ol.steps { margin: var(--s2) 0 0; padding-left: var(--s5); }
 @media (min-width: 901px) {
   .t-app { grid-template-columns: var(--s14) minmax(0, 1fr); gap: var(--s6); }
   /* full height: from under the top bar to the bottom of the window, at every scroll position */
-  .t-side { position: sticky; z-index: 5; width: var(--s14); overflow: hidden auto; padding: var(--s2) var(--s1);
+  .t-side { position: sticky; z-index: 1; width: var(--s14); overflow: hidden auto; padding: var(--s2) var(--s1);
     top: var(--header-h, 80px); height: calc(100vh - var(--header-h, 80px)); min-height: 0; margin-top: calc(-1 * var(--s6)); padding-top: var(--s6);
     background: var(--bg); border-right: var(--hairline) solid var(--line); border-radius: 0;
     transition: width var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out); }
-  .t-side:hover, .t-side:focus-within { width: calc(var(--s16) * 4); background: var(--surface); box-shadow: var(--shadow-2); }
-  /* open: the menu sits on top of everything; the rest of the window, top bar included, dims behind it.
-     The dimming is the menu's own wide shadow, so it never catches the pointer: moving off the menu closes it. */
-  .t-side { z-index: 30; }
-  .t-side:hover, .t-side:focus-within { box-shadow: var(--shadow-2), 0 0 0 200vmax var(--scrim); }
+  /* open: the menu widens and the page moves aside with it, so nothing is covered */
+  .t-app { transition: grid-template-columns var(--dur) var(--ease-out); }
+  .t-app:has(.t-side:hover, .t-side:focus-within) { grid-template-columns: calc(var(--s16) * 4) minmax(0, 1fr); }
+  .t-side:hover, .t-side:focus-within { width: calc(var(--s16) * 4); }
   .t-nav { position: relative; padding: 0 var(--s3) 0 calc((var(--s14) - var(--s2) - var(--s5)) / 2); white-space: nowrap; }
   .t-nav > span:not(.badge) { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
   .t-side:hover .t-nav > span, .t-side:focus-within .t-nav > span { opacity: 1; }
@@ -763,3 +760,34 @@ ol.steps { margin: var(--s2) 0 0; padding-left: var(--s5); }
   .t-side:not(:hover):not(:focus-within) .t-nav .badge { position: absolute; top: var(--s2); left: calc(var(--s14) / 2 + var(--s1)); min-width: 0;
     width: var(--s2); height: var(--s2); padding: 0; overflow: hidden; color: transparent; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); }
 }
+
+/* review: one lead line under the steps, cards in plain words, and the step's buttons pinned to the bottom of the window */
+.review .stepper.wiz { margin: var(--s2) 0 var(--s4); }
+.attempt-pick { max-width: calc(var(--s16) * 7); margin: 0 0 var(--s2); }
+.step-lead { margin: 0 0 var(--s5); color: var(--ink-2); max-width: var(--measure); }
+.wiz-nav { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+  margin: var(--s6) calc(-1 * var(--s4)) 0; padding: var(--s3) var(--s4); background: var(--bg); border-top: var(--hairline) solid var(--line); }
+.wiz-nav > button:last-child { margin-left: auto; }
+.wiz-note { margin-left: auto; }
+.wiz-note + button { margin-left: var(--s3) !important; }
+.bulk { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s4); }
+.bulk .caption { margin-right: auto; }
+.finding, .pq { border: var(--hairline) solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: var(--s4) var(--s5); margin: 0 0 var(--s3); }
+.finding.rejected, .pq.rejected { background: var(--surface-2); }
+.finding-head, .pq-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--s1) var(--s4); }
+.finding-what { margin: var(--s2) 0 var(--s1); font-size: 18px; font-family: var(--font-brand); }
+.finding p.caption { margin: 0; }
+.evidence-line { margin: var(--s2) 0 0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); font-size: var(--fs-small); }
+.finding-decide { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s4); margin-top: var(--s3); padding-top: var(--s3); border-top: var(--hairline) solid var(--line); }
+.decision { margin: var(--s3) 0 0; display: flex; align-items: center; gap: var(--s2); font-weight: var(--w-strong); }
+.seg { display: inline-flex; border: var(--hairline) solid var(--field-line); border-radius: var(--r-inner); overflow: hidden; }
+.seg label { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s4); cursor: pointer; margin: 0; font-weight: var(--w-strong); }
+.seg label + label { border-left: var(--hairline) solid var(--field-line); }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg label:has(input:checked) { background: var(--accent); color: var(--accent-ink); }
+.seg label:has(input:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: -4px; }
+details.change > summary { min-height: var(--tap); font-size: var(--fs-small); color: var(--ink-2); }
+.pq-text { margin: var(--s2) 0; font-size: 18px; }
+.pq-answer { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s2); }
+.more-q { margin: var(--s2) 0 0; }
+table.marked tr.wrong td { background: var(--surface-2); }
