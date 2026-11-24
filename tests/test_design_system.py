@@ -162,11 +162,11 @@ def test_teacher_area_is_pages_not_one_long_scroll():
         assert f'data-path="{path}"' in HTML, path
     assert ".t-app" in CSS and ".t-nav[aria-current=page]" in CSS and ".dt-row:hover" in CSS and ".crumbs" in CSS and ".back-link" in CSS
     for r in ('route("/t",', 'route("/t/classes"', 'route("/t/classes/:cid"', 'route("/t/classes/:cid/quiz/:qid"',
-              "route(SP,", "route(`${SP}/review/:aid/:step`", 'route("/t/help"', 'route("/t/insights/:part"', 'route("/t/setup/:part"'):
+              "route(SP,", "route(`${SP}/review/:aid`", 'route("/t/help"', 'route("/t/insights/:part"', 'route("/t/setup/:part"'):
         assert r in JS, r
     assert 'aria-label="Where you are"' in JS and '<p class="purpose">' in JS and JS.count("purpose:") >= 10
     assert 'window.addEventListener("hashchange"' in JS and "function redirect(" in JS
-    assert 'const WIZ = ["Check answers", "Confirm misconceptions", "Approve practice", "Release"]' in JS
+    assert 'const REVIEW_STAGES = ["What went wrong", "Practice", "Send"]' in JS and "route(`${SP}/review/:aid`" in JS
     assert 'id="pickStep"' in HTML and "/api/learner/start" in JS and 'fd.append("quiz_id"' in JS
     # the student side is pages too: start, choose a quiz, the quiz, what happens next, results (and its parts)
     for page in ("start", "quizzes", "quiz", "submitted", "results"):

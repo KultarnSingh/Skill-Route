@@ -576,13 +576,6 @@ fieldset.choice { border: 0; padding: 0; margin: var(--s4) 0 0; display: flex; f
 fieldset.choice legend { padding: 0; margin-bottom: var(--s1); }
 
 /* review: four steps, one page each */
-.stepper.wiz { margin: var(--s4) 0 var(--s6); }
-.step-btn { display: flex; flex-direction: column; align-items: center; gap: var(--s1); width: 100%; min-height: var(--tap); padding: 0;
-  border: 0; background: transparent; color: inherit; font-weight: inherit; line-height: var(--lh-tight); }
-.step-btn:hover { background: transparent; color: var(--accent); }
-.step-btn:hover .lbl { text-decoration: underline; text-underline-offset: 4px; }
-.step-btn:active { background: transparent; }
-.step-title { font-family: var(--font-brand); font-weight: var(--w-regular); font-size: var(--fs-h2); margin: 0 0 var(--s2); }
 .wiz-nav { justify-content: space-between; margin-top: var(--s6); padding-top: var(--s4); border-top: var(--hairline) solid var(--line); }
 .wiz-nav > button:last-child { margin-left: auto; }
 
@@ -711,24 +704,12 @@ ol.steps { margin: var(--s2) 0 0; padding-left: var(--s5); }
 }
 
 /* review: one lead line under the steps, cards in plain words, and the step's buttons pinned to the bottom of the window */
-.review .stepper.wiz { margin: var(--s2) 0 var(--s4); }
 .attempt-pick { max-width: calc(var(--s16) * 7); margin: 0 0 var(--s2); }
-.step-lead { margin: 0 0 var(--s5); color: var(--ink-2); max-width: var(--measure); }
 .wiz-nav { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
   margin: var(--s6) calc(-1 * var(--s4)) 0; padding: var(--s3) var(--s4); background: var(--bg); border-top: var(--hairline) solid var(--line); }
 .wiz-nav > button:last-child { margin-left: auto; }
 .wiz-note { margin-left: auto; }
-.wiz-note + button { margin-left: var(--s3) !important; }
-.bulk { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s4); }
-.bulk .caption { margin-right: auto; }
-.finding, .pq { border: var(--hairline) solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: var(--s4) var(--s5); margin: 0 0 var(--s3); }
-.finding.rejected, .pq.rejected { background: var(--surface-2); }
-.finding-head, .pq-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--s1) var(--s4); }
-.finding-what { margin: var(--s2) 0 var(--s1); font-size: 18px; font-family: var(--font-brand); }
-.finding p.caption { margin: 0; }
-.evidence-line { margin: var(--s2) 0 0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); font-size: var(--fs-small); }
 .finding-decide { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s4); margin-top: var(--s3); padding-top: var(--s3); border-top: var(--hairline) solid var(--line); }
-.decision { margin: var(--s3) 0 0; display: flex; align-items: center; gap: var(--s2); font-weight: var(--w-strong); }
 .seg { display: inline-flex; border: var(--hairline) solid var(--field-line); border-radius: var(--r-inner); overflow: hidden; }
 .seg label { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s4); cursor: pointer; margin: 0; font-weight: var(--w-strong); }
 .seg label + label { border-left: var(--hairline) solid var(--field-line); }
@@ -738,17 +719,14 @@ ol.steps { margin: var(--s2) 0 0; padding-left: var(--s5); }
 details.change > summary { min-height: var(--tap); font-size: var(--fs-small); color: var(--ink-2); }
 .pq-text { margin: var(--s2) 0; font-size: 18px; }
 .pq-answer { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s2); }
-.more-q { margin: var(--s2) 0 0; }
 table.marked tr.wrong td { background: var(--surface-2); }
 
 /* review step 2: answers the AI couldn't explain, as compact rows in one group */
-.unclear-group > p.caption { margin: var(--s1) 0 var(--s2); }
 .unclear-rows { list-style: none; margin: 0; padding: 0; }
 .unclear-rows > li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2) var(--s4);
   padding: var(--s3) 0; border-top: var(--hairline) solid var(--line); max-width: none; }
 .unclear-rows .finding-decide { margin: 0; padding: 0; border: 0; }
 .unclear-q .caption { display: block; }
-#keptCount { font-variant-numeric: tabular-nums; }
 #nextStudent { margin-top: var(--s4); }
 
 .dt-cell { min-width: 0; overflow-wrap: anywhere; }
@@ -757,3 +735,41 @@ table.marked tr.wrong td { background: var(--surface-2); }
 .answers-summary { margin: 0 0 var(--s3); font-size: 18px; }
 table.marked td.result { white-space: nowrap; }
 table.marked td.result > span:last-child { margin-left: var(--s1); font-weight: var(--w-strong); }
+
+/* review, child first: who the child is, the three stages, their answers as chips, one yes/no card per mistake */
+.child-card { display: flex; align-items: center; gap: var(--s4); padding: var(--s4) var(--s5); margin: 0 0 var(--s4);
+  border: var(--hairline) solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.avatar { flex: none; display: grid; place-items: center; width: var(--s12); height: var(--s12); border-radius: var(--r-pill);
+  background: var(--surface-2); font-weight: var(--w-strong); }
+.child-who { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.child-who b { font-family: var(--font-brand); font-size: var(--fs-h2); font-weight: var(--w-regular); }
+.child-score { display: flex; flex-direction: column; align-items: flex-end; }
+.child-score b { font-family: var(--font-brand); font-size: 28px; font-weight: var(--w-regular); line-height: 1.1; }
+.stages { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s6); margin: 0 0 var(--s6); padding: 0; color: var(--muted); }
+.stages li { display: flex; align-items: center; gap: var(--s2); max-width: none; }
+.stages .dot { display: grid; place-items: center; width: var(--s6); height: var(--s6); border-radius: var(--r-pill);
+  border: 2px solid var(--field-line); font-size: var(--fs-small); }
+.stages .dot .icon { width: var(--s4); height: var(--s4); }
+.stages li.done { color: var(--ink-2); }
+.stages li.done .dot { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.stages li.current { color: var(--ink); font-weight: var(--w-strong); }
+.stages li.current .dot { border-color: var(--accent); }
+.r-sec { margin: 0 0 var(--s6); }
+.r-sec > h3:first-child { margin-top: 0; }
+.ans-strip { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: var(--s2); margin: 0 0 var(--s3); padding: 0; }
+.ans { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--s2) var(--s1); max-width: none;
+  border: var(--hairline) solid var(--line); border-radius: var(--r-inner); background: var(--surface); font-size: var(--fs-small); }
+.ans.no { background: var(--surface-2); }
+.ans > b { font-size: var(--fs-small); color: var(--muted); }
+.mistake { border: var(--hairline) solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: var(--s4) var(--s5); margin: 0 0 var(--s3); }
+.mistake > p.caption { margin: 0; }
+.mistake-what { margin: var(--s2) 0 var(--s1); font-family: var(--font-brand); font-size: 20px; line-height: var(--lh-tight); }
+.yn-q { font-weight: var(--w-strong); }
+.unclear-box { border: var(--hairline) solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: 0 var(--s5); margin: 0 0 var(--s3); }
+.unclear-box > summary { min-height: calc(var(--tap) + var(--s4)); }
+.unclear-box > summary > span { display: flex; flex-direction: column; }
+.pq-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+.r-sec h4 { margin: var(--s5) 0 var(--s2); }
+.pq { border: var(--hairline) solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: var(--s4) var(--s5); margin: 0 0 var(--s3); }
+.pq.rejected { background: var(--surface-2); }
+.wiz-nav > .wiz-note + button { margin-left: var(--s3); }
