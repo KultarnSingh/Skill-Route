@@ -47,6 +47,7 @@
   --ink-2: #333333;
   --muted: #595959;
   --line: rgb(0 0 0 / 0.10);
+  --scrim: rgb(0 0 0 / 0.32);   /* dims the page behind the open teacher menu */
   --field-line: #8a8a8a;
   --accent: #111111;
   --accent-ink: #ffffff;
@@ -98,6 +99,7 @@
     --ink-2: #dcdcdc;
     --muted: #a8a8a8;
     --line: rgb(255 255 255 / 0.10);
+    --scrim: rgb(0 0 0 / 0.60);
     --field-line: #767676;
     --accent: #f2f2f2;
     --accent-ink: #111111;
@@ -750,6 +752,10 @@ ol.steps { margin: var(--s2) 0 0; padding-left: var(--s5); }
     background: var(--bg); border-right: var(--hairline) solid var(--line); border-radius: 0;
     transition: width var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out); }
   .t-side:hover, .t-side:focus-within { width: calc(var(--s16) * 4); background: var(--surface); box-shadow: var(--shadow-2); }
+  /* open: the menu sits on top of everything; the rest of the window, top bar included, dims behind it.
+     The dimming is the menu's own wide shadow, so it never catches the pointer: moving off the menu closes it. */
+  .t-side { z-index: 30; }
+  .t-side:hover, .t-side:focus-within { box-shadow: var(--shadow-2), 0 0 0 200vmax var(--scrim); }
   .t-nav { position: relative; padding: 0 var(--s3) 0 calc((var(--s14) - var(--s2) - var(--s5)) / 2); white-space: nowrap; }
   .t-nav > span:not(.badge) { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
   .t-side:hover .t-nav > span, .t-side:focus-within .t-nav > span { opacity: 1; }
