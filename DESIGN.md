@@ -47,10 +47,10 @@ Status machine: `awaiting_review → practice_review → released → reassessed
   (score, what happens next, assessment ID) → Your results: the route as a metro line (done, *You are here*, ahead), one
   Continue button, and cards opening Your gaps, Practice (all skills or one stop's skill) and Second attempt / Your plan.
   Results reopen only for the same student ID.
-- **Teacher area:** Home of feature cards (Review student work, My classes, Class insights, Set up, How SkillRoute works),
+- **Teacher area:** Home of feature cards (Review work, My classes, Class insights, Set up, How SkillRoute works),
   also in the sidebar. My classes → a class (cards: Students, Quizzes, Add a quiz, Edit class) → a student's Home (next step
   and cards: Review work, Skill route, Practice and history, Attempts and gaps). Review is four pages with their own
-  addresses: 1 Check answers, 2 Confirm misconceptions, 3 Approve practice, 4 Release. *Review student work* lists every
+  addresses: 1 Check answers, 2 Confirm misconceptions, 3 Approve practice, 4 Release. *Review work* lists every
   submission waiting for review plus students stuck in practice ("Needs new practice") until new questions are approved.
 - **Endpoints:** `POST /api/learner/start`; `GET/POST /api/instructor/classes`; `GET/PUT /api/instructor/classes/{id}`;
   `POST /api/instructor/classes/{id}/quizzes`; `/api/quiz?quiz_id=`; class and quiz filters on the assessment list and heatmap.

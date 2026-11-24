@@ -33,8 +33,8 @@
   <div class="s-page" id="s-start">
     <div class="card" id="startCard">
       <div id="startStep">
-        <h2>Start a quiz</h2>
-        <p class="muted">Enter your name and student ID. You'll see the quizzes your teacher set for your class.</p>
+        <div class="page-head"><div><h2 class="page-title">Start a quiz</h2>
+          <p class="purpose">Enter your name and student ID to see the quizzes your teacher set for your class.</p></div></div>
         <div class="grid2">
           <div class="field">
             <label for="alias">Your name</label>
@@ -51,12 +51,12 @@
       </div>
     </div>
     <div class="card" id="howCard">
-      <h2>How it works</h2>
+      <h3 class="card-title">How SkillRoute works</h3>
       <ol class="how-steps">
-        <li><b>Take a quiz.</b> One question at a time. You can add a photo of your working and say how you solved it.</li>
-        <li><b>Your teacher checks.</b> The app suggests why an answer went wrong; your teacher checks every suggestion.</li>
-        <li><b>Follow your route.</b> Practise the skills that need work. Three right in a row fixes a skill.</li>
-        <li><b>Take a second attempt.</b> See how much you improved and what to do next.</li>
+        <li><span><b>Take a quiz.</b> One question at a time. You can add a photo of your working and say how you solved it.</span></li>
+        <li><span><b>Your teacher checks.</b> The app suggests why an answer went wrong; your teacher checks every suggestion.</span></li>
+        <li><span><b>Follow your route.</b> Practise the skills that need work. Three right in a row fixes a skill.</span></li>
+        <li><span><b>Take a second attempt.</b> See how much you improved and what to do next.</span></li>
       </ol>
     </div>
   </div>
@@ -64,9 +64,11 @@
   <div class="s-page" id="s-quizzes" hidden>
     <div class="card" id="pickCard">
       <div id="pickStep">
-        <div class="who"><span id="whoName"></span><span class="caption" id="whoUid"></span><button type="button" id="changeWho" class="secondary small">Change</button></div>
-        <h2>Choose a quiz</h2>
-        <p class="muted">These are the quizzes your teacher set for your class. Pick one to start.</p>
+        <a class="back-link" href="#/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span>Start</span></a>
+        <nav class="crumbs" aria-label="Where you are"><ol><li><a href="#/">Start</a></li><li><span aria-current="page">Choose a quiz</span></li></ol></nav>
+        <div class="page-head"><div><h2 class="page-title">Choose a quiz</h2>
+          <p class="purpose">The quizzes your teacher set for your class. Pick one to start.</p></div></div>
+        <p class="caption who-line"><span id="whoName"></span> · <span id="whoUid"></span> · <a href="#/" id="changeWho">Not you? Change</a></p>
         <div id="quizCards"></div>
       </div>
     </div>
@@ -75,9 +77,11 @@
   <div class="s-page" id="s-quiz" hidden>
     <div class="card" id="quizCard">
       <div id="quizStep">
-      <div class="who"><button type="button" id="backToQuizzes" class="secondary small back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span>All quizzes</span></button><span class="caption" id="quizWho"></span></div>
-      <h2 id="quizTitle">Quiz</h2>
-      <p class="muted">For each answer, tap <b>Sure</b> or <b>Not sure</b>. It helps your teacher tell a guess from a mistake.</p>
+      <a class="back-link" href="#/quizzes" id="backToQuizzes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span>Choose a quiz</span></a>
+      <nav class="crumbs" aria-label="Where you are"><ol><li><a href="#/">Start</a></li><li><a href="#/quizzes">Choose a quiz</a></li><li><span aria-current="page" id="quizCrumb">Quiz</span></li></ol></nav>
+      <div class="page-head"><div><h2 class="page-title" id="quizTitle">Quiz</h2>
+        <p class="purpose">For each answer, tap <b>Sure</b> or <b>Not sure</b>. It helps your teacher tell a guess from a mistake.</p></div></div>
+      <p class="caption who-line" id="quizWho"></p>
       <div id="quizQuestions" class="questions"></div>
 
       <div id="workStep" hidden>
@@ -118,8 +122,8 @@
 
   <div class="s-page" id="s-results" hidden>
     <div class="card" id="lookupCard">
-      <h2>See my results</h2>
-      <p class="muted">Paste the assessment ID you got after submitting. On this computer your results also open when you start again with your student ID.</p>
+      <div class="page-head"><div><h2 class="page-title">Your results</h2>
+        <p class="purpose">Paste the assessment ID you got after submitting. On this computer your results also open when you start again with your student ID.</p></div></div>
       <div class="field-inline">
         <div class="field">
           <label for="lookupId">Assessment ID</label>
@@ -157,12 +161,12 @@
       <button type="button" class="t-nav" data-path="/t/classes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>My classes</span></button>
       <button type="button" class="t-nav" data-path="/t/insights"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Class insights</span></button>
       <button type="button" class="t-nav" data-path="/t/setup"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span>Set up</span></button>
-      <button type="button" class="t-nav" data-path="/t/help"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span>How it works</span></button>
+      <button type="button" class="t-nav" data-path="/t/help"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span>How SkillRoute works</span></button>
       <button type="button" class="t-nav t-signout" id="signOut"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span>Sign out</span></button>
     </nav>
 
     <div class="t-main">
-      <!-- pages drawn by the app: Home, Review, classes, a class, quizzes, students, a student, review steps, Insights, Set up, How it works -->
+      <!-- pages drawn by the app: Home, Review, classes, a class, quizzes, students, a student, review steps, Insights, Set up, How SkillRoute works -->
       <div class="t-page" id="page-view"></div>
 
       <!-- Class insights: one page each -->

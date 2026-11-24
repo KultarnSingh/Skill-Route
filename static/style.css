@@ -558,7 +558,7 @@ a.tile { text-decoration: none; }
 
 /* page header and back link */
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; margin: 0 0 var(--s6); }
-.page-head h2 { font-size: var(--fs-display); margin: 0; }
+.page-head h2, .page-title { font-size: var(--fs-display); margin: 0; }
 .page-head .caption { margin: var(--s1) 0 0; }
 .back { margin: 0 0 var(--s4); padding-left: var(--s2); }
 .who > .back { margin: 0; }
@@ -634,3 +634,8 @@ fieldset.choice legend { padding: 0; margin-bottom: var(--s1); }
 .heat td.cell.warn { background: var(--warn-bg); color: var(--warn); }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* student pages share the teacher pages' head: a title, a purpose line, then the content */
+.card > div > .page-head, .card > .page-head { margin-bottom: var(--s4); }
+.who-line { margin: 0 0 var(--s4); }
+.card-title { font-family: var(--font-brand); font-weight: var(--w-regular); font-size: var(--fs-h2); margin: 0 0 var(--s2); }

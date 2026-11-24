@@ -140,6 +140,7 @@ const P_STATUS = { pending: "To approve", approved: "Approved", rejected: "Rejec
 const SOURCE = { rule: "Rule detector", ai: "AI", "ai+rule": "AI and rule" };
 const GRADE = { correct: "Correct", incorrect: "Incorrect", missing: "Missing", unparseable: "Unreadable", rapid_guess: "Rapid guess" };
 const fmtDate = (ts) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(ts * 1000));
+const fmtDay = (ts) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(ts * 1000));
 const fmtTime = (ts) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(ts * 1000));
 const fmt2 = (v) => (typeof v === "number" ? v.toFixed(2) : esc(v ?? "—"));
 const attention = (v) => v >= 2 ? '<span class="tone-bad">High</span>' : v >= 1 ? '<span class="tone-warn">Medium</span>' : '<span class="muted">Low</span>';
@@ -363,12 +364,11 @@ function renderQuizCards() {
     try { await loadQuiz(b.dataset.quiz); }
     catch (e) { b.insertAdjacentHTML("afterend", errBox(`${e.message}. Press Change and try again.`)); return; }
     $("#quizWho").textContent = `${LEARNER.name} · ${b.dataset.className}`;
+    $("#quizCrumb").textContent = $("#quizTitle").textContent;
     nav("/quiz");
     $("#quizQuestions")._pager?.show(0);
   })));
 }
-$("#changeWho").addEventListener("click", () => nav("/"));
-$("#backToQuizzes").addEventListener("click", () => nav("/quizzes"));
 ["#alias", "#uid"].forEach((sel) => $(sel).addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); $("#startBtn").click(); } }));
 
 // ------------------------------------------------------------------ photo (#26) + recording (#30)
@@ -580,7 +580,7 @@ function practiceHtml(d, skill) {
 function secondHtml(d) {
   let h = "";
   if (d.status === "released") {
-    h += `<p class="caption">${esc(d.reassessment_quiz || "")} · questions in a mixed order</p>
+    h += `<p class="caption">Questions in a mixed order</p>
       <div class="questions" id="a2box">${answerInputs("a2", d.questions)}</div>
       <button id="reassessBtn">Submit second attempt</button><div id="reOut"></div>`;
   }
@@ -792,7 +792,7 @@ function nextHtml(d) {
 function practiceNextHtml(skill) {
   const gaps = CURRENT.route.filter((x) => ["detour", "waiting", "fixed"].includes(x.state) && (!skill || x.skill_id === skill));
   if (!gaps.length || !gaps.every((x) => x.state === "fixed")) return "";
-  return `<div class="success"><span>${skill ? "Skill fixed: three right in a row. Well done!" : "Every skill fixed. Well done!"}</span></div>${nextHtml(CURRENT.data)}`;
+  return `<div class="success"><span>${skill ? "Skill fixed: three right in a row" : "Every skill on your route is fixed"}</span></div>${nextHtml(CURRENT.data)}`;
 }
 function updateRoute(mastery) {
   if (!CURRENT?.route) return;
@@ -894,13 +894,13 @@ route("/t", async () => {
   try { await refreshClasses(); } catch (e) { tError([], "Teacher home", e); return; }
   const waiting = CLASSES.reduce((t, c) => t + toReview(c), 0);
   tView(pageTop({ title: "Teacher home", purpose: "Choose what you want to do. Each card opens its own page, and every page starts by saying what it is for." }) + fcards(
-    fcard({ path: "/t/review", ic: "clipboard", title: "Review student work", primary: waiting > 0, badge: waiting || "",
+    fcard({ path: "/t/review", ic: "clipboard", title: "Review work", primary: waiting > 0, badge: waiting || "",
       desc: "Check what the AI found in each student's answers, approve the practice questions, then release them to the student.",
       meta: waiting ? `<span class="tone-warn">${plural(waiting, "submission")} waiting for you</span>` : "Nothing waiting right now" }),
     fcard({ path: "/t/classes", ic: "grid", title: "My classes", desc: "Each class with its quizzes and students. Open a student to see marks, gaps and progress.",
       meta: plural(CLASSES.length, "class", "classes") }),
     fcard({ path: "/t/insights", ic: "chart", title: "Class insights", desc: "Which skills a class is missing, where you disagreed with the AI, and how much AI was used." }),
-    fcard({ path: "/t/setup", ic: "sliders", title: "Set up classes and quizzes", desc: "Create a class, add its list of student IDs, add quizzes, or change the questions." }),
+    fcard({ path: "/t/setup", ic: "sliders", title: "Set up", desc: "Create a class, add its list of student IDs, add quizzes, or change the questions." }),
     fcard({ path: "/t/help", ic: "help", title: "How SkillRoute works", desc: "The four steps from a quiz to a fixed skill, what the AI does, and what you decide." })));
 });
 
@@ -909,16 +909,16 @@ const studentPath = (cid, key) => `/t/classes/${enc(cid)}/students/${enc(key)}`;
 route("/t/review", async () => {
   let rows;
   try { [rows] = await Promise.all([api("/api/instructor/assessments"), refreshClasses()]); }
-  catch (e) { tError(HOME, "Review student work", e); return; }
+  catch (e) { tError(HOME, "Review work", e); return; }
   // reviews first (most urgent first), then students stuck in practice who need new questions approved
   const stuck = (r) => !WAITING.includes(r.status) && (r.needs_practice || []).length > 0;
   const waiting = rows.filter((r) => WAITING.includes(r.status) || stuck(r))
     .sort((a, b) => (stuck(a) - stuck(b)) || (b.attention - a.attention) || (a.created - b.created));
-  tView(pageTop({ trail: HOME, title: "Review student work", purpose: "Work waiting for you, most urgent first. Open one: each review takes four short steps, and nothing reaches the student until you release it." }) +
+  tView(pageTop({ trail: HOME, title: "Review work", purpose: "Work waiting for you, most urgent first. Open one: each review takes four short steps, and nothing reaches the student until you release it." }) +
     (waiting.length ? `<div class="tiles">${waiting.map((r) => `<a class="tile" data-from="review" href="#${esc(studentPath(r.class_id, r.student_uid || `name:${r.learner_alias}`))}/review/${esc(r.id)}${stuck(r) ? "/3" : ""}">
       <span class="tile-top"><span class="tile-title">${esc(r.learner_alias)}</span>${stuck(r) ? '<span class="chip warn">Needs new practice</span>' : statusChip(r.status)}</span>
       <span class="caption">${esc(r.class_name)} · ${esc(r.quiz_title)}${r.student_uid ? ` · <span class="num">${esc(r.student_uid)}</span>` : ""}</span>
-      <span class="figs">${fig("First attempt", esc(r.score))}${stuck(r) ? fig("Stuck on", esc(r.needs_practice.join(", "))) : fig("Attention", r.status === "awaiting_review" ? attention(r.attention) : "—")}${fig("Submitted", fmtDate(r.created))}</span></a>`).join("")}</div>`
+      <span class="figs">${fig("First attempt", esc(r.score))}${stuck(r) ? fig("Stuck on", esc(r.needs_practice.join(", "))) : fig("Attention", r.status === "awaiting_review" ? attention(r.attention) : "—")}${fig("Submitted", fmtDay(r.created))}</span></a>`).join("")}</div>`
       : emptyState("Nothing to review", "New submissions appear here. Ask students to take a quiz, then come back.")));
 });
 
@@ -942,7 +942,7 @@ route("/t/classes/:cid", async (cid) => {
   const { c, rows, base } = k, students = groupStudents(rows);
   const waiting = rows.filter((r) => WAITING.includes(r.status) || (r.needs_practice || []).length).length;
   tView(pageTop({ trail: CLASSES_TRAIL, title: c.name, purpose: `${c.open ? "Open to any student ID" : `${plural(c.roster_size, "student")} on the class list`}. Open its students or quizzes below.` }) +
-    `<div class="stats">${stat("Students who took a quiz", students.length)}${stat("Quizzes", c.quiz_count)}${stat("Waiting for review", waiting, waiting ? "warn" : "ok")}</div>` + fcards(
+    fcards(
       fcard({ path: `${base}/students`, ic: "users", title: "Students", desc: "Every student's marks, gaps and progress, most urgent first.", primary: waiting > 0,
         meta: students.length ? `${plural(students.length, "student")}${waiting ? ` · <span class="tone-warn">${waiting} waiting</span>` : ""}` : "No submissions yet" }),
       fcard({ path: `${base}/quizzes`, ic: "file", title: "Quizzes", desc: "The quizzes this class can take. Open one to see who took it and how they did.", meta: plural(c.quiz_count, "quiz", "quizzes") }),
@@ -965,7 +965,7 @@ function studentTiles(students, cid, idle = []) {
     ? `<div class="tiles">${students.map((s) => `<a class="tile" data-from="class" href="#${esc(studentPath(cid, s.key))}">
       <span class="tile-top"><span class="tile-title">${esc(s.name)}</span>${statusChip(s.latest.status)}</span>
       <span class="caption">${s.uid ? `Student ID <span class="num">${esc(s.uid)}</span>` : "No student ID"}${s.items.length > 1 ? ` · ${s.items.length} attempts` : ""}</span>
-      <span class="figs">${fig("First attempt", esc(s.latest.score))}${fig("Second", s.latest.score2 ? esc(s.latest.score2) : "—")}${s.attention ? fig("Attention", attention(s.attention)) : fig("Last active", fmtDate(s.last))}</span>
+      <span class="figs">${fig("First attempt", esc(s.latest.score))}${fig("Second", s.latest.score2 ? esc(s.latest.score2) : "—")}${s.attention ? fig("Attention", attention(s.attention)) : fig("Last active", fmtDay(s.last))}</span>
       ${studentAlerts(s) ? `<span class="tile-alerts">${studentAlerts(s)}</span>` : ""}</a>`).join("")}${
       idle.map((uid) => `<div class="tile idle"><span class="tile-title num">${esc(uid)}</span><span class="caption">Not started yet</span></div>`).join("")}</div>`
     : emptyState("No students yet", "Ask students to open the Student page, enter their name and student ID, and pick a quiz. They appear here, most urgent first.");
@@ -1019,7 +1019,7 @@ async function withStudent(cid, key, draw) {
   try { all = await Promise.all(s.items.map((r) => api(`/api/instructor/assessments/${r.id}`))); } catch (e) { tError(CLASSES_TRAIL, s.name, e); return; }
   const prev = T.student?.key === key && T.student?.classId === cid ? T.student : {};
   const S = T.student = { classId: cid, key, s, all, base: studentPath(cid, key), lastView: prev.lastView };
-  S.trail = T.from === "review" ? [...HOME, ["Review student work", "/t/review"]]
+  S.trail = T.from === "review" ? [...HOME, ["Review work", "/t/review"]]
     : [...CLASSES_TRAIL, [all[0].class_name || "Class", `/t/classes/${enc(cid)}`], ["Students", `/t/classes/${enc(cid)}/students`]];
   S.inner = [...S.trail, [s.name, S.base]];
   TREE = all[0].skill_tree || CONFIG?.skill_tree;
@@ -1385,7 +1385,7 @@ const SETUP = {
   quiz: ["Add a quiz", "Give a class another quiz. Students in the class see it as soon as you add it.", "file"],
   content: ["Default content", "The skill tree and answer keys that quizzes with the default content use.", "database"],
 };
-route("/t/setup", () => tView(pageTop({ trail: HOME, title: "Set up classes and quizzes", purpose: "Do these once at the start of a term. Open the one you need." }) +
+route("/t/setup", () => tView(pageTop({ trail: HOME, title: "Set up", purpose: "Create classes, add their student lists and add quizzes. Do these once at the start of a term." }) +
   fcards(...Object.entries(SETUP).map(([k, [title, desc, ic]]) => fcard({ path: `/t/setup/${k}`, ic, title, desc })))));
 route("/t/setup/:part", (part) => setupPage(part));
 route("/t/setup/:part/:cid", (part, cid) => setupPage(part, cid));
@@ -1530,10 +1530,10 @@ route("/t/help", () => tView(pageTop({ trail: HOME, title: "How SkillRoute works
   </div>
   <h3>What each page is for</h3>
   <dl class="terms">
-    <dt><a href="#/t/review">Review student work</a></dt><dd>Everything waiting for you, most urgent first. Each review is four steps: check answers, confirm misconceptions, approve practice, release.</dd>
+    <dt><a href="#/t/review">Review work</a></dt><dd>Everything waiting for you, most urgent first. Each review is four steps: check answers, confirm misconceptions, approve practice, release.</dd>
     <dt><a href="#/t/classes">My classes</a></dt><dd>Each class, its quizzes and its students. Open a student for their marks, skill route, practice and history.</dd>
     <dt><a href="#/t/insights">Class insights</a></dt><dd>A heatmap of missing skills with suggested small groups, where you disagreed with the AI, and AI usage.</dd>
-    <dt><a href="#/t/setup">Set up classes and quizzes</a></dt><dd>Create classes, add lists of student IDs, add quizzes, and change the default questions.</dd>
+    <dt><a href="#/t/setup">Set up</a></dt><dd>Create classes, add lists of student IDs, add quizzes, and change the default questions.</dd>
   </dl>
   <h3>Words used in the app</h3>
   <dl class="terms">
