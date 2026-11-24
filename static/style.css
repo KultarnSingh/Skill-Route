@@ -792,3 +792,27 @@ table.marked td.result > span:last-child { margin-left: var(--s1); font-weight: 
 .sub-tabs a[aria-current=page] .caption { color: var(--accent-ink); }
 .more-link { margin: var(--s5) 0 0; }
 .more-link a { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--tap); font-weight: var(--w-strong); }
+
+/* review step 1, one mistake at a time: a bigger card and bigger Yes / No */
+.oat-card.mistake { padding: var(--s6); }
+.oat-count { margin: 0 0 var(--s2); font-size: var(--fs-small); font-weight: var(--w-strong); color: var(--muted); }
+.oat-card .mistake-what { font-size: 24px; margin: var(--s3) 0 var(--s2); }
+.oat-card .finding-decide { flex-direction: column; align-items: flex-start; gap: var(--s3); margin-top: var(--s5); padding-top: var(--s5); }
+.oat-card .yn-q { font-size: 18px; }
+.oat-card .seg label { min-height: calc(var(--tap) + var(--s2)); padding: 0 var(--s6); font-size: var(--fs-body); }
+.link-btn { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--tap); padding: 0; margin-top: var(--s4);
+  border: 0; background: transparent; color: var(--ink-2); font-weight: var(--w-strong); }
+.link-btn:hover { background: transparent; color: var(--ink); text-decoration: underline; }
+.oat-summary { border: var(--hairline) solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: var(--s5) var(--s6); margin: 0 0 var(--s3); }
+.oat-summary h3 { margin-top: 0; }
+.decisions { list-style: none; margin: 0 0 var(--s4); padding: 0; }
+.decisions li { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); border-top: var(--hairline) solid var(--line); max-width: none; }
+.decisions .link-btn { margin: 0; flex-direction: column; align-items: flex-start; text-align: left; padding: var(--s2) 0; font-weight: var(--w-regular); color: var(--ink); }
+.decision-word { flex: none; }
+.oat-summary .unclear-box { margin: 0; }
+/* practice: one fold per skill with its count */
+.skill-fold { border: var(--hairline) solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: 0 var(--s5); margin: 0 0 var(--s3); }
+.skill-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: calc(var(--tap) + var(--s4)); cursor: pointer; }
+.skill-fold[open] > summary { border-bottom: var(--hairline) solid var(--line); margin-bottom: var(--s3); }
+.skill-fold .pq { border: 0; border-bottom: var(--hairline) solid var(--line); border-radius: 0; padding: var(--s3) 0; margin: 0; background: transparent; }
+.skill-fold .pq:last-child { border-bottom: 0; }

@@ -1133,19 +1133,26 @@ function stageWrong(a) {
   const order = a.findings_by_priority || r.findings.map((f) => f.id);
   const findings = order.map((fid) => r.findings.find((f) => f.id === fid)).filter(Boolean);
   const graded = (f) => r.graded.find((x) => x.question_id === f.question_id) || {};
-  const clear = findings.filter((f) => f.misconception_id), unclear = findings.filter((f) => !f.misconception_id);
-  let h = answersStrip(a) + `<section class="r-sec"><h3>What went wrong</h3>
-    <p class="caption">The AI suggests why each answer was wrong. You decide whether ${esc(name)} practises that skill.</p>`;
-  h += clear.map((f) => { const g = graded(f), m = misInfo(f.skill_id, f.misconception_id); return `<div class="mistake">
-      <p class="caption">${esc(skillName(f.skill_id))} · ${esc(f.question_id)}: ${esc(g.expression || "")} · ${esc(name)} wrote <b class="num">${esc(g.given || "—")}</b>, correct <span class="num">${esc(g.expected || "")}</span></p>
+  const clear = findings.filter((f) => f.misconception_id), unclear = findings.filter((f) => !f.misconception_id), n = clear.length;
+  const where = (f) => { const g = graded(f); return `${esc(skillName(f.skill_id))} · ${esc(f.question_id)}: ${esc(g.expression || "")} · ${esc(name)} wrote <b class="num">${esc(g.given || "—")}</b>, correct <span class="num">${esc(g.expected || "")}</span>`; };
+  let h = answersStrip(a) + `<section class="r-sec one-at-a-time" data-count="${n}">`;
+  // one card per mistake; only one is shown at a time. Choosing Yes or No moves on to the next one.
+  h += clear.map((f, i) => { const m = misInfo(f.skill_id, f.misconception_id); return `<div class="mistake oat-card" data-i="${i}"${i ? " hidden" : ""}>
+      <p class="oat-count">Mistake ${i + 1} of ${n}</p>
+      <p class="caption">${where(f)}</p>
       <p class="mistake-what">${esc(m?.description || f.description)}</p>
       <p class="caption">${esc(sureWords(f.confidence))}${f.evidence.length ? ` · seen in ${f.evidence.map((e) => `“${esc(e.quote)}”`).join(", ")}` : ""}</p>
-      ${yesNo(f, name)}</div>`; }).join("");
-  if (unclear.length) h += `<details class="unclear-box"><summary><span><b>${plural(unclear.length, "answer")} the AI couldn't explain</b>
-      <span class="caption">Not practised unless you choose Yes</span></span></summary><ul class="unclear-rows">${unclear.map((f) => { const g = graded(f); return `<li>
-      <span class="unclear-q"><b>${esc(f.question_id)}</b>&nbsp; ${esc(g.expression || "")} <span class="caption">${esc(name)} wrote <b class="num">${esc(g.given || "—")}</b> · correct <span class="num">${esc(g.expected || "")}</span> · ${esc(skillName(f.skill_id))}</span></span>
-      ${yesNo(f, name)}</li>`; }).join("")}</ul></details>`;
-  if (!findings.length) h += `<p>No wrong answers to look at. Make the practice to move on.</p>`;
+      ${yesNo(f, name)}
+      ${i ? `<button type="button" class="link-btn" data-go="${i - 1}">${icon("back")}<span>Previous mistake</span></button>` : ""}</div>`; }).join("");
+  // the last page: what was decided (tap one to change it), and the answers the AI couldn't explain
+  h += `<div class="oat-card oat-summary" data-i="${n}"${n ? " hidden" : ""}>
+      <h3>${n ? "Your decisions" : "What went wrong"}</h3>
+      ${n ? `<ul class="decisions">${clear.map((f, i) => `<li><button type="button" class="link-btn" data-go="${i}"><span>${esc(misInfo(f.skill_id, f.misconception_id)?.description || f.description)}</span>
+        <span class="caption">${esc(f.question_id)} · ${esc(skillName(f.skill_id))}</span></button><b class="decision-word" data-word="${esc(f.id)}"></b></li>`).join("")}</ul>` : ""}
+      ${unclear.length ? `<details class="unclear-box"><summary><span><b>${plural(unclear.length, "answer")} the AI couldn't explain</b>
+        <span class="caption">Not practised unless you choose Yes</span></span></summary><ul class="unclear-rows">${unclear.map((f) => `<li>
+        <span class="unclear-q caption">${where(f)}</span>${yesNo(f, name)}</li>`).join("")}</ul></details>` : ""}
+      ${!findings.length ? `<p>No wrong answers to look at. Make the practice to move on.</p>` : ""}</div>`;
   return h + `</section>` + reviewBar(`<span id="keptCount"></span>`, `<button type="button" id="confirmFindings">Next: make the practice ${icon("next")}</button>`);
 }
 
@@ -1156,7 +1163,12 @@ const practiceCard = (p) => `<div class="pq ${p.status}">
       ${p.status === "pending" && p.verified ? `<button class="small secondary" data-reject="${esc(p.id)}">Remove</button>`
         : p.status === "rejected" ? '<span class="caption">Removed</span>' : ""}</div>
     </div>`;
-const bySkill = (items) => [...new Set(items.map((p) => p.skill_id))].map((sid) => `<h4>${esc(skillName(sid))}</h4>${items.filter((p) => p.skill_id === sid).map(practiceCard).join("")}`).join("");
+const OPEN_SKILLS = new Set();                          // practice folds the teacher opened stay open after a Remove
+const bySkill = (items) => [...new Set(items.map((p) => p.skill_id))].map((sid) => {
+  const mine = items.filter((p) => p.skill_id === sid), gone = mine.filter((p) => p.status === "rejected").length;
+  return `<details class="skill-fold" data-skill="${esc(sid)}"${OPEN_SKILLS.has(sid) ? " open" : ""}><summary><b>${esc(skillName(sid))}</b>
+    <span class="caption">${plural(mine.length - gone, "question")}${gone ? ` · ${gone} removed` : ""}</span></summary>${mine.map(practiceCard).join("")}</details>`;
+}).join("");
 function stagePractice(a) {
   const items = a.practice || [], name = a.learner_alias;
   const going = items.filter((p) => p.status !== "rejected" && p.verified).length;
@@ -1197,6 +1209,27 @@ function wireReview(a) {
   };
   $$("[data-fid] input[type=radio]", box).forEach((x) => x.addEventListener("change", kept));
   kept();
+  const cards = $$(".oat-card", box);
+  const word = () => $$("[data-word]", box).forEach((w) => {
+    const yes = $(`[data-fid="${CSS.escape(w.dataset.word)}"] input[value=confirm]`, box)?.checked;
+    w.textContent = yes ? "Practise" : "No";
+  });
+  const show = (i) => {
+    cards.forEach((c) => { c.hidden = +c.dataset.i !== i; });
+    word();
+    const now = cards.find((c) => !c.hidden);
+    (now?.querySelector("input:checked") || now?.querySelector("h3, .link-btn"))?.focus({ preventScroll: true });
+  };
+  $$("[data-go]", box).forEach((b) => b.addEventListener("click", () => show(+b.dataset.go)));
+  // "click", not "change": choosing the answer that is already selected still moves on
+  $$(".oat-card:not(.oat-summary) input[type=radio]", box).forEach((x) => x.addEventListener("click", () => {
+    const i = +x.closest(".oat-card").dataset.i;
+    setTimeout(() => show(i + 1), 250);                   // a short beat so the choice is seen before moving on
+  }));
+  word();
+  $$(".skill-fold", box).forEach((d) => d.addEventListener("toggle", () => {
+    if (d.open) OPEN_SKILLS.add(d.dataset.skill); else OPEN_SKILLS.delete(d.dataset.skill);
+  }));
   $("#confirmFindings")?.addEventListener("click", (ev) => busy(ev.target, async () => {
     const decisions = $$("[data-fid]", box).map((row) => ({ id: row.dataset.fid, action: row.querySelector("input[type=radio]:checked").value }));
     const done = progressNotes($("#detailOut"), ["Saving your decisions…", "Writing practice questions for each skill…", "Checking every answer in code…", "Almost done…"]);
