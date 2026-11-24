@@ -659,7 +659,7 @@ ol.steps { margin: var(--s2) 0 0; padding-left: var(--s5); }
 .dt-row:hover .dt-go { color: var(--ink); }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: var(--s8); align-items: start; }
 .record > h3:first-child { margin-top: 0; }
-.side-panel { position: sticky; top: calc(var(--s16) + var(--s10)); display: flex; flex-direction: column; gap: var(--s4); }
+.side-panel { display: flex; flex-direction: column; gap: var(--s4); }   /* scrolls with the page: a tall panel never gets cut off */
 .side-panel .do-now { margin: 0; }
 .facts { margin: 0; border: var(--hairline) solid var(--line); border-radius: var(--r-card); background: var(--surface); }
 .facts > div { padding: var(--s3) var(--s5); }
@@ -773,3 +773,5 @@ table.marked td.result > span:last-child { margin-left: var(--s1); font-weight: 
 .pq { border: var(--hairline) solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: var(--s4) var(--s5); margin: 0 0 var(--s3); }
 .pq.rejected { background: var(--surface-2); }
 .wiz-nav > .wiz-note + button { margin-left: var(--s3); }
+
+.child-name { font-size: var(--fs-h2); margin: 0; }

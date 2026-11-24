@@ -1084,19 +1084,12 @@ route(`${SP}/review/:aid`, (cid, key, aid) => withStudent(cid, key, (S) => {
   const a = S.all.find((x) => x.id === aid);
   if (!a) { redirect(S.base); return; }
   TREE = a.skill_tree || CONFIG?.skill_tree;
-  tView(pageTop({ trail: [...S.trail, [S.s.names?.length > 1 ? a.learner_alias : S.s.name, `${S.base}/attempt/${a.id}`]],
-    title: `Review ${a.learner_alias}'s work`, purpose: "Nothing reaches the student until you send it." }) + reviewPage(a));
+  tView(reviewPage(a));
   wireReview(a);
 }, aid));
 
 const initials = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const misInfo = (sid, mid) => TREE?.skills.find((s) => s.id === sid)?.misconceptions.find((m) => m.id === mid);
-const misText = (mid) => (TREE?.skills || []).flatMap((s) => s.misconceptions).find((m) => m.id === mid)?.description || mid;
-function misOptions(skillId, selected) {
-  const s = TREE?.skills.find((x) => x.id === skillId);
-  return `<option value="">No mistake listed, or one not listed</option>` + (s ? s.misconceptions : []).map((m) =>
-    `<option value="${esc(m.id)}" ${m.id === selected ? "selected" : ""}>${esc(m.description || m.id)}</option>`).join("");
-}
 const sureWords = (c) => (c >= 0.8 ? "AI is confident" : c >= 0.5 ? "AI is fairly sure" : "AI is unsure");
 // a saved decision wins; otherwise a named mistake starts on Yes and an answer the AI couldn't explain on No
 const keepByDefault = (f) => f.status === "confirmed" || (f.status === "pending" && !!f.misconception_id);
@@ -1107,7 +1100,7 @@ function reviewPage(a) {
   const st = stageOf(a), r = a.attempt1, name = a.learner_alias;
   return `<div class="review2" id="detail">
     <div class="child-card"><span class="avatar" aria-hidden="true">${esc(initials(name))}</span>
-      <div class="child-who"><b>${esc(name)}</b><span class="caption">${esc(a.class_name || "")} · ${esc(a.quiz_title || "Quiz")} · ${fmtDate(a.created)}</span></div>
+      <div class="child-who"><h2 class="page-title child-name">${esc(name)}</h2><span class="caption">${esc(a.class_name || "")} · ${esc(a.quiz_title || "Quiz")} · ${fmtDate(a.created)} · nothing reaches ${esc(name)} until you send it</span></div>
       <div class="child-score"><b class="num">${r.score}/${r.out_of}</b><span class="caption">first attempt</span></div></div>
     <ol class="stages" aria-label="Review stages">${REVIEW_STAGES.map((l, i) => `<li class="${i < st ? "done" : i === st ? "current" : ""}"${i === st ? ' aria-current="step"' : ""}>
       <span class="dot" aria-hidden="true">${i < st || a.status !== "practice_review" && i === 2 && st === 2 ? icon("check") : i + 1}</span><span>${esc(i === 2 && st === 2 ? "Sent" : l)}</span></li>`).join("")}</ol>
@@ -1137,10 +1130,7 @@ const yesNo = (f, name) => `<div class="finding-decide" data-fid="${esc(f.id)}">
     <span class="yn-q">Should ${esc(name)} practise this?</span>
     <div class="seg" role="radiogroup" aria-label="Should ${esc(name)} practise ${esc(f.question_id)}?">
       <label><input type="radio" name="d_${esc(f.id)}" value="confirm" ${keepByDefault(f) ? "checked" : ""}><span>Yes, practise</span></label>
-      <label><input type="radio" name="d_${esc(f.id)}" value="reject" ${keepByDefault(f) ? "" : "checked"}><span>No</span></label></div>
-    <details class="change"><summary>Change the skill or the mistake</summary><div class="row">
-      <label class="inline">Skill <select class="fs">${(TREE?.skills || []).map((s) => `<option value="${esc(s.id)}" ${s.id === f.skill_id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
-      <label class="inline">Mistake <select class="fm">${misOptions(f.skill_id, f.misconception_id)}</select></label></div></details></div>`;
+      <label><input type="radio" name="d_${esc(f.id)}" value="reject" ${keepByDefault(f) ? "" : "checked"}><span>No</span></label></div></div>`;
 
 function stageWrong(a) {
   const r = a.attempt1, name = a.learner_alias;
@@ -1154,8 +1144,6 @@ function stageWrong(a) {
       <p class="caption">${esc(skillName(f.skill_id))} · ${esc(f.question_id)}: ${esc(g.expression || "")} · ${esc(name)} wrote <b class="num">${esc(g.given || "—")}</b>, correct <span class="num">${esc(g.expected || "")}</span></p>
       <p class="mistake-what">${esc(m?.description || f.description)}</p>
       <p class="caption">${esc(sureWords(f.confidence))}${f.evidence.length ? ` · seen in ${f.evidence.map((e) => `“${esc(e.quote)}”`).join(", ")}` : ""}</p>
-      ${f.suggested_misconception ? `<div class="suggest">The AI suggests a new mistake for the list: <b>${esc(f.suggested_misconception.description)}</b>
-        <button class="small secondary" data-addmis='${esc(JSON.stringify(f.suggested_misconception))}'>Add it</button></div>` : ""}
       ${yesNo(f, name)}</div>`; }).join("");
   if (unclear.length) h += `<details class="unclear-box"><summary><span><b>${plural(unclear.length, "answer")} the AI couldn't explain</b>
       <span class="caption">Not practised unless you choose Yes</span></span></summary><ul class="unclear-rows">${unclear.map((f) => { const g = graded(f); return `<li>
@@ -1171,17 +1159,15 @@ const practiceCard = (p) => `<div class="pq ${p.status}">
     <div class="pq-foot"><span class="pq-answer">${p.verified ? `${mark(true)}<span>Answer <b class="num">${esc(p.answer)}</b></span>` : `${mark(false)}<span>Couldn't be checked, so it won't be sent</span>`}</span>
       ${p.status === "pending" && p.verified ? `<button class="small secondary" data-reject="${esc(p.id)}">Remove</button>`
         : p.status === "rejected" ? '<span class="caption">Removed</span>' : ""}</div>
-    ${(p.hints || []).length ? `<details class="change"><summary>Hints the student can open</summary><ol class="hints">${p.hints.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></details>` : ""}</div>`;
+    </div>`;
 const bySkill = (items) => [...new Set(items.map((p) => p.skill_id))].map((sid) => `<h4>${esc(skillName(sid))}</h4>${items.filter((p) => p.skill_id === sid).map(practiceCard).join("")}`).join("");
-const regenFold = (a, label) => (a.gaps || []).length ? `<details class="change"><summary>${label}</summary><div class="row">${a.gaps.map((g) =>
-  `<button class="secondary small" data-regen="${esc(g.skill_id)}">New questions for ${esc(skillName(g.skill_id))}</button>`).join("")}</div></details>` : "";
 function stagePractice(a) {
   const items = a.practice || [], name = a.learner_alias;
   const going = items.filter((p) => p.status !== "rejected" && p.verified).length;
   let h = `<section class="r-sec"><h3>${esc(name)}'s practice</h3>
     <p class="caption">Every answer below was worked out in code. Remove any question you don't want; the rest go to ${esc(name)} when you send.</p>` + notices(a.practice_notices);
   h += items.length ? bySkill(items) : `<p>No practice: no skill was chosen. You can still send ${esc(name)} the feedback.</p>`;
-  h += regenFold(a, "Need different questions?") + `</section>`;
+  h += `</section>`;
   return h + reviewBar(`${plural(going, "question")} will be sent`, `<button type="button" id="sendBtn">Send to ${esc(name)}</button>`);
 }
 function stageSent(a) {
@@ -1189,8 +1175,11 @@ function stageSent(a) {
   let h = `<section class="r-sec"><div class="success"><span>Sent to ${esc(name)}: ${plural((a.gaps || []).length, "skill")} to practise and ${plural(items.filter((p) => p.status === "approved").length, "question")}. ${a.status === "reassessed" ? "The second attempt is in; the updated plan is below." : "Waiting for practice and the second attempt."}</span></div>`;
   if (waiting.length) h += `<h3>New questions to check</h3><p class="caption">${esc(name)} ran out of questions, so new ones were written. Send the ones you want.</p>${bySkill(waiting)}
     <div class="row"><button type="button" id="sendNew">Send ${plural(waiting.filter((p) => p.verified).length, "new question")}</button></div>`;
-  else h += regenFold(a, `${esc(name)} needs more questions?`);
-  if (a.feedback?.explanations) h += section(`What ${esc(name)} sees`, releasedFeedback(a), false, plural(a.feedback.explanations.length, "explanation"));
+  else {
+    const out = Object.entries(a.mastery || {}).filter(([, m]) => m.stuck).map(([sid]) => sid);
+    if (out.length) h += `<p>${esc(name)} has run out of questions for ${esc(out.map(skillName).join(", "))}.</p><div class="row">${out.map((sid) =>
+      `<button class="secondary" data-regen="${esc(sid)}">Write new questions for ${esc(skillName(sid))}</button>`).join("")}</div>`;
+  }
   if (a.plan) h += section("Updated learning plan", renderPlan(a.plan, a.plan_audio, { title: false }), a.status === "reassessed", arrow(a.plan.score_change));
   return h + `<div class="do-now" id="nextStudent" hidden></div></section>`;
 }
@@ -1206,23 +1195,14 @@ function wireReview(a) {
     host.insertAdjacentHTML(host.id === "detailOut" ? "beforeend" : "afterend", `<div class="error action-error" role="alert"><span>${esc(msg + fix)}</span></div>`);
   };
   const toTop = async () => { await refresh(); window.scrollTo({ top: 0 }); };
-  $$("[data-fid] .fs", box).forEach((sel) => sel.addEventListener("change", () => {
-    sel.closest("[data-fid]").querySelector(".fm").innerHTML = misOptions(sel.value, null);
-  }));
   const kept = () => {
     const n = $$("[data-fid]", box).filter((row) => row.querySelector("input[value=confirm]").checked).length;
     if ($("#keptCount")) $("#keptCount").textContent = n ? `${plural(n, "mistake")} to practise` : "Nothing to practise yet";
   };
   $$("[data-fid] input[type=radio]", box).forEach((x) => x.addEventListener("change", kept));
   kept();
-  $$("[data-addmis]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
-    const m = JSON.parse(b.dataset.addmis);
-    try { await api("/api/instructor/misconceptions", { json: { skill_id: m.skill_id, id: m.id, description: m.description, quiz_id: a.quiz_id } }); await refresh(); }
-    catch (e) { out(e, b); }
-  })));
   $("#confirmFindings")?.addEventListener("click", (ev) => busy(ev.target, async () => {
-    const decisions = $$("[data-fid]", box).map((row) => ({ id: row.dataset.fid, action: row.querySelector("input[type=radio]:checked").value,
-      skill_id: row.querySelector(".fs").value, misconception_id: row.querySelector(".fm").value }));
+    const decisions = $$("[data-fid]", box).map((row) => ({ id: row.dataset.fid, action: row.querySelector("input[type=radio]:checked").value }));
     const done = progressNotes($("#detailOut"), ["Saving your decisions…", "Writing practice questions for each skill…", "Checking every answer in code…", "Almost done…"]);
     try { await api(`/api/instructor/assessments/${a.id}/findings`, { json: { decisions } }); done(); await toTop(); }
     catch (e) { done(); out(e, ev.target); }
