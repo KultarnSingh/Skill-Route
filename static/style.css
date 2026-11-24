@@ -819,3 +819,29 @@ table.marked td.result > span:last-child { margin-left: var(--s1); font-weight: 
 
 /* review: the child's answer and the correct one as two bars */
 .compare-bars { max-width: 420px; margin: var(--s3) 0 var(--s2); }
+
+/* "What went wrong" fits the window: progress inside the child's card, the answers in one row, and each mistake card
+   side by side (what went wrong on the left, Yes / No on the right) instead of stacked */
+.review2 .child-card { padding: var(--s3) var(--s4); gap: var(--s4); flex-wrap: wrap; }
+.review2 .child-card .avatar { width: var(--s10); height: var(--s10); }
+.review2 .child-card .child-who { flex: 1 1 calc(var(--s16) * 4); }
+.review2 .child-card .stages { margin: 0; gap: var(--s1) var(--s4); font-size: var(--fs-small); }
+.review2 .child-score b { font-size: 24px; }
+.review2 .r-sec { margin-bottom: var(--s4); }
+.review2 .r-sec > h3:first-child { margin-bottom: var(--s2); }
+.ans-strip { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: var(--s1); }
+.ans { padding: var(--s1); }
+.review2 .notice { margin: var(--s2) 0 0; }
+.oat-card.mistake { padding: var(--s5); }
+.oat-card .mistake-what { font-size: 20px; margin: var(--s2) 0 var(--s1); }
+.oat-card .compare-bars { margin: var(--s2) 0 0; max-width: 380px; }
+.oat-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); }
+.oat-card .oat-side .finding-decide { margin: 0; padding: 0; border: 0; }
+.oat-side .link-btn { margin: 0; }
+@media (min-width: 900px) {
+  .oat-card.mistake:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--s6); align-items: center; }
+  .oat-side { padding-left: var(--s6); border-left: var(--hairline) solid var(--line); }
+}
+.ans-line { display: inline-flex; align-items: center; gap: 2px; }
+.ans-line .mark, .ans-line .mark .icon { width: var(--s4); height: var(--s4); }
+.oat-side .compare-bars { margin: 0 0 var(--s2); width: 100%; }

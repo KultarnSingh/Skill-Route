@@ -1097,9 +1097,9 @@ function reviewPage(a) {
   return `<div class="review2" id="detail">
     <div class="child-card"><span class="avatar" aria-hidden="true">${esc(initials(name))}</span>
       <div class="child-who"><h2 class="page-title child-name">${esc(name)}</h2><span class="caption">${esc(a.class_name || "")} · ${esc(a.quiz_title || "Quiz")} · ${fmtDate(a.created)} · nothing reaches ${esc(name)} until you send it</span></div>
+      <ol class="stages" aria-label="Review stages">${REVIEW_STAGES.map((l, i) => `<li class="${i < st ? "done" : i === st ? "current" : ""}"${i === st ? ' aria-current="step"' : ""}>
+        <span class="dot" aria-hidden="true">${i < st || a.status !== "practice_review" && i === 2 && st === 2 ? icon("check") : i + 1}</span><span>${esc(i === 2 && st === 2 ? "Sent" : l)}</span></li>`).join("")}</ol>
       <div class="child-score"><b class="num">${r.score}/${r.out_of}</b><span class="caption">first attempt</span></div></div>
-    <ol class="stages" aria-label="Review stages">${REVIEW_STAGES.map((l, i) => `<li class="${i < st ? "done" : i === st ? "current" : ""}"${i === st ? ' aria-current="step"' : ""}>
-      <span class="dot" aria-hidden="true">${i < st || a.status !== "practice_review" && i === 2 && st === 2 ? icon("check") : i + 1}</span><span>${esc(i === 2 && st === 2 ? "Sent" : l)}</span></li>`).join("")}</ol>
     ${[stageWrong, stagePractice, stageSent][st](a)}<div id="detailOut"></div></div>`;
 }
 
@@ -1110,9 +1110,9 @@ function answersStrip(a) {
   const [repeat, times] = Object.entries(given).sort((x, y) => y[1] - x[1])[0] || [];
   const WORD = { missing: "blank", unparseable: "unreadable", rapid_guess: "too fast" };
   let h = `<section class="r-sec"><h3>${esc(name)}'s answers</h3><ol class="ans-strip">${r.graded.map((g) => `<li class="ans ${g.status === "correct" ? "ok" : "no"}" title="${esc(g.expression)} = ${esc(g.expected)}">
-      <b>${esc(g.question_id)}</b><span class="num">${esc(g.given || "—")}</span>${g.status === "correct" ? mark(true) : g.status === "incorrect" ? mark(false) : `<span class="caption">${WORD[g.status] || ""}</span>`}
+      <b>${esc(g.question_id)}</b><span class="ans-line"><span class="num">${esc(g.given || "—")}</span>${g.status === "correct" ? mark(true) : g.status === "incorrect" ? mark(false) : `<span class="caption">${WORD[g.status] || ""}</span>`}</span>
       <span class="visually-hidden">${esc(g.expression)}, correct answer ${esc(g.expected)}</span></li>`).join("")}</ol>`;
-  if (times >= 3) h += `<div class="notice"><span>${esc(name)} wrote <b class="num">${esc(repeat)}</b> for ${times} different questions, so may have been guessing. Keep that in mind before saying yes to practice.</span></div>`;
+  if (times >= 3) h += `<div class="notice"><span>Wrote <b class="num">${esc(repeat)}</b> for ${times} of ${r.graded.length} questions: may be guessing.</span></div>`;
   if (r.injection_flags.length) h += `<div class="error"><span>The photo or recording tried to give the AI instructions. They were ignored.</span></div>`;
   const work = [];
   if (r.working.provided) work.push(`<h4>Handwritten working</h4><ol class="working">${r.working.lines.map((l) => `<li>${esc(l)}</li>`).join("") || "<li>(nothing read)</li>"}</ol>`);
@@ -1160,13 +1160,12 @@ function stageWrong(a) {
   let h = answersStrip(a) + `<section class="r-sec one-at-a-time" data-count="${n}">`;
   // one card per mistake; only one is shown at a time. Choosing Yes or No moves on to the next one.
   h += clear.map((f, i) => { const m = misInfo(f.skill_id, f.misconception_id); return `<div class="mistake oat-card" data-i="${i}"${i ? " hidden" : ""}>
-      <p class="oat-count">Mistake ${i + 1} of ${n}</p>
+      <div class="oat-body"><p class="oat-count">Mistake ${i + 1} of ${n}</p>
       <p class="caption">${where(f)}</p>
       <p class="mistake-what">${esc(m?.description || f.description)}</p>
-      ${compareBars(graded(f).given, graded(f).expected, name)}
-      <p class="caption">${esc(sureWords(f.confidence))}${f.evidence.length ? ` · seen in ${f.evidence.map((e) => `“${esc(e.quote)}”`).join(", ")}` : ""}</p>
-      ${yesNo(f, name)}
-      ${i ? `<button type="button" class="link-btn" data-go="${i - 1}">${icon("back")}<span>Previous mistake</span></button>` : ""}</div>`; }).join("");
+      <p class="caption">${esc(sureWords(f.confidence))}${f.evidence.length ? ` · seen in ${f.evidence.map((e) => `“${esc(e.quote)}”`).join(", ")}` : ""}</p></div>
+      <div class="oat-side">${compareBars(graded(f).given, graded(f).expected, name)}${yesNo(f, name)}
+      ${i ? `<button type="button" class="link-btn" data-go="${i - 1}">${icon("back")}<span>Previous mistake</span></button>` : ""}</div></div>`; }).join("");
   // the last page: what was decided (tap one to change it), and the answers the AI couldn't explain
   h += `<div class="oat-card oat-summary" data-i="${n}"${n ? " hidden" : ""}>
       <h3>${n ? "Your decisions" : "What went wrong"}</h3>
