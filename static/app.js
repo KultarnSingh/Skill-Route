@@ -987,38 +987,34 @@ const NEXT = {
 route(SP, (cid, key) => withStudent(cid, key, (S) => studentPage(S, null)));
 route(`${SP}/attempt/:aid`, (cid, key, aid) => withStudent(cid, key, (S) => studentPage(S, aid)));
 function studentPage(S, aid) {
-  const s = S.s, all = S.all, latest = all.find((a) => a.id === aid) || all[0];
-  const open = WAITING.includes(latest.status) ? latest : all.find((a) => WAITING.includes(a.status));
+  // Only the essentials: who, how they did on this quiz, the one next step, and the skill route.
+  // Other quizzes are tabs; practice history and the audit log are one link away.
+  const s = S.s, all = S.all, shown = all.find((a) => a.id === aid) || all[0];
+  const open = WAITING.includes(shown.status) ? shown : all.find((a) => WAITING.includes(a.status));
   const stuck = s.items.find((r) => isStuck(r));
-  const m1 = latest.attempt1, m2 = latest.attempt2, diff = m2 ? m2.score - m1.score : 0;
-  const mastery = Object.entries(latest.mastery || {}), gaps = latest.gaps || [];
-  const next = open ? NEXT[open.status] : stuck ? `Stuck on ${stuck.needs_practice.join(", ")}: add and approve new practice questions.` : NEXT[latest.status];
+  const m1 = shown.attempt1, m2 = shown.attempt2, gaps = shown.gaps || [];
   const go = open ? `${S.base}/review/${open.id}` : stuck ? `${S.base}/review/${stuck.id}` : "";
-  const route_ = skillRoute(latest);
-  const aside = `<aside class="side-panel" aria-label="Summary">
-      <div class="do-now"><p class="caption">Next step</p><p class="do-now-text">${esc(next || "")}</p>${go ? `<a class="button-link primary" href="#${esc(go)}">${open?.status === "awaiting_review" ? "Start review" : open ? "Continue review" : "Add practice"}</a>` : ""}</div>
-      <dl class="facts">
-        <div><dt>Marks</dt><dd class="num">${m2 ? `${m1.score}/${m1.out_of} → ${m2.score}/${m2.out_of}` : `${m1.score}/${m1.out_of}`}</dd>
-          <dd class="caption">${m2 ? `${signed(diff)} vs first attempt` : "Second attempt not taken yet"}</dd></div>
-        <div><dt>Learning gaps</dt><dd class="num">${gaps.length}</dd></div>
-        <div><dt>Skills mastered</dt><dd class="num">${mastery.length ? `${mastery.filter(([, v]) => v.mastered).length} of ${mastery.length}` : "—"}</dd></div>
-        <div><dt>Class</dt><dd>${esc(latest.class_name || "—")}</dd></div>
-        ${s.uid ? `<div><dt>Student ID</dt><dd class="num">${esc(s.uid)}</dd></div>` : ""}
-      </dl>${studentAlerts(s) ? `<div class="row-alerts">${studentAlerts(s)}</div>` : ""}</aside>`;
-  const main = `<div class="record">
-      <h3>Learning gaps</h3>` + (gaps.length ? `<ul class="plain-list">${gaps.map((g) => `<li><b>${esc(skillName(g.skill_id))}</b> <span class="caption">${esc(g.misconception_desc || "Practise this skill")}${g.root_prerequisites?.length ? ` · first fix ${esc(g.root_prerequisites.map(skillName).join(", "))}` : ""}</span></li>`).join("")}</ul>`
-        : `<p class="caption">${latest.status === "awaiting_review" ? "Not reviewed yet. Confirmed gaps appear here after the review." : "No learning gaps in this submission."}</p>`) +
+  const goLabel = open?.status === "awaiting_review" ? "Start review" : open ? "Continue review" : "Add practice";
+  const marks = m2 ? `${m1.score}/${m1.out_of} → ${m2.score}/${m2.out_of} <span class="caption">${signed(m2.score - m1.score)} vs first attempt</span>` : `${m1.score}/${m1.out_of}`;
+  const head = `<div class="student-strip">
+      <div class="strip-facts"><span class="strip-score num">${marks}</span>
+        <span>${plural(gaps.length, "learning gap")}</span>${statusChip(shown.status)}</div>
+      ${go ? `<a class="button-link primary" href="#${esc(go)}">${goLabel}</a>` : ""}</div>
+    ${studentAlerts(s) ? `<div class="row-alerts">${studentAlerts(s)}</div>` : ""}`;
+  const tabs = all.length > 1 ? `<nav class="sub-tabs" aria-label="${esc(s.name)}'s quizzes">${all.map((a) =>
+      `<a href="#${esc(S.base)}/attempt/${esc(a.id)}"${a.id === shown.id ? ' aria-current="page"' : ""}>${esc(a.quiz_title || "Quiz")}<span class="caption">${fmtDay(a.created)}${s.names.length > 1 ? ` · as ${esc(a.learner_alias)}` : ""}</span></a>`).join("")}</nav>` : "";
+  const gapList = gaps.length ? `<h3>Learning gaps</h3><ul class="plain-list">${gaps.map((g) => `<li><b>${esc(skillName(g.skill_id))}</b> <span class="caption">${esc(g.misconception_desc || "Practise this skill")}</span></li>`).join("")}</ul>` : "";
+  const route_ = skillRoute(shown);
+  tView(pageTop({ trail: S.trail, title: s.name, purpose: [s.uid, shown.class_name].filter(Boolean).join(" · ") }) + head + tabs + gapList +
     `<h3>Skill route</h3>` + (route_ || `<p class="caption">Appears once the student has answered at least one question.</p>`) +
-    `<h3>All submissions</h3>` + dtable("All submissions", "attempts", ["Date", "Quiz", "First", "Second", "Status"],
-      all.map((a) => ({ href: `#${esc(S.base)}/attempt/${esc(a.id)}`, cells: [`<span class="num">${fmtDate(a.created)}</span>${a.id === latest.id ? '<span class="dt-sub">shown above</span>' : ""}`, `${esc(a.quiz_title || "")}${s.names.length > 1 ? `<span class="dt-sub">as ${esc(a.learner_alias)}</span>` : ""}`,
-        `<span class="num">${a.attempt1.score}/${a.attempt1.out_of}</span>`, `<span class="num">${a.attempt2 ? `${a.attempt2.score}/${a.attempt2.out_of}` : "—"}</span>`, statusChip(a.status)] }))) +
-    `<h3>History</h3>` + studentHistory(latest) + `</div>`;
-  const which = all.length > 1 ? `<div class="field attempt-pick"><label for="attemptView">Showing submission</label><select id="attemptView">${all.map((a) =>
-      `<option value="${esc(a.id)}"${a.id === latest.id ? " selected" : ""}>${fmtDate(a.created)} · ${esc(a.quiz_title || "")}${s.names.length > 1 ? ` · as ${esc(a.learner_alias)}` : ""}</option>`).join("")}</select></div>`
-    : `<p class="caption">Showing ${esc(latest.quiz_title || "the quiz")} · ${fmtDate(latest.created)}</p>`;
-  tView(pageTop({ trail: S.trail, title: s.name, purpose: `${plural(all.length, "submission")} · last active ${fmtDay(s.last)}` }) + which + `<div class="split">${main}${aside}</div>`);
-  $("#attemptView")?.addEventListener("change", (ev) => nav(`${S.base}/attempt/${ev.target.value}`));
+    `<p class="more-link"><a href="#${esc(S.base)}/attempt/${esc(shown.id)}/history">Practice history and audit log ${icon("next")}</a></p>`);
 }
+// practice progress, the learning plan, what the student saw and the audit log, for one quiz
+route(`${SP}/attempt/:aid/history`, (cid, key, aid) => withStudent(cid, key, (S) => {
+  const shown = S.all.find((a) => a.id === aid) || S.all[0];
+  tView(pageTop({ trail: [...S.trail, [S.s.name, `${S.base}/attempt/${shown.id}`]], title: "History",
+    purpose: `${shown.quiz_title || "Quiz"} · ${fmtDate(shown.created)}: practice, the learning plan and every decision` }) + studentHistory(shown));
+}));
 route(`${SP}/history`, (cid, key) => redirect(studentPath(cid, key)));
 route(`${SP}/route`, (cid, key) => redirect(studentPath(cid, key)));
 function studentHistory(a) {

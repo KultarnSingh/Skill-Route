@@ -657,17 +657,6 @@ ol.steps { margin: var(--s2) 0 0; padding-left: var(--s5); }
 .dt-sub { display: block; font-size: var(--fs-small); color: var(--muted); }
 .dt-go { color: var(--muted); display: grid; place-items: center; }
 .dt-row:hover .dt-go { color: var(--ink); }
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: var(--s8); align-items: start; }
-.record > h3:first-child { margin-top: 0; }
-.side-panel { display: flex; flex-direction: column; gap: var(--s4); }   /* scrolls with the page: a tall panel never gets cut off */
-.side-panel .do-now { margin: 0; }
-.facts { margin: 0; border: var(--hairline) solid var(--line); border-radius: var(--r-card); background: var(--surface); }
-.facts > div { padding: var(--s3) var(--s5); }
-.facts > div + div { border-top: var(--hairline) solid var(--line); }
-.facts dt { font-size: var(--fs-small); color: var(--muted); }
-.facts dd { margin: 2px 0 0; font-weight: var(--w-strong); }
-.facts dd.caption { font-weight: var(--w-regular); }
-@media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } .side-panel { position: static; order: -1; } }
 @media (max-width: 720px) {
   .dt-head { display: none; }
   .dt-row { grid-template-columns: minmax(0, 1fr) var(--s5); gap: var(--s1); padding: var(--s3) var(--s4); }
@@ -704,7 +693,6 @@ ol.steps { margin: var(--s2) 0 0; padding-left: var(--s5); }
 }
 
 /* review: one lead line under the steps, cards in plain words, and the step's buttons pinned to the bottom of the window */
-.attempt-pick { max-width: calc(var(--s16) * 7); margin: 0 0 var(--s2); }
 .wiz-nav { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
   margin: var(--s6) calc(-1 * var(--s4)) 0; padding: var(--s3) var(--s4); background: var(--bg); border-top: var(--hairline) solid var(--line); }
 .wiz-nav > button:last-child { margin-left: auto; }
@@ -788,3 +776,19 @@ table.marked td.result > span:last-child { margin-left: var(--s1); font-weight: 
 #startStep .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
 #startStep .row > button, #startStep .row > .button-link { width: 100%; min-width: 0; }
 @media (max-width: 640px) { #startStep .row { grid-template-columns: 1fr; } }
+
+/* student page: one strip with the result and the next step, quiz tabs, then the skill route */
+.student-strip { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s3) var(--s4);
+  padding: var(--s4) var(--s5); margin: 0 0 var(--s4); border: var(--hairline) solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.strip-facts { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s5); }
+.strip-facts .chip { margin: 0; }
+.strip-score { font-family: var(--font-brand); font-size: 28px; line-height: 1.1; }
+.sub-tabs { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s2); }
+.sub-tabs a { display: flex; flex-direction: column; justify-content: center; min-height: var(--tap); padding: var(--s1) var(--s4);
+  border: var(--hairline) solid var(--line); border-radius: var(--r-inner); color: var(--ink); text-decoration: none; font-weight: var(--w-strong); }
+.sub-tabs a .caption { font-weight: var(--w-regular); }
+.sub-tabs a:hover { background: var(--surface-2); }
+.sub-tabs a[aria-current=page] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.sub-tabs a[aria-current=page] .caption { color: var(--accent-ink); }
+.more-link { margin: var(--s5) 0 0; }
+.more-link a { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--tap); font-weight: var(--w-strong); }
