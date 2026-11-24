@@ -36,6 +36,17 @@ def test_second_attempt_marks_appear_in_the_list(c):
     assert row["score2"] == "10/10" and row["status"] == "reassessed" and row["gaps"]
 
 
+def test_list_shows_each_submissions_mistakes_until_the_teacher_rejects_them(c):
+    """The review counts classmates with the same mistake from the list, so the list carries each row's mistakes."""
+    aid = _submit(c, "Asha Verma", "S1001", all_correct() | {"Q1": "2/5"}).json()["id"]
+    row = lambda: next(r for r in c.get("/api/instructor/assessments", headers=H).json() if r["id"] == aid)
+    assert row()["mistakes"] == ["M_ADD_ACROSS"]
+    a = c.get(f"/api/instructor/assessments/{aid}", headers=H).json()
+    decisions = [{"id": f["id"], "action": "reject"} for f in a["attempt1"]["findings"]]
+    assert c.post(f"/api/instructor/assessments/{aid}/findings", json={"decisions": decisions}, headers=H).status_code == 200
+    assert row()["mistakes"] == []
+
+
 def test_learner_view_never_exposes_the_student_id(c):
     aid = _submit(c, "Asha", "S1001").json()["id"]
     assert "S1001" not in c.get(f"/api/learner/assessments/{aid}").text

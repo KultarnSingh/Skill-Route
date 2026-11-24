@@ -963,7 +963,7 @@ async function withStudent(cid, key, draw, detail = "all") {
   } catch (e) { if (!stale(seq)) tError(CLASSES_TRAIL, s.name, e); return; }
   if (stale(seq)) return;
   const prev = T.student?.key === key && T.student?.classId === cid ? T.student : {};
-  const S = T.student = { classId: cid, key, s, all, base: studentPath(cid, key), lastView: prev.lastView };
+  const S = T.student = { classId: cid, key, s, all, rows, base: studentPath(cid, key), lastView: prev.lastView };
   S.trail = T.from === "review" ? [["To review", "/t"]] : [...CLASSES_TRAIL, [all[0].class_name || "Class", `/t/classes/${enc(cid)}`]];
   S.inner = [...S.trail, [s.name, S.base]];
   TREE = all.find((x) => x.skill_tree)?.skill_tree || CONFIG?.skill_tree;
@@ -1150,6 +1150,101 @@ function compareBars(given, expected, name) {
     ${row(a, 1, `wrote ${given}`, "vis-res")}${row(b, 1 + barH + gap, `correct ${expected}`, "vis-on")}</svg>`;
 }
 
+// ---------- Review helpers (the right-hand panel): what the mistake means, who else made it, the question worked out,
+// and quick decisions. Explanations exist for the built-in fractions mistakes; any other mistake shows its own description.
+const MIS_EXPLAIN = {
+  M_PARTS_SWAPPED: ["Reads the bottom number as the parts taken and the top as the parts in the whole.", "Calls 3/4 \"four out of three\".", "Shade 3 of 4 equal parts; say \"3 parts out of 4\"."],
+  M_EQUIV_NUMERATOR_UNCHANGED: ["Changes the bottom number but forgets the top must change by the same factor.", "Writes 2/3 = 2/6.", "Multiply top and bottom by the same number: 2/3 = 4/6."],
+  M_EQUIV_ADDITIVE: ["Adds the same number to top and bottom, thinking that keeps the fraction the same.", "Writes 1/2 = 2/3 (added 1 to both).", "Only multiplying or dividing both keeps the size; show 1/2 and 2/3 as bars."],
+  M_NOT_SIMPLIFIED: ["Stops before the fraction is in lowest terms, or divides by a factor that isn't the largest.", "Leaves 12/18 as 6/9.", "Find the greatest common factor first: 12 and 18 share 6."],
+  M_SIMPLIFY_SUBTRACT: ["Takes the same number away from top and bottom instead of dividing.", "12/18 → subtract 11 → 1/7, or writes 1/2.", "Simplifying means dividing both by a common factor: 12 ÷ 6 / 18 ÷ 6 = 2/3."],
+  M_NO_COMMON_DENOMINATOR: ["Doesn't see why the pieces must be the same size before adding or taking away.", "Adds 1/2 and 1/3 without changing either.", "Show halves and thirds as bars: they only add once both are sixths."],
+  M_ADD_ACROSS: ["Adds the tops together and the bottoms together, like two separate sums.", "1/2 + 1/3 = 2/5.", "Make the bottoms the same first: 3/6 + 2/6 = 5/6. 2/5 is less than 1/2, so it can't be right."],
+  M_SUB_ACROSS: ["Takes away the tops and the bottoms separately.", "3/4 − 1/6 = 2/(−2) or 2/2.", "Find a common denominator: 9/12 − 2/12 = 7/12."],
+  M_NUMERATORS_NOT_SCALED: ["Finds the common bottom number but leaves the tops as they were.", "1/2 + 1/3 = 1/6 + 1/6 = 2/6.", "Whatever multiplies the bottom must multiply the top: 1/2 = 3/6, 1/3 = 2/6."],
+  M_MIXED_WHOLE_DROPPED: ["Ignores the whole number in a mixed number and works with the fraction only.", "1 1/2 + 2/3 worked as 1/2 + 2/3.", "Turn the mixed number into one fraction first: 1 1/2 = 3/2."],
+  M_MIXED_CONVERSION: ["Turns a mixed number into a fraction the wrong way.", "1 1/2 = 2/2 or 3/1.", "Wholes × bottom + top, over the same bottom: 1 1/2 = (1×2 + 1)/2 = 3/2."],
+  M_MULT_KEEP_DENOMINATOR: ["Multiplies the tops but keeps one of the bottom numbers.", "2/3 × 3/5 = 6/5.", "Multiply tops and bottoms: (2×3)/(3×5) = 6/15 = 2/5."],
+  M_MULT_DIV_CONFUSION: ["Flips a fraction when multiplying, using the rule for dividing.", "2/3 × 3/5 worked as 2/3 × 5/3.", "Flip only when dividing; to multiply, go straight across."],
+  M_DIV_NO_RECIPROCAL: ["Divides top by top and bottom by bottom instead of flipping the second fraction.", "3/4 ÷ 1/2 = 3/2 by luck, or 1/2 ÷ 1/4 = 1/2.", "Keep, change, flip: 3/4 × 2/1 = 6/4 = 3/2."],
+  M_RECIPROCAL_WRONG_OPERAND: ["Flips the first fraction instead of the one being divided by.", "3/4 ÷ 1/2 worked as 4/3 × 1/2.", "Only the fraction after ÷ is flipped."],
+  M_COMPARE_BY_DENOMINATOR: ["Thinks a bigger bottom number means a bigger fraction.", "Says 4/7 > 3/5 because 7 > 5.", "A bigger bottom number means smaller pieces; compare with a common denominator."],
+  M_COMPARE_BY_NUMERATOR: ["Compares only the top numbers of fractions with different bottoms.", "Says 4/7 > 3/5 because 4 > 3.", "Rewrite both over the same bottom: 21/35 and 20/35."],
+  M_OF_ONLY_DIVIDES: ["Divides by the bottom number but forgets to multiply by the top.", "3/4 of 20 = 5.", "Divide by the bottom, then multiply by the top: 20 ÷ 4 × 3 = 15."],
+  M_OF_INVERTED: ["Multiplies by the bottom and divides by the top.", "3/4 of 20 worked as 20 × 4 ÷ 3.", "Fraction of: ÷ bottom, × top."],
+};
+const gcd = (x, y) => (y ? gcd(y, x % y) : Math.abs(x));
+const fr = (n, d) => { const g = gcd(n, d) || 1; return d / g === 1 ? `${n / g}` : `${n / g}/${d / g}`; };
+// the correct working, one line per step, for the question shapes the fractions quizzes use; null for anything else
+function fractionSteps(expr) {
+  const one = (t) => parseFrac(t.trim());
+  const s = String(expr || "").trim();
+  let m = s.match(/^max\((.+),(.+)\)$/);
+  if (m) {
+    const a = one(m[1]), b = one(m[2]);
+    if (!a || !b) return null;
+    const L = a.d * b.d / gcd(a.d, b.d);
+    return [`Same bottom number: ${a.n}/${a.d} = ${a.n * L / a.d}/${L}, ${b.n}/${b.d} = ${b.n * L / b.d}/${L}`,
+      `${a.n * L / a.d} ${a.n * L / a.d > b.n * L / b.d ? ">" : "<"} ${b.n * L / b.d}, so ${a.n * L / a.d > b.n * L / b.d ? m[1].trim() : m[2].trim()} is bigger`];
+  }
+  m = s.match(/^(.+?)\s([+\-*/])\s(.+)$/);
+  if (!m) {
+    const a = one(s);
+    if (!a || a.d === 1) return null;
+    const g = gcd(a.n, a.d);
+    return g > 1 ? [`The largest number that divides ${a.n} and ${a.d} is ${g}`, `${a.n} ÷ ${g} = ${a.n / g}, ${a.d} ÷ ${g} = ${a.d / g}`, `So ${s} = ${fr(a.n, a.d)}`]
+      : [`${s} is already in lowest terms`];
+  }
+  const a = one(m[1]), b = one(m[3]), op = m[2], steps = [];
+  if (!a || !b) return null;
+  [[m[1], a], [m[3], b]].forEach(([t, p]) => { if (/\s/.test(t.trim())) steps.push(`Mixed number: ${t.trim()} = ${p.n}/${p.d}`); });
+  if (op === "+" || op === "-") {
+    const L = a.d * b.d / gcd(a.d, b.d), an = a.n * L / a.d, bn = b.n * L / b.d, n = op === "+" ? an + bn : an - bn;
+    if (a.d !== b.d) steps.push(`Same bottom number ${L}: ${a.n}/${a.d} = ${an}/${L}, ${b.n}/${b.d} = ${bn}/${L}`);
+    steps.push(`${op === "+" ? "Add" : "Take away"} the tops: ${an} ${op === "+" ? "+" : "−"} ${bn} = ${n}, so ${n}/${L}`);
+    if (gcd(n, L) > 1) steps.push(`Simplify: ${n}/${L} = ${fr(n, L)}`);
+  } else {
+    const c = op === "/" ? { n: b.d, d: b.n } : b;
+    if (op === "/") steps.push(`Dividing: flip the second fraction, ${b.n}/${b.d} → ${b.d}/${b.n}, and multiply`);
+    const n = a.n * c.n, d = a.d * c.d;
+    steps.push(`Multiply the tops and the bottoms: ${a.n} × ${c.n} = ${n}, ${a.d} × ${c.d} = ${d}, so ${n}/${d}`);
+    if (gcd(n, d) > 1) steps.push(`Simplify: ${n}/${d} = ${fr(n, d)}`);
+  }
+  return steps;
+}
+// classmates (other student IDs) whose submission has the same suggested mistake
+function sameInClass(mid) {
+  const S = T.student, seen = new Map();
+  (S?.rows || []).forEach((r) => {
+    const key = r.student_uid || `name:${r.learner_alias}`;
+    if (key !== S.key && (r.mistakes || []).includes(mid)) seen.set(key, r.learner_alias);
+  });
+  return [...seen.values()];
+}
+function helpPanel(a, clear, unclear) {
+  const r = a.attempt1, name = a.learner_alias;
+  const per = clear.map((f, i) => {
+    const g = r.graded.find((x) => x.question_id === f.question_id) || {};
+    const ex = MIS_EXPLAIN[f.misconception_id], others = sameInClass(f.misconception_id), steps = fractionSteps(g.expression);
+    return `<div class="help-for" data-for="${i}"${i ? " hidden" : ""}>
+      <section><h4>What this mistake means</h4>${ex ? `<p>${esc(ex[0])}</p><p class="caption">For example: ${esc(ex[1])}</p><p class="caption">To teach it: ${esc(ex[2])}</p>`
+        : `<p>${esc(misInfo(f.skill_id, f.misconception_id)?.description || f.description)}</p>`}</section>
+      <section><h4>Same mistake in this class</h4>${others.length ? `<p><b>${plural(others.length, "other student")}</b>: ${esc(others.slice(0, 6).join(", "))}${others.length > 6 ? ` and ${others.length - 6} more` : ""}</p>
+        <p class="caption">Worth teaching to the group, not just to ${esc(name)}.</p>` : `<p class="caption">Nobody else in this class so far.</p>`}</section>
+      <section><h4>The question</h4><p><b>${esc(f.question_id)}</b>&nbsp; <span class="num">${esc(g.expression || "")}</span></p>
+        ${steps ? `<ol class="steps-list">${steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
+        <p class="caption">Correct answer <b class="num">${esc(g.expected || "")}</b> · ${esc(name)} wrote <b class="num">${esc(g.given || "—")}</b></p>
+        ${r.working.provided && r.working.lines.length ? `<details class="change"><summary>${esc(name)}'s working</summary><ol class="working">${r.working.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ol></details>` : ""}</section>
+    </div>`;
+  }).join("");
+  return `<aside class="review-help" aria-label="Help with this review">${per}
+    <section class="quick"><h4>Quick decisions</h4>
+      <button type="button" class="secondary small" data-quick="all-yes">Practise every mistake</button>
+      <button type="button" class="secondary small" data-quick="all-no">Practise none</button>
+      <button type="button" class="secondary small" data-quick="guessing">Likely guessing: skip ${esc(name)}</button></section>
+  </aside>`;
+}
+
 function stageWrong(a) {
   const r = a.attempt1, name = a.learner_alias;
   const order = a.findings_by_priority || r.findings.map((f) => f.id);
@@ -1157,7 +1252,7 @@ function stageWrong(a) {
   const graded = (f) => r.graded.find((x) => x.question_id === f.question_id) || {};
   const clear = findings.filter((f) => f.misconception_id), unclear = findings.filter((f) => !f.misconception_id), n = clear.length;
   const where = (f) => { const g = graded(f); return `${esc(skillName(f.skill_id))} · ${esc(f.question_id)}: ${esc(g.expression || "")} · ${esc(name)} wrote <b class="num">${esc(g.given || "—")}</b>, correct <span class="num">${esc(g.expected || "")}</span>`; };
-  let h = answersStrip(a) + `<section class="r-sec one-at-a-time" data-count="${n}">`;
+  let h = answersStrip(a) + `<div class="review-grid"><div class="review-main"><section class="r-sec one-at-a-time" data-count="${n}">`;
   // one card per mistake; only one is shown at a time. Choosing Yes or No moves on to the next one.
   h += clear.map((f, i) => { const m = misInfo(f.skill_id, f.misconception_id); return `<div class="mistake oat-card" data-i="${i}"${i ? " hidden" : ""}>
       <div class="oat-body"><p class="oat-count">Mistake ${i + 1} of ${n}</p>
@@ -1175,7 +1270,8 @@ function stageWrong(a) {
         <span class="caption">Not practised unless you choose Yes</span></span></summary><ul class="unclear-rows">${unclear.map((f) => `<li>
         <span class="unclear-q caption">${where(f)}</span>${yesNo(f, name)}</li>`).join("")}</ul></details>` : ""}
       ${!findings.length ? `<p>No wrong answers to look at. Make the practice to move on.</p>` : ""}</div>`;
-  return h + `</section>` + reviewBar(`<span id="keptCount"></span>`, `<button type="button" id="confirmFindings">Next: make the practice ${icon("next")}</button>`);
+  h += `</section></div>` + helpPanel(a, clear, unclear) + `</div>`;
+  return h + reviewBar(`<span id="keptCount"></span>`, `<button type="button" id="confirmFindings">Next: make the practice ${icon("next")}</button>`);
 }
 
 // practice, grouped by skill; everything checked in code goes, unless the teacher removes it
@@ -1238,11 +1334,23 @@ function wireReview(a) {
   });
   const show = (i) => {
     cards.forEach((c) => { c.hidden = +c.dataset.i !== i; });
+    const forI = $$(".help-for", box);
+    forI.forEach((x) => { x.hidden = +x.dataset.for !== i; });
     word();
     const now = cards.find((c) => !c.hidden);
     (now?.querySelector("input:checked") || now?.querySelector("h3, .link-btn"))?.focus({ preventScroll: true });
   };
   $$("[data-go]", box).forEach((b) => b.addEventListener("click", () => show(+b.dataset.go)));
+  $$("[data-quick]", box).forEach((b) => b.addEventListener("click", () => {
+    const yes = b.dataset.quick === "all-yes";
+    $$("[data-fid]", box).forEach((row) => {
+      const named = !!row.closest(".oat-card.mistake");                 // "practise every mistake" means the named ones
+      const want = yes && named ? "confirm" : yes ? null : "reject";
+      if (want) row.querySelector(`input[value=${want}]`).checked = true;
+    });
+    kept();
+    show(cards.length - 1);                                          // go to the summary to check and continue
+  }));
   // "click", not "change": choosing the answer that is already selected still moves on
   $$(".oat-card:not(.oat-summary) input[type=radio]", box).forEach((x) => x.addEventListener("click", () => {
     const i = +x.closest(".oat-card").dataset.i;

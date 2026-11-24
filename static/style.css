@@ -845,3 +845,19 @@ table.marked td.result > span:last-child { margin-left: var(--s1); font-weight: 
 .ans-line { display: inline-flex; align-items: center; gap: 2px; }
 .ans-line .mark, .ans-line .mark .icon { width: var(--s4); height: var(--s4); }
 .oat-side .compare-bars { margin: 0 0 var(--s2); width: 100%; }
+
+/* review step 1: the mistake on the left, a panel of helpers on the right */
+.review-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: var(--s5); align-items: start; }
+.review-grid .oat-card.mistake:not([hidden]) { display: block; }
+.review-grid .oat-side { padding: var(--s4) 0 0; margin-top: var(--s4); border-left: 0; border-top: var(--hairline) solid var(--line); }
+.review-help { display: flex; flex-direction: column; padding: var(--s2) var(--s4); border: var(--hairline) solid var(--line);
+  border-radius: var(--r-card); background: var(--surface); font-size: var(--fs-small); }
+.review-help section { padding: var(--s3) 0; }
+.review-help section + section, .review-help .help-for + .quick, .review-help .help-for + .help-for { border-top: var(--hairline) solid var(--line); }
+.review-help h4 { margin: 0 0 var(--s1); font-size: var(--fs-small); color: var(--muted); }
+.review-help p { margin: 0 0 var(--s1); }
+.steps-list { margin: var(--s1) 0; padding-left: var(--s5); }
+.steps-list li { margin-bottom: 2px; }
+.quick { display: flex; flex-direction: column; align-items: stretch; gap: var(--s2); }
+.quick button { justify-content: flex-start; }
+@media (max-width: 1100px) { .review-grid { grid-template-columns: minmax(0, 1fr); } }

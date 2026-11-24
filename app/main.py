@@ -956,6 +956,10 @@ def list_assessments(class_id: str | None = None, quiz_id: str | None = None, x_
                      "score": f"{a['attempt1']['score']}/{a['attempt1']['out_of']}",
                      "score2": f"{a2['score']}/{a2['out_of']}" if a2 else None,
                      "gaps": [g["skill_id"] for g in a.get("gaps", [])],
+                     # the misconceptions suggested for this submission (not the rejected ones): lets the review show
+                     # how many classmates made the same mistake without loading every submission
+                     "mistakes": sorted({f["misconception_id"] for f in a["attempt1"]["findings"]
+                                         if f.get("misconception_id") and f["status"] != "rejected"}),
                      "flags": len(a["attempt1"]["injection_flags"]), "attention": _attention(a),
                      "stuck": a.get("stuck_alerted", []),
                      "needs_practice": needs_practice(a),

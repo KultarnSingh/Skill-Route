@@ -45,7 +45,7 @@ const ctx = {
   LEARNER: { name: "A" }, CURRENT: { id: "x" }, SUBMITTED: { id: "x" }, QUIZ_ID: "QZ",
 };
 vm.createContext(ctx);
-for (const name of ["forgetStudent", "keepByDefault", "isStuck", "queue", "journeyStops", "groupStudents", "normAnswer", "parseFrac"]) vm.runInContext(pick(name), ctx);
+for (const name of ["forgetStudent", "keepByDefault", "isStuck", "queue", "journeyStops", "groupStudents", "normAnswer", "parseFrac", "gcd", "fr", "fractionSteps"]) vm.runInContext(pick(name), ctx);
 const run = (code) => vm.runInContext(code, ctx);
 // arrays made inside the sandbox are compared as JSON text (strict equality also compares the array's origin)
 const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg);
@@ -102,5 +102,17 @@ assert.equal(frac("½"), '{"n":1,"d":2}', "the ½ character is read too");
 assert.equal(frac("3"), '{"n":3,"d":1}');
 assert.equal(frac("2/0"), "null", "no bar for a zero denominator");
 assert.equal(frac("0.5"), "null", "decimals get no bars");
+
+// 7. the review panel's worked steps end on the right answer for every question shape in the fractions quizzes
+const last = (e) => { const s = run(`fractionSteps(${JSON.stringify(e)})`); return s ? s[s.length - 1] : null; };
+assert.match(last("1/2 + 1/3"), /5\/6$/);
+assert.match(last("3/4 - 1/6"), /7\/12$/);
+assert.match(last("12/18"), /= 2\/3$/);
+assert.match(last("2/3 * 3/5"), /= 2\/5$/);
+assert.match(last("3/4 / 1/2"), /= 3\/2$/);
+assert.match(last("max(3/5, 4/7)"), /3\/5 is bigger$/);
+assert.match(last("1 1/2 + 2/3"), /13\/6$/);
+assert.match(last("3/4 * 20"), /= 15$/);
+assert.equal(last("0.5 + 1"), null, "shapes it can't work out show no steps");
 
 console.log("front-end logic: ok");

@@ -42,9 +42,9 @@
     "semantic_hash": ""
   },
   "app/main.py": {
-    "mtime": 1795547522.9832141,
-    "seen": 1795547709.1487966,
-    "ast_hash": "322e6e7dde6fb656682b2c671ab23043",
+    "mtime": 1795553045.1798751,
+    "seen": 1795553197.5476117,
+    "ast_hash": "10d0d23b0c3c7f9ecb6dcc7783f57829",
     "semantic_hash": ""
   },
   "app/nexus.py": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "static/app.js": {
-    "mtime": 1795549092.2395413,
-    "seen": 1795549199.3502364,
-    "ast_hash": "a936d4705d5551afc453f2801017d7e4",
+    "mtime": 1795553118.2211337,
+    "seen": 1795553197.5476117,
+    "ast_hash": "e3d8a80d99a9e92e47b447282b6323a3",
     "semantic_hash": ""
   },
   "static/media.js": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "tests/test_design_system.py": {
-    "mtime": 1795548997.403121,
-    "seen": 1795549199.3512328,
-    "ast_hash": "87319d4d3f4babfc844877d52819138b",
+    "mtime": 1795549540.1967869,
+    "seen": 1795553197.5476117,
+    "ast_hash": "a70f13e8567629e93fcad893e85d1795",
     "semantic_hash": ""
   },
   "tests/test_dpapi.py": {
@@ -270,9 +270,9 @@
     "semantic_hash": ""
   },
   "tests/test_students.py": {
-    "mtime": 1795317901.6748497,
-    "seen": 1795337267.8455405,
-    "ast_hash": "486c5cf53b9ea583f685efba1779a1a7",
+    "mtime": 1795553055.4110515,
+    "seen": 1795553197.5476117,
+    "ast_hash": "8048eacc7709e4adb0a149abeb48fa12",
     "semantic_hash": ""
   },
   "tools/make_word_docs.ps1": {
@@ -360,8 +360,8 @@
     "semantic_hash": ""
   },
   "static/index.html": {
-    "mtime": 1795547522.9821913,
-    "seen": 1795547709.149794,
+    "mtime": 1795549850.3386126,
+    "seen": 1795553197.5476117,
     "ast_hash": "8c3677931ccbaad837cd3452e735d4b9",
     "semantic_hash": ""
   },
@@ -726,9 +726,9 @@
     "semantic_hash": ""
   },
   "tests/frontend_logic.mjs": {
-    "mtime": 1795548317.7589934,
-    "seen": 1795549199.3512328,
-    "ast_hash": "096ba5083fd0f572aff3483161174fab",
+    "mtime": 1795553162.1465015,
+    "seen": 1795553197.5476117,
+    "ast_hash": "9189de228561edf2551050e848b03806",
     "semantic_hash": ""
   },
   "tests/test_frontend_logic.py": {
