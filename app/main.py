@@ -411,7 +411,8 @@ def learner_view(a: dict, cfg: dict) -> dict:
 # ------------------------------------------------------------------ pages
 @app.get("/")
 def index():
-    return FileResponse(ROOT / "static" / "index.html")
+    # no-cache: the browser always asks for the newest page, which names the current script and style versions
+    return FileResponse(ROOT / "static" / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/api/health")
