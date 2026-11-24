@@ -1,7 +1,7 @@
 # Graph Report - skillroute  (2026-11-24)
 
 ## Corpus Check
-- 101 files · ~160,258 words
+- 101 files · ~160,177 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: (none) 7, .example 2, .woff2 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7e94aa90`
+- Built from commit: `5d562dbc`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -69,27 +69,27 @@
 - Runner
 
 ## God Nodes (most connected - your core abstractions)
-1. `all_correct()` - 50 edges
-2. `esc()` - 50 edges
+1. `esc()` - 50 edges
+2. `all_correct()` - 50 edges
 3. `submit()` - 37 edges
 4. `FEATURES.md — Additional features (all 30 implemented)` - 36 edges
-5. `load()` - 32 edges
-6. `released()` - 32 edges
+5. `released()` - 32 edges
+6. `load()` - 32 edges
 7. `load_default()` - 28 edges
 8. `startup_problems()` - 25 edges
 9. `lock()` - 24 edges
 10. `save()` - 22 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Protection layers (all enforced in code and tested)` --references--> `leak_guard()`  [INFERRED]
-  SECURITY.md → app/main.py
-- `FEATURES.md — Additional features (all 30 implemented)` --references--> `security_headers()`  [INFERRED]
-  FEATURES.md → app/main.py
-- `Protection layers (all enforced in code and tested)` --references--> `security_headers()`  [INFERRED]
-  SECURITY.md → app/main.py
-- `Protection layers (all enforced in code and tested)` --references--> `require_instructor()`  [INFERRED]
-  SECURITY.md → app/main.py
-- `The 15 classic attacks on live-coded apps (`tests/test_common_attacks.py`, 67 tests)` --references--> `one_at_a_time()`  [INFERRED]
+- `Added after the 30 features: classes and a page-based teacher area (22 Nov 2026)` --references--> `wizStepper()`  [INFERRED]
+  FEATURES.md → static/app.js
+- `Added after the 30 features: classes and a page-based teacher area (22 Nov 2026)` --references--> `reviewWizard()`  [INFERRED]
+  FEATURES.md → static/app.js
+- `Added after the 30 features: classes and a page-based teacher area (22 Nov 2026)` --references--> `test_stuck_student_is_listed_until_new_questions_are_approved()`  [INFERRED]
+  FEATURES.md → tests/test_audit_fixes.py
+- `Classes, quizzes and screens (`app/school.py`, `static/app.js`)` --references--> `verify_practice_item()`  [INFERRED]
+  DESIGN.md → app/engine.py
+- `The 15 classic attacks on live-coded apps (`tests/test_common_attacks.py`, 67 tests)` --references--> `PracticeAnswers`  [INFERRED]
   SECURITY.md → app/main.py
 
 ## Import Cycles
@@ -300,16 +300,16 @@ Nodes (18): _across(), detect_misconception(), _eval(), evaluate(), ExprError, e
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Added after the 30 features: classes and a page-based teacher area (22 Nov 2026)` connect `wireResults` to `engine.py`, `icon`, `lock`, `load`, `test_audit_fixes.py`, `load`?**
-  _High betweenness centrality (0.235) - this node is a cross-community bridge._
+  _High betweenness centrality (0.205) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `esc()` (e.g. with `skipped()` and `wizAnswers()`) actually correct?**
   _`esc()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `app.js` be split into smaller, more focused modules?**
   _Cohesion score 0.047872340425531915 - nodes in this community are weakly interconnected._
 - **Why does `FEATURES.md — Additional features (all 30 implemented)` connect `engine.py` to `README.md`, `json`, `pipeline.py`, `nexus.py`, `learner_practice`, `rate_limit`, `engine.py`, `test_audit_fixes.py`, `load`, `wireResults`?**
-  _High betweenness centrality (0.104) - this node is a cross-community bridge._
+  _High betweenness centrality (0.094) - this node is a cross-community bridge._
 - **Should `os` be split into smaller, more focused modules?**
   _Cohesion score 0.05630252100840336 - nodes in this community are weakly interconnected._
 - **Why does `practicePager()` connect `wireResults` to `app.js`, `icon`, `errBox`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
 - **Should `re` be split into smaller, more focused modules?**
   _Cohesion score 0.05587808417997097 - nodes in this community are weakly interconnected._

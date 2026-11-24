@@ -18,7 +18,7 @@
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, Consolas, "Cascadia Mono", monospace;
   --font-brand: Gelasio, Georgia, "Times New Roman", serif;   /* wordmark and headings: same open font as the crest letters */
-  --fs-body: 16px; --fs-small: 14px; --fs-h1: 20px; --fs-h2: 20px; --fs-h3: 16px; --fs-display: 32px;
+  --fs-body: 16px; --fs-small: 14px; --fs-h1: 20px; --fs-h2: 20px; --fs-h3: 16px; --fs-display: 28px;
   --lh: 1.5; --lh-tight: 1.3; --measure: 68ch;
   --w-regular: 400; --w-strong: 600;
 
@@ -37,7 +37,7 @@
 
   /* colour - light. White is the page; three hues on top: slate green #24443a, chalk #f5f3ee, saffron #b7791f.
      Every other value is a tint or shade of one of them (contrast measured, see comments). */
-  --bg: #f6f5f1;               /* warm desk: white sheets sit on it */
+  --bg: #ffffff;               /* white: the page */
   --surface: #ffffff;          /* white cards, separated by hairlines and a soft shadow */
   --surface-2: #f5f3ee;        /* chalk: tiles, chips, hover */
   --surface-3: #e6ebe7;        /* slate tint: selected, pressed */
@@ -146,7 +146,7 @@ header { position: sticky; top: 0; z-index: 2; display: flex; justify-content: s
 .brand p { margin: 0; color: var(--muted); font-size: var(--fs-small); }
 /* logo: academic crest with an interlaced serif S R monogram (letters weave: the R is cut by a
    shield-coloured outline where it crosses the S). Fixed brand colours - the crest never flips in dark mode. */
-.logo { width: var(--s12); height: var(--s12); flex: none; display: block; }   /* 48 px: readable at a glance */
+.logo { width: var(--s14); height: var(--s14); flex: none; display: block; }   /* 56 px: readable at a glance */
 .crest-shield { fill: var(--brand-shield); stroke: var(--brand-edge); stroke-width: 0.8; }
 .crest-rim { fill: none; stroke: var(--brand-detail); stroke-width: 0.6; }
 .crest-rule { fill: none; stroke: var(--brand-detail); stroke-width: 0.45; }
@@ -537,12 +537,13 @@ a.tile { text-decoration: none; }
 .signin { max-width: calc(var(--s16) * 9); margin-inline: auto; }
 .t-app { display: grid; grid-template-columns: calc(var(--s16) * 4) minmax(0, 1fr); gap: var(--s8); align-items: start; }
 .t-side { --pad-side: var(--s2); position: sticky; top: calc(var(--s16) + var(--s10)); display: flex; flex-direction: column; gap: var(--s1);
-  padding: 0 var(--s4) 0 0; border-right: var(--hairline) solid var(--line); min-height: calc(100vh - var(--s16) * 3); }
+  padding: var(--pad-side); background: var(--surface); border: var(--hairline) solid var(--line);
+  border-radius: calc(var(--r-inner) + var(--pad-side)); box-shadow: var(--shadow-1); }
 .t-nav { justify-content: flex-start; width: 100%; gap: var(--s3); padding: 0 var(--s3); border: 0; background: transparent;
   color: var(--ink-2); font-weight: var(--w-regular); }
 .t-nav:hover { background: var(--surface-2); }
 .t-nav:active { background: var(--surface-3); }
-.t-nav[aria-current=page] { background: var(--surface); color: var(--accent); font-weight: var(--w-strong); box-shadow: var(--shadow-1); }
+.t-nav[aria-current=page] { background: var(--surface-3); color: var(--accent); font-weight: var(--w-strong); }
 .t-nav .badge { margin-left: auto; }
 .t-signout { margin-top: var(--s4); color: var(--muted); }
 .t-main { min-width: 0; }
@@ -685,30 +686,4 @@ ol.steps { margin: var(--s2) 0 0; padding-left: var(--s5); }
   .row-link { grid-template-columns: minmax(0, 1fr) var(--s5); }
   .row-side { grid-column: 1; grid-row: 2; }
   .row-go { grid-column: 2; grid-row: 1 / span 2; }
-}
-
-/* Student/Teacher switch: one segmented control */
-header nav[aria-label="Views"] { background: var(--surface-2); border-radius: var(--r-pill); padding: var(--s1); gap: 0; }
-header nav[aria-label="Views"] .tab { border-radius: var(--r-pill); min-height: calc(var(--tap) - var(--s2)); padding: 0 var(--s5); box-shadow: none; }
-header nav[aria-label="Views"] .tab.active { background: var(--accent); color: var(--accent-ink); box-shadow: none; border-radius: var(--r-pill); }
-header nav[aria-label="Views"] .tab:not(.active):hover { background: var(--surface-3); }
-@media (max-width: 900px) { .t-side { border-right: 0; min-height: 0; padding: 0; border-bottom: var(--hairline) solid var(--line); padding-bottom: var(--s2); } }
-
-/* student welcome: the idea and a preview of the route on the left, sign-in on the right */
-.welcome { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--s12); align-items: center; padding: var(--s8) 0; }
-.eyebrow { margin: 0 0 var(--s3); font-size: var(--fs-small); font-weight: var(--w-strong); color: var(--warn); }
-.welcome-title { display: block; font-family: var(--font-brand); font-weight: var(--w-regular); font-size: 40px; line-height: 1.15; margin: 0 0 var(--s4); max-width: 18ch; }
-.welcome-lead { font-size: 18px; color: var(--ink-2); margin: 0 0 var(--s6); max-width: 46ch; }
-.welcome-route { margin: 0; }
-.welcome-route .metro-name { display: block; }
-.welcome-card { margin: 0; padding: var(--s8); }
-.welcome-card .card-title { font-size: 24px; margin-bottom: var(--s4); }
-.welcome-card .field { margin-bottom: var(--s4); }
-.welcome-card input { width: 100%; }
-.wide-btn { width: 100%; min-height: calc(var(--tap) + var(--s1)); margin-top: var(--s2); }
-.welcome-alt { margin: var(--s4) 0 0; text-align: center; }
-@media (max-width: 820px) {
-  .welcome { grid-template-columns: minmax(0, 1fr); gap: var(--s8); padding: var(--s4) 0; }
-  .welcome-card { order: -1; padding: var(--s5); }
-  .welcome-title { font-size: 30px; }
 }
