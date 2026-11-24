@@ -791,3 +791,13 @@ details.change > summary { min-height: var(--tap); font-size: var(--fs-small); c
 .pq-answer { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s2); }
 .more-q { margin: var(--s2) 0 0; }
 table.marked tr.wrong td { background: var(--surface-2); }
+
+/* review step 2: answers the AI couldn't explain, as compact rows in one group */
+.unclear-group > p.caption { margin: var(--s1) 0 var(--s2); }
+.unclear-rows { list-style: none; margin: 0; padding: 0; }
+.unclear-rows > li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2) var(--s4);
+  padding: var(--s3) 0; border-top: var(--hairline) solid var(--line); max-width: none; }
+.unclear-rows .finding-decide { margin: 0; padding: 0; border: 0; }
+.unclear-q .caption { display: block; }
+#keptCount { font-variant-numeric: tabular-nums; }
+#nextStudent { margin-top: var(--s4); }

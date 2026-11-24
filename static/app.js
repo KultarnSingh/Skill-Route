@@ -1162,13 +1162,19 @@ function wizAnswers(a, at) {
   const hot = new Set(r.findings.flatMap((f) => f.working_line_refs || []));
   const wrong = r.graded.filter((g) => g.status !== "correct").length;
   const showSure = r.graded.some((g) => g.confidence), showTime = r.graded.some((g) => g.ms != null);
+  const likely = (g) => {
+    if (g.status === "correct") return "";
+    const f = r.findings.find((x) => x.question_id === g.question_id && x.misconception_id);
+    const mid = f?.misconception_id || g.rule_misconception;
+    return mid ? esc(misInfo(f?.skill_id, mid)?.description || misText(mid)) : `<span class="muted">${g.status === "incorrect" ? "Not clear" : esc(GRADE[g.status] || g.status)}</span>`;
+  };
   let h = kpiStrip([["Score", `${r.score}/${r.out_of}`], ["Wrong or missing", wrong], ["Suggestions to check", r.findings.filter((f) => f.status === "pending").length], ["Injection flags", r.injection_flags.length]]);
   h += notices(r.notices) + (r.injection_flags.length ? `<div class="error"><span>The student's photo or recording tried to give the AI instructions; they were ignored: ${r.injection_flags.map(esc).join("; ")}</span></div>` : "");
   h += `<div class="scroll"><table class="marked"><tr><th class="margin"><span class="visually-hidden">Mark</span></th><th>Question</th><th>Answer</th><th>Correct</th>${showSure ? "<th>Sure?</th>" : ""}${showTime ? "<th>Time</th>" : ""}<th>Likely mistake</th></tr>${r.graded.map((g) =>
     `<tr class="${g.status === "correct" ? "" : "wrong"}"><td class="margin">${g.status === "correct" ? mark(true) : g.status === "incorrect" ? mark(false) : ""}</td>
     <td><b>${esc(g.question_id)}</b>&nbsp; ${esc(g.expression)}</td><td class="num">${esc(g.given || "—")}</td><td class="num">${esc(g.expected)}</td>
     ${showSure ? `<td>${esc(g.confidence === "unsure" ? "Not sure" : g.confidence === "sure" ? "Sure" : "—")}</td>` : ""}${showTime ? `<td class="num">${g.ms != null ? (g.ms / 1000).toFixed(1) + " s" : "—"}</td>` : ""}
-    <td>${g.rule_misconception ? esc(misText(g.rule_misconception)) : g.status === "correct" ? "" : `<span class="muted">${esc(GRADE[g.status] || g.status)}</span>`}</td></tr>`).join("")}</table></div>`;
+    <td>${likely(g)}</td></tr>`).join("")}</table></div>`;
   const parts = [];
   if (r.working.provided) parts.push(`<div><h3>Handwritten working</h3><p class="caption">Read from the photo · underlined lines contain the error</p><ol class="working">${r.working.lines.map((l, i) => `<li class="${hot.has(i) ? "hot" : ""}">${esc(l)}</li>`).join("") || "<li>(nothing read)</li>"}</ol></div>`);
   if (r.reflection.provided) parts.push(`<div><h3>What the student said</h3><pre>${esc(r.reflection.text || "(empty)")}</pre></div>`);
@@ -1179,35 +1185,45 @@ function wizAnswers(a, at) {
 }
 // 2. Confirm misconceptions: one card per wrong answer, in plain words, with Keep / Reject
 const sureWords = (c) => (c >= 0.8 ? "AI is confident" : c >= 0.5 ? "AI is fairly sure" : "AI is unsure");
+const decideHtml = (f, editing) => editing ? `<div class="finding-decide" data-fid="${esc(f.id)}">
+    <div class="seg" role="radiogroup" aria-label="Decision for ${esc(f.question_id)}">
+      <label><input type="radio" name="d_${esc(f.id)}" value="confirm" ${f.status !== "rejected" ? "checked" : ""}><span>Keep</span></label>
+      <label><input type="radio" name="d_${esc(f.id)}" value="reject" ${f.status === "rejected" ? "checked" : ""}><span>Reject</span></label></div>
+    <details class="change"><summary>Change the skill or misconception</summary><div class="row">
+      <label class="inline">Skill <select class="fs">${(TREE?.skills || []).map((s) => `<option value="${esc(s.id)}" ${s.id === f.skill_id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
+      <label class="inline">Misconception <select class="fm">${misOptions(f.skill_id, f.misconception_id)}</select></label></div></details></div>`
+  : `<p class="decision">${f.status === "rejected" ? mark(false) : mark(true)} ${esc(F_STATUS[f.status] || f.status)}</p>`;
 function wizFindings(a, at) {
   const r = a.attempt1, editing = a.status === "awaiting_review";
   const order = a.findings_by_priority || r.findings.map((f) => f.id);
   const findings = order.map((fid) => r.findings.find((f) => f.id === fid)).filter(Boolean);
-  let h = editing && findings.length > 1 ? `<div class="bulk"><span class="caption">${plural(findings.length, "suggestion")}, least certain first</span>
+  const graded = (f) => r.graded.find((x) => x.question_id === f.question_id);
+  // a suggestion names a misconception; when the AI couldn't tell why, there is nothing to read, only to decide
+  const clear = findings.filter((f) => f.misconception_id), unclear = findings.filter((f) => !f.misconception_id);
+  let h = editing && findings.length > 1 ? `<div class="bulk"><span class="caption">${plural(clear.length, "suggestion")}${unclear.length ? ` · ${unclear.length} the AI couldn't explain` : ""}</span>
     <button type="button" class="secondary small" data-all="confirm">Keep all</button><button type="button" class="secondary small" data-all="reject">Reject all</button></div>` : "";
-  h += findings.length ? findings.map((f) => {
-    const g = r.graded.find((x) => x.question_id === f.question_id), m = misInfo(f.skill_id, f.misconception_id);
+  h += clear.map((f) => {
+    const g = graded(f), m = misInfo(f.skill_id, f.misconception_id);
     return `<div class="finding ${f.status}">
       <div class="finding-head"><span><b>${esc(f.question_id)}</b>&nbsp; ${esc(g?.expression || "")}</span>
         <span class="caption">answered <b class="num">${esc(g?.given || "—")}</b> · correct <span class="num">${esc(g?.expected || "")}</span></span></div>
       <p class="finding-what">${esc(m?.description || f.description)}</p>
       <p class="caption">${esc(sureWords(f.confidence))} · ${esc(skillName(f.skill_id))}${SOURCE[f.source] ? ` · found by ${esc(SOURCE[f.source].toLowerCase())}` : ""}${f.learner_confidence ? ` · student was ${f.learner_confidence === "sure" ? "sure" : "not sure"}` : ""}</p>
       ${f.evidence.length ? `<p class="evidence-line">${f.evidence.map((e) => `<span class="evidence" title="${e.verified ? "Found in the student's work" : "Not found in the student's work"}">${mark(e.verified)}“${esc(e.quote)}”</span>`).join(" ")}</p>` : ""}
-      ${f.flags.length ? notices(f.flags) : ""}
       ${f.suggested_misconception ? `<div class="suggest">The AI suggests a new misconception: <b>${esc(f.suggested_misconception.description)}</b>
         <button class="small secondary" data-addmis='${esc(JSON.stringify(f.suggested_misconception))}'>Add it to the skill tree</button></div>` : ""}
-      ${editing ? `<div class="finding-decide" data-fid="${esc(f.id)}">
-        <div class="seg" role="radiogroup" aria-label="Decision for ${esc(f.question_id)}">
-          <label><input type="radio" name="d_${esc(f.id)}" value="confirm" ${f.status !== "rejected" ? "checked" : ""}><span>Keep</span></label>
-          <label><input type="radio" name="d_${esc(f.id)}" value="reject" ${f.status === "rejected" ? "checked" : ""}><span>Reject</span></label></div>
-        <details class="change"><summary>Change the skill or misconception</summary><div class="row">
-          <label class="inline">Skill <select class="fs">${(TREE?.skills || []).map((s) => `<option value="${esc(s.id)}" ${s.id === f.skill_id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
-          <label class="inline">Misconception <select class="fm">${misOptions(f.skill_id, f.misconception_id)}</select></label></div></details></div>`
-      : `<p class="decision">${f.status === "rejected" ? mark(false) : mark(true)} ${esc(F_STATUS[f.status] || f.status)}</p>`}
-    </div>`;
-  }).join("") : emptyState("No wrong answers", "Nothing to diagnose. Save to move on to practice and release.");
+      ${decideHtml(f, editing)}</div>`;
+  }).join("");
+  if (unclear.length) {
+    h += `<div class="finding unclear-group"><div class="finding-head"><b>The AI couldn't tell why</b><span class="caption">${plural(unclear.length, "answer")}</span></div>
+      <p class="caption">There wasn't enough in the answer, working or recording to name a misconception. Keep one to give practice on the skill anyway, or choose the misconception yourself.</p>
+      <ul class="unclear-rows">${unclear.map((f) => { const g = graded(f); return `<li>
+        <span class="unclear-q"><b>${esc(f.question_id)}</b>&nbsp; ${esc(g?.expression || "")} <span class="caption">answered <b class="num">${esc(g?.given || "—")}</b> · correct <span class="num">${esc(g?.expected || "")}</span> · ${esc(skillName(f.skill_id))}</span></span>
+        ${decideHtml(f, editing)}</li>`; }).join("")}</ul></div>`;
+  }
+  if (!findings.length) h += emptyState("No wrong answers", "Nothing to diagnose. Save to move on to practice and release.");
   return h + wizNav(at, editing ? `<button type="button" id="confirmFindings">Save and write practice</button>` : nextBtn(at, "Next: approve practice"),
-    editing ? "Saving writes practice for each kept misconception" : "");
+    editing ? `<span id="keptCount"></span>` : "");
 }
 // 3. Approve practice: the question and its checked answer; hints and details folded; approve all at once
 function wizPractice(a, at) {
@@ -1240,6 +1256,7 @@ function wizRelease(a, at) {
     return h + wizNav(at, `<button type="button" id="releaseBtn"${n("pending") ? " disabled" : ""}>Release to ${esc(a.learner_alias)}</button>`);
   }
   h += `<div class="success"><span>Released to ${esc(a.learner_alias)}. ${a.status === "reassessed" ? "The second attempt is in: see the learning plan below." : "Waiting for practice and the second attempt."}</span></div>`;
+  h += `<div class="do-now" id="nextStudent" hidden></div>`;
   if (a.feedback?.explanations) h += section("What the student sees", releasedFeedback(a), false, plural(a.feedback.explanations.length, "explanation"));
   if (a.plan) h += section("Updated learning plan", renderPlan(a.plan, a.plan_audio, { title: false }), a.status === "reassessed", arrow(a.plan.score_change));
   return h + wizNav(at);
@@ -1286,9 +1303,24 @@ function wireReview(a) {
     const decisions = (a.practice || []).filter((p) => p.status === "pending" && p.verified).map((p) => ({ id: p.id, action: "approve" }));
     try { await api(`/api/instructor/assessments/${a.id}/practice`, { json: { decisions } }); await refresh(); } catch (e) { out(e, ev.target); }
   }));
+  const kept = () => {
+    const rows = $$("[data-fid]", box), n = rows.filter((row) => row.querySelector("input[value=confirm]").checked).length;
+    if ($("#keptCount")) $("#keptCount").textContent = `${n} kept, ${rows.length - n} rejected`;
+  };
   $$("[data-all]", box).forEach((b) => b.addEventListener("click", () => {
     $$(`[data-fid] input[value="${b.dataset.all}"]`, box).forEach((r) => { r.checked = true; });
+    kept();
   }));
+  $$("[data-fid] input[type=radio]", box).forEach((r) => r.addEventListener("change", kept));
+  kept();
+  if ($("#nextStudent")) api("/api/instructor/assessments").then((rows) => {
+    const next = queue(rows).find((r) => r.id !== a.id), el = $("#nextStudent");
+    if (!el) return;
+    el.innerHTML = next ? `<p class="caption">Next</p><h3>${isStuck(next) ? `Add practice for ${esc(next.learner_alias)}` : `Review ${esc(next.learner_alias)}'s work`}</h3>
+      <p>${esc(next.class_name)} · ${esc(next.quiz_title)}</p><a class="button-link primary" data-from="review" href="${reviewHref(next)}">${isStuck(next) ? "Add practice" : "Start review"}</a>`
+      : `<p class="caption">Next</p><h3>All caught up</h3><p>Nobody else is waiting for a review.</p>`;
+    el.hidden = false;
+  }).catch(() => {});
   $$("[data-reject]", box).forEach((b) => b.addEventListener("click", () => decide(b, b.dataset.reject, "reject")));
   $$("[data-regen]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
     try { await api(`/api/instructor/assessments/${a.id}/practice/regenerate`, { json: { skill_id: b.dataset.regen } }); await refresh(); } catch (e) { out(e, b); }
