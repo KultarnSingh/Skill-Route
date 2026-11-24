@@ -132,7 +132,6 @@ const STATUS = { awaiting_review: "Needs review", practice_review: "Practice to 
 const F_STATUS = { pending: "To review", confirmed: "Confirmed", rejected: "Rejected" };
 const P_STATUS = { pending: "To approve", approved: "Approved", rejected: "Rejected" };
 const SOURCE = { rule: "Rule detector", ai: "AI", "ai+rule": "AI and rule" };
-const GRADE = { correct: "Correct", incorrect: "Incorrect", missing: "Missing", unparseable: "Unreadable", rapid_guess: "Rapid guess" };
 const fmtDate = (ts) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(ts * 1000));
 const fmtDay = (ts) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(ts * 1000));
 const fmtTime = (ts) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(ts * 1000));
@@ -1134,13 +1133,21 @@ function wizAnswers(a, at) {
     if (g.status === "correct") return "";
     const f = r.findings.find((x) => x.question_id === g.question_id && x.misconception_id);
     const mid = f?.misconception_id || g.rule_misconception;
-    return mid ? esc(misInfo(f?.skill_id, mid)?.description || misText(mid)) : `<span class="muted">${g.status === "incorrect" ? "Not clear" : esc(GRADE[g.status] || g.status)}</span>`;
+    return mid ? esc(misInfo(f?.skill_id, mid)?.description || misText(mid)) : `<span class="muted">${g.status === "incorrect" ? "The AI couldn't tell" : "—"}</span>`;
   };
   let h = kpiStrip([["Score", `${r.score}/${r.out_of}`], ["Wrong or missing", wrong], ["Suggestions to check", r.findings.filter((f) => f.status === "pending").length], ["Injection flags", r.injection_flags.length]]);
   h += notices(r.notices) + (r.injection_flags.length ? `<div class="error"><span>The student's photo or recording tried to give the AI instructions; they were ignored: ${r.injection_flags.map(esc).join("; ")}</span></div>` : "");
-  h += `<div class="scroll"><table class="marked"><tr><th class="margin"><span class="visually-hidden">Mark</span></th><th>Question</th><th>Answer</th><th>Correct</th>${showSure ? "<th>Sure?</th>" : ""}${showTime ? "<th>Time</th>" : ""}<th>Likely mistake</th></tr>${r.graded.map((g) =>
-    `<tr class="${g.status === "correct" ? "" : "wrong"}"><td class="margin">${g.status === "correct" ? mark(true) : g.status === "incorrect" ? mark(false) : ""}</td>
+  // a plain summary first, and a warning when one answer was typed again and again (a sign of guessing, not a misconception)
+  const right = r.graded.length - wrong, given = {};
+  r.graded.forEach((g) => { if (g.given && g.status !== "correct") given[g.given] = (given[g.given] || 0) + 1; });
+  const [repeat, times] = Object.entries(given).sort((x, y) => y[1] - x[1])[0] || [];
+  h += `<p class="answers-summary">${esc(a.learner_alias)} got <b class="num">${right} of ${r.graded.length}</b> right.${wrong === r.graded.length ? " Every answer is wrong, so look for a pattern before trusting the suggestions." : ""}</p>`;
+  if (times >= 3) h += `<div class="notice"><span>The same answer, <b class="num">${esc(repeat)}</b>, was given to ${times} different questions. The student may have been guessing or typing one answer everywhere; check this before keeping any misconception.</span></div>`;
+  const RESULT = { correct: "Right", incorrect: "Wrong", missing: "No answer", unparseable: "Unreadable", rapid_guess: "Too fast to count" };
+  h += `<div class="scroll"><table class="marked"><tr><th>Question</th><th>Student's answer</th><th>Correct answer</th><th>Result</th>${showSure ? "<th>Sure?</th>" : ""}${showTime ? "<th>Time</th>" : ""}<th>Likely mistake</th></tr>${r.graded.map((g) =>
+    `<tr class="${g.status === "correct" ? "" : "wrong"}">
     <td><b>${esc(g.question_id)}</b>&nbsp; ${esc(g.expression)}</td><td class="num">${esc(g.given || "—")}</td><td class="num">${esc(g.expected)}</td>
+    <td class="result">${g.status === "correct" ? mark(true) : g.status === "incorrect" ? mark(false) : ""}<span>${esc(RESULT[g.status] || g.status)}</span></td>
     ${showSure ? `<td>${esc(g.confidence === "unsure" ? "Not sure" : g.confidence === "sure" ? "Sure" : "—")}</td>` : ""}${showTime ? `<td class="num">${g.ms != null ? (g.ms / 1000).toFixed(1) + " s" : "—"}</td>` : ""}
     <td>${likely(g)}</td></tr>`).join("")}</table></div>`;
   const parts = [];

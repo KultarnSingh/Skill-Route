@@ -752,3 +752,8 @@ table.marked tr.wrong td { background: var(--surface-2); }
 #nextStudent { margin-top: var(--s4); }
 
 .dt-cell { min-width: 0; overflow-wrap: anywhere; }
+
+/* check answers: a plain summary, and the result in words next to the mark */
+.answers-summary { margin: 0 0 var(--s3); font-size: 18px; }
+table.marked td.result { white-space: nowrap; }
+table.marked td.result > span:last-child { margin-left: var(--s1); font-weight: var(--w-strong); }
