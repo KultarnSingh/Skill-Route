@@ -780,3 +780,7 @@ table.marked td.result > span:last-child { margin-left: var(--s1); font-weight: 
 #startStep .page-head { margin-bottom: var(--s6); }
 #startStep .row { margin: var(--s6) 0 0; gap: var(--s3); }
 #startStep .row > button, #startStep .row > .button-link { min-width: calc(var(--s16) * 2.75); line-height: var(--lh-tight); }
+/* dark text on a light button renders thinner than light text on a dark one: even them so the pair looks alike */
+#startStep .row > button, #startStep .row > .button-link { font-size: var(--fs-body); font-weight: var(--w-strong); justify-content: center; text-align: center;
+  border: var(--hairline) solid var(--field-line); }
+#startStep .row > button { font-weight: 700; -webkit-font-smoothing: auto; border-color: var(--accent); }
