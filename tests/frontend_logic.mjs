@@ -45,7 +45,7 @@ const ctx = {
   LEARNER: { name: "A" }, CURRENT: { id: "x" }, SUBMITTED: { id: "x" }, QUIZ_ID: "QZ",
 };
 vm.createContext(ctx);
-for (const name of ["forgetStudent", "keepByDefault", "isStuck", "queue", "journeyStops"]) vm.runInContext(pick(name), ctx);
+for (const name of ["forgetStudent", "keepByDefault", "isStuck", "queue", "journeyStops", "groupStudents"]) vm.runInContext(pick(name), ctx);
 const run = (code) => vm.runInContext(code, ctx);
 // arrays made inside the sandbox are compared as JSON text (strict equality also compares the array's origin)
 const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg);
@@ -85,5 +85,13 @@ same(here(stops({ ...base, status: "released", learning_gaps: [{}] }, route)), [
 route[1].state = "fixed";
 same(here(stops({ ...base, status: "released", learning_gaps: [{}] }, route)), ["Take your second attempt"], "after every gap is fixed");
 same(here(stops({ ...base, status: "reassessed", learning_gaps: [{}], plan: { score_change: "6->9" } }, route)), [], "all done");
+
+// 5. one student ID submitted under two names shows both names, so the teacher never reviews one child under another's name
+const grouped = run(`groupStudents(${JSON.stringify([
+  { student_uid: "S2003", learner_alias: "Zoya Khan", created: 1, status: "awaiting_review", attention: 1, flags: 0, stuck: [] },
+  { student_uid: "S2003", learner_alias: "Motion Test", created: 2, status: "awaiting_review", attention: 1, flags: 0, stuck: [] },
+])})`);
+assert.equal(grouped.length, 1);
+assert.equal(grouped[0].name, "Motion Test / Zoya Khan", "every name used with the ID is shown");
 
 console.log("front-end logic: ok");

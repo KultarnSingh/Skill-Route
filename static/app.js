@@ -930,7 +930,9 @@ function groupStudents(rows) {
   by.forEach((s) => {
     s.items.sort((a, b) => b.created - a.created);
     const latest = s.items[0];
-    Object.assign(s, { latest, name: latest.learner_alias, last: latest.created,
+    // one student ID typed with different names (a typo, or a classmate's ID): show every name, never just the newest
+    const names = [...new Set(s.items.map((r) => r.learner_alias))];
+    Object.assign(s, { latest, names, name: names.join(" / "), last: latest.created,
       attention: Math.max(...s.items.map((r) => (r.status === "awaiting_review" ? r.attention : 0))),
       flags: s.items.reduce((n, r) => n + r.flags, 0), stuck: [...new Set(s.items.flatMap((r) => r.stuck))],
       recheck: s.items.some((r) => r.recheck_due) });
@@ -938,7 +940,7 @@ function groupStudents(rows) {
   return [...by.values()].sort((a, b) => (b.attention - a.attention) || (b.last - a.last));
 }
 function studentAlerts(s) {
-  return `${s.flags ? `<span class="flag tone-bad">${icon("alert")}${plural(s.flags, "injection flag")}</span>` : ""}${s.stuck.length ? `<span class="flag tone-warn">Stuck on ${esc(s.stuck.join(", "))}</span>` : ""}${s.recheck ? '<span class="flag">Re-check due</span>' : ""}`;
+  return `${s.names?.length > 1 ? `<span class="flag tone-warn">${icon("alert")}One student ID, ${s.names.length} names: check who took each quiz</span>` : ""}${s.flags ? `<span class="flag tone-bad">${icon("alert")}${plural(s.flags, "injection flag")}</span>` : ""}${s.stuck.length ? `<span class="flag tone-warn">Stuck on ${esc(s.stuck.join(", "))}</span>` : ""}${s.recheck ? '<span class="flag">Re-check due</span>' : ""}`;
 }
 
 // ---------- One student, one page: marks, the next step, gaps, skill route, attempts, then history folded
@@ -1026,7 +1028,7 @@ route(`${SP}/review/:aid/:step`, (cid, key, aid, step) => withStudent(cid, key, 
   const at = Math.min(Math.max(0, (parseInt(step, 10) || 1) - 1), WIZ_MAX[a.status] ?? 0);
   if (String(at + 1) !== step) history.replaceState(null, "", `${location.pathname}#${S.base}/review/${a.id}/${at + 1}`);
   S.wiz = at;
-  tView(pageTop({ trail: S.inner, title: `Review ${S.s.name}'s work`, purpose: `${a.quiz_title || "Quiz"} · submitted ${fmtDate(a.created)} · nothing reaches the student until you release it` }) + reviewWizard(a));
+  tView(pageTop({ trail: S.inner, title: `Review ${a.learner_alias}'s work`, purpose: `${a.quiz_title || "Quiz"} · submitted ${fmtDate(a.created)} · nothing reaches the student until you release it` }) + reviewWizard(a));
   wireReview(a);
 }, aid));
 const reviewPath = (a, step) => `${T.student.base}/review/${a.id}/${step}`;
