@@ -404,7 +404,8 @@ details summary { min-height: var(--tap); display: flex; align-items: center; cu
 .next-cta:hover { background: var(--accent-hover); }
 .next-cta:active { background: var(--accent-press); }
 .next-cta .icon { width: var(--s5); height: var(--s5); }
-details.more-help > summary { min-height: var(--tap); font-size: var(--fs-small); color: var(--ink-2); }
+details.more-help > summary, details.more-ways > summary { min-height: var(--tap); font-size: var(--fs-small); color: var(--ink-2); }
+details.more-ways { margin-top: var(--s2); }
 
 /* pages: Back (phones) or the trail of where you are (wider screens), then the title and one sentence on what the page is for */
 a { color: var(--accent); text-underline-offset: 3px; }

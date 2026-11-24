@@ -1,17 +1,17 @@
 # Graph Report - skillroute  (2026-11-24)
 
 ## Corpus Check
-- 101 files · ~161,122 words
+- 101 files · ~161,127 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: (none) 7, .example 2, .woff2 2)
 
 ## Summary
-- 1188 nodes · 2999 edges · 74 communities (53 shown, 21 thin omitted)
+- 1188 nodes · 2996 edges · 74 communities (53 shown, 21 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 129 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `dfc2fdf7`
+- Built from commit: `a15e97c6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -54,6 +54,7 @@
 - test_end_to_end_app_to_gateway_to_nexus
 - check_base_url
 - PROMPTS.md
+- api
 - Third-party notices
 - redact
 - _cfg
@@ -64,7 +65,7 @@
 - json
 - esc
 - FakeNexus
-- icon
+- resultsHome
 - AI_USAGE.md
 - _reassess_work
 - api
@@ -72,11 +73,10 @@
 - round3_random.py
 - Runner
 - FEATURES.md — Additional features (all 30 implemented)
-- wireResults
 
 ## God Nodes (most connected - your core abstractions)
 1. `all_correct()` - 50 edges
-2. `esc()` - 49 edges
+2. `esc()` - 48 edges
 3. `submit()` - 37 edges
 4. `FEATURES.md — Additional features (all 30 implemented)` - 36 edges
 5. `released()` - 32 edges
@@ -105,7 +105,7 @@
 
 ### Community 0 - "app.js"
 Cohesion: 0.05
-Nodes (36): attention(), BAND_LABEL, CLASSES, CLASSES_TRAIL, F_STATUS, fig(), fmtDay(), fromUrl (+28 more)
+Nodes (40): BAND_LABEL, CLASSES, CLASSES_TRAIL, F_STATUS, fromUrl, GRADE, HOME, ICONS (+32 more)
 
 ### Community 1 - "os"
 Cohesion: 0.05
@@ -189,7 +189,7 @@ Nodes (18): released(), test_D4_injection_in_teachback_cannot_change_mastery(), 
 
 ### Community 22 - "test_audit_fixes.py"
 Cohesion: 0.08
-Nodes (19): _finding(), test_agreeing_model_and_rule_are_marked_as_both(), test_ai_calls_are_paced_under_the_rpm_limit(), test_ai_endpoints_hand_their_work_to_a_thread(), test_answers_typed_with_fraction_characters_are_accepted(), test_correct_answers_are_never_labelled_with_a_misconception(), test_pacing_gives_up_with_a_clear_message_instead_of_hanging(), test_practice_prompt_examples_cannot_be_copied_into_real_items() (+11 more)
+Nodes (18): _finding(), test_agreeing_model_and_rule_are_marked_as_both(), test_ai_calls_are_paced_under_the_rpm_limit(), test_ai_endpoints_hand_their_work_to_a_thread(), test_answers_typed_with_fraction_characters_are_accepted(), test_correct_answers_are_never_labelled_with_a_misconception(), test_pacing_gives_up_with_a_clear_message_instead_of_hanging(), test_practice_prompt_examples_cannot_be_copied_into_real_items() (+10 more)
 
 ### Community 23 - "md2docx.js"
 Cohesion: 0.09
@@ -200,8 +200,8 @@ Nodes (19): docx, border, cellBorders, children, doc, {
 }, fs, inline() (+11 more)
 
 ### Community 24 - "wireResults"
-Cohesion: 0.19
-Nodes (16): answerProblem(), classError(), clearFieldError(), fieldError(), loadQuiz(), loadResults(), normAnswer(), pager() (+8 more)
+Cohesion: 0.18
+Nodes (22): answerProblem(), busy(), clearFieldError(), collect(), fieldError(), loadQuiz(), loadResults(), mark() (+14 more)
 
 ### Community 25 - "test_classes.py"
 Cohesion: 0.19
@@ -255,6 +255,10 @@ Nodes (3): check_base_url(), is_local_host(), test_plain_http_to_remote_host_is_
 Cohesion: 0.22
 Nodes (7): Design rules used in every system prompt, Final (v2) prompts, Model comparison (diagnosis) — live, 22 Nov 2026, Nexus usage (fill from real runs — `eval/results/*.json` → `usage`, or the Instructor → *Nexus token usage* panel), Optimisation results, Prompt size (measured offline over the eval set, v2.1 with all additional features), Version history
 
+### Community 40 - "api"
+Cohesion: 0.21
+Nodes (14): api(), classError(), emptyState(), errBox(), loadClass(), loadDis(), loadEditClass(), loadHeat() (+6 more)
+
 ### Community 41 - "Third-party notices"
 Cohesion: 0.33
 Nodes (6): Agent skills in `.claude/skills/`, Font — Gelasio (SIL Open Font Licence 1.1), Icons — Lucide (ISC, with MIT portions from Feather), Python packages (installed, not copied into this repository), Third-party notices, Word export tool (`tools/md2docx.js`, dev only)
@@ -280,16 +284,16 @@ Cohesion: 0.05
 Nodes (35): parse_json(), usage_summary(), _bounded(), diagnosis_prompt(), feedback_prompt(), normalise_diagnosis(), normalise_feedback(), normalise_practice() (+27 more)
 
 ### Community 57 - "esc"
-Cohesion: 0.17
-Nodes (24): answerInputs(), arrow(), audioBlock(), emptyState(), esc(), explanationHtml(), fmtTime(), gapsHtml() (+16 more)
+Cohesion: 0.16
+Nodes (19): answerInputs(), attention(), audioBlock(), esc(), explanationHtml(), fig(), fmtDay(), gapsHtml() (+11 more)
 
 ### Community 60 - "FakeNexus"
 Cohesion: 0.22
 Nodes (3): client(), FakeNexus, c()
 
-### Community 62 - "icon"
-Cohesion: 0.22
-Nodes (13): fcard(), fcards(), icon(), journeyStops(), nextHtml(), nextStep(), pageTop(), redirect() (+5 more)
+### Community 62 - "resultsHome"
+Cohesion: 0.19
+Nodes (16): arrow(), fcard(), fcards(), fmtTime(), insCard(), journeyStops(), nextHtml(), nextStep() (+8 more)
 
 ### Community 63 - "AI_USAGE.md"
 Cohesion: 0.25
@@ -300,12 +304,12 @@ Cohesion: 0.24
 Nodes (7): explanation_view(), learner_get(), learner_notices(), learner_view(), reassess_key(), _reassess_work(), route_view()
 
 ### Community 72 - "api"
-Cohesion: 0.16
-Nodes (17): api(), errBox(), fillClassSelects(), groupStudents(), loadClass(), loadEditClass(), loadHeat(), refreshClasses() (+9 more)
+Cohesion: 0.19
+Nodes (14): fillClassSelects(), groupStudents(), pageTop(), redirect(), refreshClasses(), resultsPage(), setupPage(), showS() (+6 more)
 
 ### Community 73 - "icon"
-Cohesion: 0.22
-Nodes (15): Added after the 30 features: classes and a page-based teacher area (22 Nov 2026), fmt2(), fmtDate(), mark(), nextBtn(), notices(), reviewWizard(), skillMarks() (+7 more)
+Cohesion: 0.23
+Nodes (15): Added after the 30 features: classes and a page-based teacher area (22 Nov 2026), fmt2(), fmtDate(), icon(), nextBtn(), notices(), reviewWizard(), stepper() (+7 more)
 
 ### Community 74 - "round3_random.py"
 Cohesion: 0.14
@@ -315,27 +319,23 @@ Nodes (13): evaluate(), fmt(), parse_answer(), verify_practice_item(), check_ari
 Cohesion: 0.22
 Nodes (7): hint_leaks(), check_explanation(), _needs_escalation(), Bugs found and fixed during verification, Changes from the live AI evaluation (22 Nov 2026), FEATURES.md — Additional features (all 30 implemented), Rejected ideas (and why)
 
-### Community 78 - "wireResults"
-Cohesion: 0.16
-Nodes (18): busy(), collect(), markNav(), misOptions(), nav(), practiceNextHtml(), practicePager(), show() (+10 more)
-
 ## Knowledge Gaps
 - **21 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Added after the 30 features: classes and a page-based teacher area (22 Nov 2026)` connect `icon` to `FEATURES.md — Additional features (all 30 implemented)`, `wireResults`, `lock`, `time`, `load`, `test_audit_fixes.py`, `wireResults`, `test_classes.py`?**
-  _High betweenness centrality (0.194) - this node is a cross-community bridge._
+- **Why does `Added after the 30 features: classes and a page-based teacher area (22 Nov 2026)` connect `icon` to `FEATURES.md — Additional features (all 30 implemented)`, `lock`, `time`, `load`, `wireResults`, `test_classes.py`?**
+  _High betweenness centrality (0.193) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `esc()` (e.g. with `skipped()` and `wizAnswers()`) actually correct?**
   _`esc()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `app.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.053426248548199766 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.050241545893719805 - nodes in this community are weakly interconnected._
 - **Why does `FEATURES.md — Additional features (all 30 implemented)` connect `FEATURES.md — Additional features (all 30 implemented)` to `README.md`, `json`, `pipeline.py`, `nexus.py`, `engine.py`, `rate_limit`, `round3_random.py`, `icon`, `time`, `load`, `main.py`?**
-  _High betweenness centrality (0.113) - this node is a cross-community bridge._
+  _High betweenness centrality (0.101) - this node is a cross-community bridge._
 - **Should `os` be split into smaller, more focused modules?**
   _Cohesion score 0.05239075726378403 - nodes in this community are weakly interconnected._
-- **Why does `practicePager()` connect `wireResults` to `app.js`, `api`, `icon`, `wireResults`, `esc`?**
-  _High betweenness centrality (0.058) - this node is a cross-community bridge._
+- **Why does `practicePager()` connect `wireResults` to `app.js`, `icon`, `api`, `esc`?**
+  _High betweenness centrality (0.048) - this node is a cross-community bridge._
 - **Should `re` be split into smaller, more focused modules?**
   _Cohesion score 0.05893719806763285 - nodes in this community are weakly interconnected._

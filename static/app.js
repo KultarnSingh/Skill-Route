@@ -451,15 +451,17 @@ $("#lookupId").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { e
 let CURRENT = null;
 function explanationHtml(e, idx) {
   const steps = e.worked_steps || [];
+  // shown: the explanation, any simpler version the student asked for, the diagram. Folded: everything else.
   return `<div class="item" data-exp="${esc(e.skill_id)}">
     <b>${esc(e.skill_name)}</b>
     <p>${esc(e.text)}</p>
     ${(e.simplified || []).map((s, i) => `<p class="simpler"><span class="chip">Simpler ${i + 1}</span> ${esc(s)}</p>`).join("")}
     <div class="vis-wrap" id="vis_${idx}"></div>
-    ${steps.length ? `<div class="steps"><b>Worked example</b><ol>${steps.map((s, i) => s.hidden
-      ? `<li><button class="secondary small" data-reveal="${idx}_${i}">Try this step yourself, then tap to check</button><span class="hidden-step" id="step_${idx}_${i}" hidden>${esc(s.text)}</span></li>`
-      : `<li>${esc(s.text)}</li>`).join("")}</ol></div>` : ""}
-    <details class="more-help"><summary>More help with this</summary><div class="row">
+    <details class="more-help"><summary>More help with this</summary>
+      ${steps.length ? `<div class="steps"><b>Worked example</b><ol>${steps.map((s, i) => s.hidden
+        ? `<li><button class="secondary small" data-reveal="${idx}_${i}">Try this step yourself, then tap to check</button><span class="hidden-step" id="step_${idx}_${i}" hidden>${esc(s.text)}</span></li>`
+        : `<li>${esc(s.text)}</li>`).join("")}</ol></div>` : ""}
+      <div class="row">
       ${(e.simplified || []).length < 2 && CURRENT?.lang === "en" ? `<button class="secondary small" data-simplify="${esc(e.skill_id)}">Explain it more simply</button>` : ""}
       <button class="secondary small" data-teach="${esc(e.skill_id)}">${micLabel("Explain it back")}</button>
       <span class="muted" id="teach_${esc(e.skill_id)}"></span>
@@ -470,14 +472,6 @@ function audioBlock(src, script) {
   return `<div class="audio"><audio controls src="/api/audio/${esc(src)}"></audio>
     <div class="row"><span class="muted">Speed</span>${[0.75, 1, 1.25].map((s) => `<button class="secondary small" data-speed="${s}">${s}×</button>`).join("")}</div>
     <details open><summary>Transcript</summary><p class="transcript">${esc(script)}</p></details></div>`;
-}
-function masteryHtml(m) {
-  const entries = Object.entries(m || {});
-  if (!entries.length) return "";
-  return `<h3>My mastery</h3><div class="scroll"><table><tr><th>Skill</th><th>Correct in a row</th><th>Status</th></tr>${entries.map(([sid, v]) =>
-    `<tr><td>${esc(sid)}</td><td><progress max="3" value="${Math.min(3, v.current_streak)}"></progress> ${Math.min(3, v.current_streak)}/3</td>
-     <td>${v.mastered ? '<span class="chip ok">mastered</span>' : v.out_of_items ? '<span class="chip warn">no new questions left: your teacher will add more</span>' : v.stuck ? '<span class="chip warn">your teacher will help</span>' : `<span class="chip">practising · ${v.fresh_items ?? 0} new question${v.fresh_items === 1 ? "" : "s"} left</span>`}</td></tr>`).join("")}</table></div>
-    <p class="caption">Each question counts once. If an answer was shown to you, that question no longer counts towards mastery.</p>`;
 }
 const ID_RE = /^[a-f0-9]{32}$/;
 async function loadResults(id) {
@@ -556,8 +550,9 @@ function gapsHtml(d, fb, audio, lang) {
     `<div class="item"><b>${esc(g.skill)}</b><br>${esc(g.gap)}<br><span class="muted">Seen in: ${g.evidence.map((e) => `“${esc(e)}”`).join(", ")}</span></div>`).join("")
     : `<div class="success">No learning gaps found in this attempt.</div>`);
   if (fb?.explanations?.length) h += `<h3>Explanations</h3>` + fb.explanations.map(explanationHtml).join("");
-  if (fb) h += `<h3>Listen</h3>` + audioBlock(audio, fb.audio_script);
-  h += `<details><summary>Hindi fraction words</summary><table>${(d.glossary || []).map(([w, v]) => `<tr><td>${esc(w)}</td><td>${esc(v)}</td></tr>`).join("")}</table></details>`;
+  const listen = fb ? `<h3>Listen to this page</h3>${audioBlock(audio, fb.audio_script)}` : "";
+  const words = (d.glossary || []).length ? `<h3>Hindi fraction words</h3><table>${d.glossary.map(([w, v]) => `<tr><td>${esc(w)}</td><td>${esc(v)}</td></tr>`).join("")}</table>` : "";
+  if (listen || words) h += section("Listen, and Hindi fraction words", listen + words);
   return h + `<div class="row"><a class="button-link primary" href="#/results/practice">Go to practice</a></div>`;
 }
 function practiceHtml(d, skill) {
@@ -566,16 +561,18 @@ function practiceHtml(d, skill) {
   h += items.length ? `<div id="practiceList">${items.map((p, i) => `<div class="item practice-item" data-pid="${esc(p.id)}" data-skill="${esc(p.skill_id)}">
       <span class="chip">${esc(KIND_LABEL[p.kind] || "Practice")}</span>
       <p><b>${i + 1}.</b> ${esc(p.text)}</p>
-      <div class="row"><span class="muted">First, estimate: the answer is</span>
-        <select data-est="${esc(p.id)}" aria-label="Estimate for question ${i + 1}"><option value="">choose…</option>${Object.entries(BAND_LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>
       <div class="row"><input data-ans="${esc(p.id)}" id="ans_${esc(p.id)}" maxlength="20" placeholder="e.g. 3/4" aria-label="Your answer to question ${i + 1}">
-        <button class="secondary small" data-voice="${esc(p.id)}">${micLabel("Say it")}</button>
         ${p.hints?.length ? `<button class="secondary small" data-hint="${esc(p.id)}">Hint 1 of ${p.hints.length}</button>` : ""}
         <span id="pr_${esc(p.id)}"></span></div>
-      <ol class="hints" id="hints_${esc(p.id)}"></ol></div>`).join("")}</div><div id="practiceOut"></div>`
+      <ol class="hints" id="hints_${esc(p.id)}"></ol>
+      <details class="more-ways"><summary>More ways to answer</summary>
+        <div class="row"><label class="inline" for="est_${esc(p.id)}">Estimate first: the answer is</label>
+          <select data-est="${esc(p.id)}" id="est_${esc(p.id)}"><option value="">choose…</option>${Object.entries(BAND_LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>
+        <div class="row"><button class="secondary small" data-voice="${esc(p.id)}">${micLabel("Say your answer")}</button></div>
+      </details></div>`).join("")}</div><div id="practiceOut"></div>`
     : emptyState("No practice yet", "Your teacher is preparing practice questions. Check back soon.");
   h += `<div id="practiceNext" aria-live="polite">${practiceNextHtml(skill)}</div>`;
-  return h + section("My progress on each skill", `<div id="masteryBox">${masteryHtml(d.mastery)}</div>`);
+  return h;
 }
 function secondHtml(d) {
   let h = "";
@@ -657,10 +654,10 @@ function wireResults(id, d, fb) {
           : `<span class="muted">${esc(res.message || "Could not understand - type it instead.")}</span>`;
         refreshMastery(id);
       } catch (e) { $(`#pr_${CSS.escape(pid)}`).textContent = e.message; }
-      b.innerHTML = micLabel("Say it");
+      b.innerHTML = micLabel("Say your answer");
     });
     b.addEventListener("click", async () => {
-      try { const was = rec.recording; await rec.toggle(); b.innerHTML = was ? micLabel("Say it") : STOP_LABEL; } catch { b.textContent = "No microphone"; }
+      try { const was = rec.recording; await rec.toggle(); b.innerHTML = was ? micLabel("Say your answer") : STOP_LABEL; } catch { b.textContent = "No microphone"; }
     });
   });
   const list = $("#practiceList");
@@ -719,7 +716,6 @@ function practicePager(list, id) {
         (x.note ? ` <span class="caption">${esc(x.note)}</span>` : "");
     });
     CURRENT.data.mastery = r.mastery;
-    $("#masteryBox").innerHTML = masteryHtml(r.mastery);
     updateRoute(r.mastery);
   }));
   $$("[data-ans]", list).forEach((inp) => inp.addEventListener("keydown", (ev) => {
@@ -811,7 +807,6 @@ async function refreshMastery(id) {
   try {
     const d = await api(`/api/learner/assessments/${id}`);
     CURRENT.data.mastery = d.mastery;
-    if ($("#masteryBox")) $("#masteryBox").innerHTML = masteryHtml(d.mastery);
     updateRoute(d.mastery);
   } catch {}
 }
@@ -1055,28 +1050,24 @@ route(SP, (cid, key) => withStudent(cid, key, (S) => {
         desc: "Four short steps: check the answers, confirm misconceptions, approve practice, release to the student.",
         meta: open ? `<span class="tone-warn">${esc(STATUS[open.status])}</span>` : "Nothing waiting: open to see past reviews" }),
       fcard({ path: `${S.base}/route`, ic: "route", title: "Skill route", desc: "Each skill from the first attempt to the second. Highlighted rows still need work." }),
-      fcard({ path: `${S.base}/progress`, ic: "pen", title: "Practice and history", desc: "Practice progress, the updated learning plan, what the student saw, and the audit log." }),
-      fcard({ path: `${S.base}/attempts`, ic: "clock", title: "Attempts and gaps", desc: "Every quiz this student took, with the confirmed learning gaps.", meta: plural(S.all.length, "attempt") })));
+      fcard({ path: `${S.base}/history`, ic: "clock", title: "History", desc: "Every attempt, the confirmed gaps, practice progress, the learning plan and the audit log.", meta: plural(S.all.length, "attempt") })));
 }));
-route(`${SP}/attempts`, (cid, key) => withStudent(cid, key, (S) => {
+route(`${SP}/history`, (cid, key) => withStudent(cid, key, (S) => {
   const all = S.all, latest = all[0], gaps = latest.gaps || [];
-  tView(pageTop({ trail: S.inner, title: "Attempts and gaps", purpose: "The confirmed learning gaps from the latest attempt, and every quiz this student took." }) +
+  tView(pageTop({ trail: S.inner, title: "History", purpose: "Every attempt and the confirmed gaps first; practice, the learning plan and the audit log below." }) +
     `<h3>Learning gaps</h3>` + (gaps.length ? gaps.map((g) => `<div class="item"><b>${esc(skillName(g.skill_id))}</b> <span class="caption">${esc(g.skill_id)}</span>
       <p class="meta">${esc(g.misconception_desc || "Practise this skill")}${g.root_prerequisites?.length ? ` · prerequisite gap ${esc(g.root_prerequisites.join(", "))}` : ""}</p></div>`).join("")
     : latest.status === "awaiting_review" ? emptyState("Not reviewed yet", "Review the diagnosis first; confirmed gaps appear here.")
     : emptyState("No learning gaps", "Every answer in this attempt was correct or no misconception was confirmed.")) +
     `<h3>Attempts</h3><div class="scroll"><table><tr><th>Date</th><th>Quiz</th><th>First attempt</th><th>Second attempt</th><th>Status</th><th><span class="visually-hidden">Open</span></th></tr>${all.map((a) =>
     `<tr><td class="num">${fmtDate(a.created)}</td><td>${esc(a.quiz_title || "")}</td><td class="num">${a.attempt1.score}/${a.attempt1.out_of}</td><td class="num">${a.attempt2 ? `${a.attempt2.score}/${a.attempt2.out_of}` : '<span class="muted">—</span>'}</td>
-     <td>${statusChip(a.status)}</td><td><a href="#${esc(S.base)}/review/${esc(a.id)}">Open review</a></td></tr>`).join("")}</table></div>`);
+     <td>${statusChip(a.status)}</td><td><a href="#${esc(S.base)}/review/${esc(a.id)}">Open review</a></td></tr>`).join("")}</table></div>` +
+    `<h3>Practice, plan and audit log</h3>` + studentHistory(latest));
 }));
 route(`${SP}/route`, (cid, key) => withStudent(cid, key, (S) => {
   const r = skillRoute(S.all[0]);
   tView(pageTop({ trail: S.inner, title: "Skill route", purpose: "First attempt to second, skill by skill. Highlighted rows still need work." }) +
     (r || emptyState("No skills to show yet", "The route appears once the student has answered at least one question.")));
-}));
-route(`${SP}/progress`, (cid, key) => withStudent(cid, key, (S) => {
-  tView(pageTop({ trail: S.inner, title: "Practice and history", purpose: "Practice progress, the updated learning plan, what the student saw, and the audit log of every decision." }) +
-    studentHistory(S.all[0]));
 }));
 // Review: four steps, each its own address (…/review/<attempt>/<step>), so Back goes to the previous step.
 route(`${SP}/review`, (cid, key) => withStudent(cid, key, (S) => {
@@ -1315,8 +1306,10 @@ const INS = {
   dis: ["AI and your decisions", "Every time you changed or rejected the AI's diagnosis. Use it to judge how far to trust the AI.", "compare"],
   usage: ["AI usage", "Tokens and time per prompt version and model, to keep cost and speed in check.", "gauge"],
 };
-route("/t/insights", () => tView(pageTop({ trail: HOME, title: "Class insights", purpose: "Three views across your classes. Open one." }) +
-  fcards(...Object.entries(INS).map(([k, [title, desc, ic]]) => fcard({ path: `/t/insights/${k}`, ic, title, desc })))));
+const insCard = (k, primary = false) => fcard({ path: `/t/insights/${k}`, ic: INS[k][2], title: INS[k][0], desc: INS[k][1], primary });
+route("/t/insights", () => tView(pageTop({ trail: HOME, title: "Class insights", purpose: "See which skills each class is missing, so you know what to reteach and to whom." }) +
+  fcards(insCard("heat", true)) +
+  `<h3>For the project team</h3><p class="caption">How well the AI did and what it cost. Most teachers can skip these.</p>` + fcards(insCard("dis"), insCard("usage"))));
 route("/t/insights/:part", async (part) => {
   const p = INS[part];
   if (!p) { redirect("/t/insights"); return; }
@@ -1386,7 +1379,7 @@ const SETUP = {
   content: ["Default content", "The skill tree and answer keys that quizzes with the default content use.", "database"],
 };
 route("/t/setup", () => tView(pageTop({ trail: HOME, title: "Set up", purpose: "Create classes, add their student lists and add quizzes. Do these once at the start of a term." }) +
-  fcards(...Object.entries(SETUP).map(([k, [title, desc, ic]]) => fcard({ path: `/t/setup/${k}`, ic, title, desc })))));
+  fcards(...["create", "edit", "quiz"].map((k) => fcard({ path: `/t/setup/${k}`, ic: SETUP[k][2], title: SETUP[k][0], desc: SETUP[k][1] })))));
 route("/t/setup/:part", (part) => setupPage(part));
 route("/t/setup/:part/:cid", (part, cid) => setupPage(part, cid));
 async function setupPage(part, cid = null) {
@@ -1395,7 +1388,8 @@ async function setupPage(part, cid = null) {
   try { await refreshClasses(); } catch (e) { $(`#page-setup-${part} .page-top`).innerHTML = errBox(e); }
   const cls = cid && CLASSES.find((c) => c.id === cid);
   if (cls) { $("#editClass").value = cid; $("#quizClass").value = cid; }
-  const trail = cls ? [...CLASSES_TRAIL, [cls.name, `/t/classes/${enc(cid)}`]] : [...HOME, ["Set up", "/t/setup"]];
+  const trail = cls ? [...CLASSES_TRAIL, [cls.name, `/t/classes/${enc(cid)}`]]
+    : [...HOME, ["Set up", "/t/setup"], ...(part === "content" ? [["Add a quiz", "/t/setup/quiz"]] : [])];
   $(`#page-setup-${part} .page-top`).innerHTML = pageTop({ trail, title: p[0], purpose: p[1] });
   ["#createClassOut", "#saveClassOut", "#addQuizOut"].forEach((s) => { if (ENTER) $(s).innerHTML = ""; });
   if (part === "edit") await loadEditClass();
