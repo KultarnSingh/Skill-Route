@@ -1150,24 +1150,6 @@ function compareBars(given, expected, name) {
     ${row(a, 1, `wrote ${given}`, "vis-res")}${row(b, 1 + barH + gap, `correct ${expected}`, "vis-on")}</svg>`;
 }
 
-// The help panel next to the mistake: jump between mistakes (each shows its decision), the child's answers and working,
-// what to look for, and the keyboard keys.
-function helpPanel(a, clear, unclear) {
-  const name = a.learner_alias, n = clear.length;
-  const items = clear.map((f, i) => `<li><button type="button" class="help-item" data-go="${i}"><span><b>${esc(f.question_id)}</b> ${esc(skillName(f.skill_id))}</span>
-      <span class="decision-word" data-word="${esc(f.id)}"></span></button></li>`).join("") +
-    `<li><button type="button" class="help-item" data-go="${n}"><span><b>${n ? "Check and continue" : "What went wrong"}</b>${unclear.length ? ` · ${unclear.length} unexplained` : ""}</span></button></li>`;
-  return `<aside class="review-help" aria-label="Help with this review">
-    <section><h4>Mistakes</h4><ol class="help-list">${items}</ol></section>
-    ${answersStrip(a)}
-    <section><h4>What to look for</h4><ul class="tips">
-      <li>A big gap between the two bars usually means a real misunderstanding, not a slip.</li>
-      <li>If the AI is unsure and nothing in ${esc(name)}'s working shows it, choose No.</li>
-      <li>The same answer on many questions often means guessing, not a misconception.</li></ul></section>
-    <section><h4>Keys</h4><p class="caption"><kbd>Y</kbd> yes · <kbd>N</kbd> no · <kbd>←</kbd> <kbd>→</kbd> previous or next mistake</p></section>
-  </aside>`;
-}
-
 function stageWrong(a) {
   const r = a.attempt1, name = a.learner_alias;
   const order = a.findings_by_priority || r.findings.map((f) => f.id);
@@ -1175,7 +1157,7 @@ function stageWrong(a) {
   const graded = (f) => r.graded.find((x) => x.question_id === f.question_id) || {};
   const clear = findings.filter((f) => f.misconception_id), unclear = findings.filter((f) => !f.misconception_id), n = clear.length;
   const where = (f) => { const g = graded(f); return `${esc(skillName(f.skill_id))} · ${esc(f.question_id)}: ${esc(g.expression || "")} · ${esc(name)} wrote <b class="num">${esc(g.given || "—")}</b>, correct <span class="num">${esc(g.expected || "")}</span>`; };
-  let h = `<div class="review-grid"><div class="review-main"><section class="r-sec one-at-a-time" data-count="${n}">`;
+  let h = answersStrip(a) + `<section class="r-sec one-at-a-time" data-count="${n}">`;
   // one card per mistake; only one is shown at a time. Choosing Yes or No moves on to the next one.
   h += clear.map((f, i) => { const m = misInfo(f.skill_id, f.misconception_id); return `<div class="mistake oat-card" data-i="${i}"${i ? " hidden" : ""}>
       <div class="oat-body"><p class="oat-count">Mistake ${i + 1} of ${n}</p>
@@ -1193,8 +1175,7 @@ function stageWrong(a) {
         <span class="caption">Not practised unless you choose Yes</span></span></summary><ul class="unclear-rows">${unclear.map((f) => `<li>
         <span class="unclear-q caption">${where(f)}</span>${yesNo(f, name)}</li>`).join("")}</ul></details>` : ""}
       ${!findings.length ? `<p>No wrong answers to look at. Make the practice to move on.</p>` : ""}</div>`;
-  h += `</section></div>` + helpPanel(a, clear, unclear) + `</div>`;
-  return h + reviewBar(`<span id="keptCount"></span>`, `<button type="button" id="confirmFindings">Next: make the practice ${icon("next")}</button>`);
+  return h + `</section>` + reviewBar(`<span id="keptCount"></span>`, `<button type="button" id="confirmFindings">Next: make the practice ${icon("next")}</button>`);
 }
 
 // practice, grouped by skill; everything checked in code goes, unless the teacher removes it
@@ -1233,22 +1214,6 @@ function stageSent(a) {
   return h + `<div class="do-now" id="nextStudent" hidden></div></section>`;
 }
 
-// keyboard for step 1 of a review: Y / N answer the mistake on screen, the arrow keys move between mistakes
-let REVIEW_KEYS = null;
-document.addEventListener("keydown", (ev) => {
-  const card = $(".oat-card:not([hidden])");
-  if (!REVIEW_KEYS || !card || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-  const typing = /^(textarea|select)$/i.test(ev.target.tagName) || (ev.target.tagName === "INPUT" && ev.target.type !== "radio");
-  if (typing) return;
-  const k = ev.key.toLowerCase();
-  if ((k === "y" || k === "n") && card.classList.contains("mistake")) {
-    ev.preventDefault();
-    card.querySelector(`input[value=${k === "y" ? "confirm" : "reject"}]`).closest("label").click();
-  } else if ((ev.key === "ArrowRight" || ev.key === "ArrowLeft") && ev.target.type !== "radio") {
-    ev.preventDefault();
-    REVIEW_KEYS.show(REVIEW_KEYS.at() + (ev.key === "ArrowRight" ? 1 : -1));
-  }
-});
 function wireReview(a) {
   const box = $("#page-view");
   // errors appear right under the control that failed
@@ -1272,16 +1237,12 @@ function wireReview(a) {
     w.textContent = yes ? "Practise" : "No";
   });
   const show = (i) => {
-    i = Math.max(0, Math.min(cards.length - 1, i));
     cards.forEach((c) => { c.hidden = +c.dataset.i !== i; });
-    $$(".help-item", box).forEach((b) => { if (+b.dataset.go === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
     word();
     const now = cards.find((c) => !c.hidden);
     (now?.querySelector("input:checked") || now?.querySelector("h3, .link-btn"))?.focus({ preventScroll: true });
   };
   $$("[data-go]", box).forEach((b) => b.addEventListener("click", () => show(+b.dataset.go)));
-  REVIEW_KEYS = cards.length ? { show, at: () => +(cards.find((c) => !c.hidden)?.dataset.i || 0) } : null;
-  if (cards.length) show(0);
   // "click", not "change": choosing the answer that is already selected still moves on
   $$(".oat-card:not(.oat-summary) input[type=radio]", box).forEach((x) => x.addEventListener("click", () => {
     const i = +x.closest(".oat-card").dataset.i;

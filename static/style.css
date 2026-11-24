@@ -845,25 +845,3 @@ table.marked td.result > span:last-child { margin-left: var(--s1); font-weight: 
 .ans-line { display: inline-flex; align-items: center; gap: 2px; }
 .ans-line .mark, .ans-line .mark .icon { width: var(--s4); height: var(--s4); }
 .oat-side .compare-bars { margin: 0 0 var(--s2); width: 100%; }
-
-/* review step 1: the mistake on the left, a help panel on the right */
-.review-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 300px); gap: var(--s6); align-items: start; }
-.review-grid .oat-card.mistake:not([hidden]) { display: block; }
-.review-grid .oat-side { padding: var(--s4) 0 0; margin-top: var(--s4); border-left: 0; border-top: var(--hairline) solid var(--line); }
-.review-help { display: flex; flex-direction: column; gap: var(--s4); padding: var(--s4); border: var(--hairline) solid var(--line);
-  border-radius: var(--r-card); background: var(--surface); }
-.review-help h3, .review-help h4 { margin: 0 0 var(--s2); font-size: var(--fs-small); color: var(--muted); }
-.review-help > section + section, .review-help > .r-sec { border-top: var(--hairline) solid var(--line); padding-top: var(--s3); margin: 0; }
-.help-list { list-style: none; margin: 0; padding: 0; }
-.help-list li { max-width: none; }
-.help-item { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); width: 100%; min-height: var(--tap);
-  padding: 0 var(--s2); border: 0; border-radius: var(--r-inner); background: transparent; color: var(--ink); font-weight: var(--w-regular); text-align: left; }
-.help-item:hover { background: var(--surface-2); }
-.help-item[aria-current=step] { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); }
-.review-help .ans-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.review-help .notice { margin-top: var(--s2); }
-.tips { margin: 0; padding-left: var(--s4); font-size: var(--fs-small); color: var(--ink-2); }
-.tips li { margin-bottom: var(--s1); }
-kbd { display: inline-block; min-width: var(--s5); padding: 0 var(--s1); border: var(--hairline) solid var(--field-line); border-radius: var(--r-nested);
-  font: inherit; font-size: var(--fs-small); text-align: center; color: var(--ink); }
-@media (max-width: 1100px) { .review-grid { grid-template-columns: minmax(0, 1fr); } }
