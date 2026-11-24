@@ -72,6 +72,10 @@ function labelScrollRegions(root = document) {
   });
 }
 new MutationObserver(() => labelScrollRegions()).observe(document.body, { childList: true, subtree: true });
+// the teacher menu runs from under the top bar to the bottom of the window, so it needs the bar's height (it wraps on small screens)
+const setHeaderHeight = () => document.documentElement.style.setProperty("--header-h", `${$("header").offsetHeight}px`);
+new ResizeObserver(setHeaderHeight).observe($("header"));
+setHeaderHeight();
 // Progress stepper: every assessment moves through the same stages; the current one is highlighted.
 const STAGES = { awaiting_review: 1, practice_review: 2, released: 3, reassessed: 4 };
 function stepper(status, labels, map) {
