@@ -1,7 +1,7 @@
 # Graph Report - skillroute  (2026-11-24)
 
 ## Corpus Check
-- 101 files · ~161,239 words
+- 101 files · ~161,092 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: (none) 7, .example 2, .woff2 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4b842a9d`
+- Built from commit: `79008409`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -318,13 +318,13 @@ Nodes (14): _across(), detect_misconception(), fmt(), _is_mixed_node(), _lit(), 
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Added after the 30 features: classes and a page-based teacher area (22 Nov 2026)` connect `icon` to `engine.py`, `lock`, `released`, `time`, `load`, `wireResults`, `json`?**
-  _High betweenness centrality (0.199) - this node is a cross-community bridge._
+  _High betweenness centrality (0.196) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `esc()` (e.g. with `skipped()` and `wizAnswers()`) actually correct?**
   _`esc()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `app.js` be split into smaller, more focused modules?**
   _Cohesion score 0.04931972789115646 - nodes in this community are weakly interconnected._
 - **Why does `FEATURES.md — Additional features (all 30 implemented)` connect `engine.py` to `README.md`, `json`, `check_base_url`, `nexus.py`, `learner_practice`, `pipeline.py`, `rate_limit`, `engine.py`, `icon`, `load`, `load_default`?**
-  _High betweenness centrality (0.100) - this node is a cross-community bridge._
+  _High betweenness centrality (0.091) - this node is a cross-community bridge._
 - **Should `os` be split into smaller, more focused modules?**
   _Cohesion score 0.05543345543345543 - nodes in this community are weakly interconnected._
 - **Why does `practicePager()` connect `wireResults` to `app.js`, `icon`, `esc`?**

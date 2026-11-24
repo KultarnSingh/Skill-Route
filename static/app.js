@@ -895,7 +895,7 @@ const isStuck = (r) => !WAITING.includes(r.status) && (r.needs_practice || []).l
 const queue = (rows) => rows.filter((r) => WAITING.includes(r.status) || isStuck(r))
   .sort((a, b) => (isStuck(a) - isStuck(b)) || (b.attention - a.attention) || (a.created - b.created));
 const reviewHref = (r) => `#${esc(studentPath(r.class_id, r.student_uid || `name:${r.learner_alias}`))}/review/${esc(r.id)}${isStuck(r) ? "/3" : ""}`;
-// Teacher home, one next step: the most urgent piece of work first, with one button; everything else below.
+// Teacher home, one next step: the most urgent piece of work, with one button. The sidebar holds everything else.
 route("/t", async () => {
   let rows;
   try { [rows] = await Promise.all([api("/api/instructor/assessments"), refreshClasses()]); } catch (e) { tError([], "Teacher home", e); return; }
@@ -905,16 +905,7 @@ route("/t", async () => {
       <p>${esc(top.class_name)} · ${esc(top.quiz_title)} · ${isStuck(top) ? `stuck on ${esc(top.needs_practice.join(", "))}` : `submitted ${fmtDay(top.created)}`}${q.length > 1 ? ` · <a href="#/t/review">${plural(q.length - 1, "more")} waiting</a>` : ""}</p>
       <a class="button-link primary" data-from="review" href="${reviewHref(top)}">${isStuck(top) ? "Add practice" : "Start review"}</a></div>`
     : `<div class="do-now"><p class="caption">Do this now</p><h3>Nothing to review</h3><p>New submissions appear here as soon as students finish a quiz.</p></div>`;
-  tView(pageTop({ title: "Teacher home", purpose: "The most urgent work is first. Everything else is below." }) + now +
-    `<h3>Everything else</h3>` + fcards(
-    fcard({ path: "/t/review", ic: "clipboard", title: "Review work", badge: q.length || "",
-      desc: "Everything waiting for you, most urgent first. Each review is four short steps.",
-      meta: q.length ? `<span class="tone-warn">${plural(q.length, "submission")} waiting</span>` : "Nothing waiting right now" }),
-    fcard({ path: "/t/classes", ic: "grid", title: "My classes", desc: "Each class with its quizzes and students. Open a student to see marks, gaps and progress.",
-      meta: plural(CLASSES.length, "class", "classes") }),
-    fcard({ path: "/t/insights", ic: "chart", title: "Class insights", desc: "Which skills each class is missing, and which small groups to teach together." }),
-    fcard({ path: "/t/setup", ic: "sliders", title: "Set up", desc: "Create a class, add its list of student IDs, or add a quiz." }),
-    fcard({ path: "/t/help", ic: "help", title: "How SkillRoute works", desc: "The four steps from a quiz to a fixed skill, what the AI does, and what you decide." })));
+  tView(pageTop({ title: "Teacher home", purpose: "The most urgent work first. Everything else is in the menu." }) + now);
 });
 
 // ---------- Review queue: everything waiting for the teacher, across classes
