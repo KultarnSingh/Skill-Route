@@ -28,90 +28,117 @@
 </header>
 
 <main>
-<!-- ============================ STUDENT ============================ -->
+<!-- ============================ STUDENT: one page per step (#/, #/quizzes, #/quiz, #/submitted, #/results...) ============================ -->
 <section id="learner" class="panel active">
-  <div class="card" id="quizCard">
-    <div id="startStep">
-      <h2>Start a quiz</h2>
-      <p class="muted">Enter your name and student ID. You'll see the quizzes your teacher set for your class.</p>
-      <div class="grid2">
-        <div class="field">
-          <label for="alias">Your name</label>
-          <input id="alias" maxlength="40" autocomplete="name" aria-describedby="alias-hint">
-          <p class="field-hint" id="alias-hint">Your teacher sees this name next to your marks.</p>
+  <div class="s-page" id="s-start">
+    <div class="card" id="startCard">
+      <div id="startStep">
+        <h2>Start a quiz</h2>
+        <p class="muted">Enter your name and student ID. You'll see the quizzes your teacher set for your class.</p>
+        <div class="grid2">
+          <div class="field">
+            <label for="alias">Your name</label>
+            <input id="alias" maxlength="40" autocomplete="name" aria-describedby="alias-hint">
+            <p class="field-hint" id="alias-hint">Your teacher sees this name next to your marks.</p>
+          </div>
+          <div class="field">
+            <label for="uid">Student ID</label>
+            <input id="uid" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="uid-hint">
+            <p class="field-hint" id="uid-hint">The ID from your school, for example S1001.</p>
+          </div>
         </div>
-        <div class="field">
-          <label for="uid">Student ID</label>
-          <input id="uid" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="uid-hint">
-          <p class="field-hint" id="uid-hint">The ID from your school, for example S1001.</p>
-        </div>
-      </div>
-      <div class="row"><button id="startBtn">Find my quizzes</button></div>
-    </div>
-
-    <div id="pickStep" hidden>
-      <div class="who"><span id="whoName"></span><span class="caption" id="whoUid"></span><button type="button" id="changeWho" class="secondary small">Change</button></div>
-      <h2>Choose a quiz</h2>
-      <div id="quizCards"></div>
-    </div>
-
-    <div id="quizStep" hidden>
-    <div class="who"><button type="button" id="backToQuizzes" class="secondary small back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span>All quizzes</span></button><span class="caption" id="quizWho"></span></div>
-    <h2 id="quizTitle">Quiz</h2>
-    <p class="muted">For each answer, tap <b>Sure</b> or <b>Not sure</b>. It helps your teacher tell a guess from a mistake.</p>
-    <div id="quizQuestions" class="questions"></div>
-
-    <div id="workStep" hidden>
-    <h3>Show your working</h3>
-    <div class="grid2">
-      <div class="drop">
-        <div class="field">
-          <label for="image">Photo of your handwritten working</label>
-          <input type="file" id="image" accept="image/jpeg,image/png,image/webp" capture="environment" aria-describedby="image-hint">
-          <p class="field-hint" id="image-hint">JPEG or PNG, up to 5 MB. Optional.</p>
-          <div id="imgCheck" class="caption" aria-live="polite"></div>
-        </div>
-      </div>
-      <div class="drop">
-        <div class="field">
-          <label for="audio">Spoken reflection: how did you solve it?</label>
-          <div class="row"><button type="button" id="recBtn" class="secondary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg><span>Record</span></button>
-            <span id="recState" class="caption" aria-live="polite"></span></div>
-          <input type="file" id="audio" accept=".mp3,.wav,.m4a,.webm,.ogg" aria-describedby="audio-hint">
-          <p class="field-hint" id="audio-hint">Record here, or upload an audio file up to 10 MB. Optional.</p>
-        </div>
+        <div class="row"><button id="startBtn">Find my quizzes</button><a class="button-link" href="#/results">See my results</a></div>
       </div>
     </div>
-    <div class="field">
-      <label for="note">Anything else you want to tell your teacher? <span class="muted">(optional)</span></label>
-      <textarea id="note" maxlength="500" rows="2"></textarea>
+    <div class="card" id="howCard">
+      <h2>How it works</h2>
+      <ol class="how-steps">
+        <li><b>Take a quiz.</b> One question at a time. You can add a photo of your working and say how you solved it.</li>
+        <li><b>Your teacher checks.</b> The app suggests why an answer went wrong; your teacher checks every suggestion.</li>
+        <li><b>Follow your route.</b> Practise the skills that need work. Three right in a row fixes a skill.</li>
+        <li><b>Take a second attempt.</b> See how much you improved and what to do next.</li>
+      </ol>
     </div>
-    <div class="row"><button id="submitBtn">Submit attempt</button></div>
-    </div>
-    </div>
-    <div id="submitOut" aria-live="polite"></div>
   </div>
 
-  <div class="card">
-    <h2>My results</h2>
-    <div class="field-inline">
-      <div class="field">
-        <label for="lookupId">Assessment ID</label>
-        <input id="lookupId" autocomplete="off" spellcheck="false" maxlength="40" aria-describedby="lookupId-hint">
-        <p class="field-hint" id="lookupId-hint">The 32-character code you got after submitting.</p>
+  <div class="s-page" id="s-quizzes" hidden>
+    <div class="card" id="pickCard">
+      <div id="pickStep">
+        <div class="who"><span id="whoName"></span><span class="caption" id="whoUid"></span><button type="button" id="changeWho" class="secondary small">Change</button></div>
+        <h2>Choose a quiz</h2>
+        <p class="muted">These are the quizzes your teacher set for your class. Pick one to start.</p>
+        <div id="quizCards"></div>
       </div>
-      <button id="lookupBtn" class="secondary">Open</button>
     </div>
-    <div id="results" aria-live="polite">
-      <div class="empty"><b>Nothing to show yet</b><p>Submit a quiz above. Your results open here automatically, or paste your assessment ID and press Open.</p></div>
+  </div>
+
+  <div class="s-page" id="s-quiz" hidden>
+    <div class="card" id="quizCard">
+      <div id="quizStep">
+      <div class="who"><button type="button" id="backToQuizzes" class="secondary small back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span>All quizzes</span></button><span class="caption" id="quizWho"></span></div>
+      <h2 id="quizTitle">Quiz</h2>
+      <p class="muted">For each answer, tap <b>Sure</b> or <b>Not sure</b>. It helps your teacher tell a guess from a mistake.</p>
+      <div id="quizQuestions" class="questions"></div>
+
+      <div id="workStep" hidden>
+      <h3>Show your working</h3>
+      <div class="grid2">
+        <div class="drop">
+          <div class="field">
+            <label for="image">Photo of your handwritten working</label>
+            <input type="file" id="image" accept="image/jpeg,image/png,image/webp" capture="environment" aria-describedby="image-hint">
+            <p class="field-hint" id="image-hint">JPEG or PNG, up to 5 MB. Optional.</p>
+            <div id="imgCheck" class="caption" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="drop">
+          <div class="field">
+            <label for="audio">Spoken reflection: how did you solve it?</label>
+            <div class="row"><button type="button" id="recBtn" class="secondary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg><span>Record</span></button>
+              <span id="recState" class="caption" aria-live="polite"></span></div>
+            <input type="file" id="audio" accept=".mp3,.wav,.m4a,.webm,.ogg" aria-describedby="audio-hint">
+            <p class="field-hint" id="audio-hint">Record here, or upload an audio file up to 10 MB. Optional.</p>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="note">Anything else you want to tell your teacher? <span class="muted">(optional)</span></label>
+        <textarea id="note" maxlength="500" rows="2"></textarea>
+      </div>
+      <div class="row"><button id="submitBtn">Submit attempt</button></div>
+      </div>
+      </div>
+      <div id="submitOut" aria-live="polite"></div>
     </div>
+  </div>
+
+  <div class="s-page" id="s-submitted" hidden>
+    <div class="card" id="submittedCard"><div id="submittedView"></div></div>
+  </div>
+
+  <div class="s-page" id="s-results" hidden>
+    <div class="card" id="lookupCard">
+      <h2>See my results</h2>
+      <p class="muted">Paste the assessment ID you got after submitting. On this computer your results also open when you start again with your student ID.</p>
+      <div class="field-inline">
+        <div class="field">
+          <label for="lookupId">Assessment ID</label>
+          <input id="lookupId" autocomplete="off" spellcheck="false" maxlength="40" aria-describedby="lookupId-hint">
+          <p class="field-hint" id="lookupId-hint">The 32-character code you got after submitting.</p>
+        </div>
+        <button id="lookupBtn">Open my results</button>
+      </div>
+      <p class="caption"><a href="#/">Back to the start</a></p>
+    </div>
+    <div class="card" id="resultsCard"><div id="results" aria-live="polite"></div></div>
   </div>
 </section>
 
-<!-- ============================ TEACHER ============================ -->
+<!-- ============================ TEACHER: Home of feature cards, then drill-down pages (#/t/...) ============================ -->
 <section id="instructor" class="panel">
   <div class="card signin" id="signinCard">
     <h2>Teacher sign-in</h2>
+    <p class="muted">Review your students' work, see how each class is doing, and set up classes and quizzes.</p>
     <div class="field-inline">
       <div class="field">
         <label for="pin">Teacher PIN</label>
@@ -125,48 +152,47 @@
 
   <div id="instrBody" class="t-app" hidden>
     <nav class="t-side" aria-label="Teacher pages">
-      <button type="button" class="t-nav" data-page="classes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>Classes</span></button>
-      <button type="button" class="t-nav" data-page="review"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg><span>Review</span><span class="badge num" id="reviewCount" hidden></span></button>
-      <button type="button" class="t-nav" data-page="insights"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Insights</span></button>
-      <button type="button" class="t-nav" data-page="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span>Settings</span></button>
+      <button type="button" class="t-nav" data-path="/t"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span></button>
+      <button type="button" class="t-nav" data-path="/t/review"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg><span>Review work</span><span class="badge num" id="reviewCount" hidden></span></button>
+      <button type="button" class="t-nav" data-path="/t/classes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>My classes</span></button>
+      <button type="button" class="t-nav" data-path="/t/insights"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Class insights</span></button>
+      <button type="button" class="t-nav" data-path="/t/setup"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span>Set up</span></button>
+      <button type="button" class="t-nav" data-path="/t/help"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span>How it works</span></button>
       <button type="button" class="t-nav t-signout" id="signOut"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span>Sign out</span></button>
     </nav>
 
     <div class="t-main">
-      <div class="t-page" id="page-classes"></div>
-      <div class="t-page" id="page-review" hidden></div>
-      <div class="t-page" id="page-class" hidden></div>
-      <div class="t-page" id="page-student" hidden></div>
+      <!-- pages drawn by the app: Home, Review, classes, a class, quizzes, students, a student, review steps, Insights, Set up, How it works -->
+      <div class="t-page" id="page-view"></div>
 
-      <div class="t-page" id="page-insights" hidden>
-        <div class="page-head"><div><h2>Insights</h2><p class="caption">Patterns across your students, where you and the AI disagreed, and what the AI cost.</p></div></div>
-        <div class="subtabs" role="tablist" aria-label="Insights">
-          <button type="button" role="tab" class="subtab" data-ins="heat" aria-selected="true">Class heatmap</button>
-          <button type="button" role="tab" class="subtab" data-ins="dis" aria-selected="false">Teacher and AI</button>
-          <button type="button" role="tab" class="subtab" data-ins="usage" aria-selected="false">Nexus usage</button>
-        </div>
-        <div class="card ins" id="ins-heat">
-          <h2>Misconception heatmap <button id="heatBtn" class="secondary small">Refresh</button></h2>
-          <div class="field field-narrow">
-            <label for="heatClass">Class</label>
-            <select id="heatClass"></select>
-          </div>
+      <!-- Class insights: one page each -->
+      <div class="t-page" id="page-ins-heat" hidden>
+        <div class="page-top"></div>
+        <div class="card">
+          <div class="row"><div class="field field-narrow"><label for="heatClass">Class</label><select id="heatClass"></select></div>
+            <button id="heatBtn" class="secondary small">Refresh</button></div>
           <div id="heat"><div class="empty"><b>Heatmap not loaded</b><p>Press Refresh to see which skills each student is missing and which small groups to teach together.</p></div></div>
         </div>
-        <div class="card ins" id="ins-dis" hidden>
-          <h2>Teacher–AI disagreements <button id="disBtn" class="secondary small">Refresh</button></h2>
+      </div>
+      <div class="t-page" id="page-ins-dis" hidden>
+        <div class="page-top"></div>
+        <div class="card">
+          <div class="row"><button id="disBtn" class="secondary small">Refresh</button></div>
           <div id="dis"><div class="empty"><b>Not loaded</b><p>Press Refresh to see where you overrode the AI's diagnosis. Use it to improve the prompts.</p></div></div>
         </div>
-        <div class="card ins" id="ins-usage" hidden>
-          <h2>Nexus token usage <button id="usageBtn" class="secondary small">Refresh</button></h2>
+      </div>
+      <div class="t-page" id="page-ins-usage" hidden>
+        <div class="page-top"></div>
+        <div class="card">
+          <div class="row"><button id="usageBtn" class="secondary small">Refresh</button></div>
           <div id="usage"><div class="empty"><b>Not loaded</b><p>Press Refresh to compare tokens and time per prompt version and model.</p></div></div>
         </div>
       </div>
 
-      <div class="t-page" id="page-settings" hidden>
-        <div class="page-head"><div><h2>Settings</h2><p class="caption">Classes, class lists and quizzes. A student's ID decides which class they join.</p></div></div>
+      <!-- Set up: one page each -->
+      <div class="t-page" id="page-setup-create" hidden>
+        <div class="page-top"></div>
         <div class="card" id="createClassCard">
-          <h2>Create a class</h2>
           <div class="field">
             <label for="newClassName">Class name</label>
             <input id="newClassName" maxlength="60" autocomplete="off" aria-describedby="newClassName-hint">
@@ -185,9 +211,10 @@
           <div class="row"><button id="createClassBtn">Create class</button></div>
           <div id="createClassOut" aria-live="polite"></div>
         </div>
-
+      </div>
+      <div class="t-page" id="page-setup-edit" hidden>
+        <div class="page-top"></div>
         <div class="card" id="editClassCard">
-          <h2>Edit a class</h2>
           <div class="field">
             <label for="editClass">Class</label>
             <select id="editClass"></select>
@@ -208,9 +235,10 @@
           <div class="row"><button id="saveClassBtn">Save class</button></div>
           <div id="saveClassOut" aria-live="polite"></div>
         </div>
-
+      </div>
+      <div class="t-page" id="page-setup-quiz" hidden>
+        <div class="page-top"></div>
         <div class="card" id="addQuizCard">
-          <h2>Add a quiz to a class</h2>
           <div class="grid2">
             <div class="field">
               <label for="quizClass">Class</label>
@@ -235,9 +263,10 @@
           <div class="row"><button id="addQuizBtn">Add quiz</button></div>
           <div id="addQuizOut" aria-live="polite"></div>
         </div>
-
+      </div>
+      <div class="t-page" id="page-setup-content" hidden>
+        <div class="page-top"></div>
         <div class="card" id="configCard">
-          <h2>Default quiz content</h2>
           <p class="muted">Quizzes that use the default content share this skill tree and these answer keys. Replacing it changes only quizzes nobody has taken yet; quizzes with submissions keep the questions their students answered.</p>
           <div class="row"><button id="defaultCfgBtn">Reset to built-in content</button><span class="caption">Class 8 fractions: skill tree, quiz A and quiz B</span></div>
           <div class="grid2">

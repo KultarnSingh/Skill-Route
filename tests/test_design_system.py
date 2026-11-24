@@ -155,13 +155,23 @@ def test_chalkboard_three_colour_palette_on_white():
 
 
 def test_teacher_area_is_pages_not_one_long_scroll():
-    """Sidebar pages; classes -> class (quizzes, students) -> student (own page, Back, tabs); review in four steps."""
-    for page in ("classes", "review", "class", "student", "insights", "settings"):
+    """Drill-down like a phone's Settings: Home of cards -> feature page -> its parts, each with its own address,
+    Back/where-you-are trail and a one-sentence purpose; review in four steps, each step its own address."""
+    for page in ("view", "ins-heat", "ins-dis", "ins-usage", "setup-create", "setup-edit", "setup-quiz", "setup-content"):
         assert f'id="page-{page}"' in HTML, page
-    for nav in ("classes", "review", "insights", "settings"):
-        assert f'data-page="{nav}"' in HTML, nav
-    assert ".t-app" in CSS and ".t-nav[aria-current=page]" in CSS and ".tile:hover" in CSS and ".subtab[aria-selected=true]" in CSS
-    assert 'backBtn("All classes"' in JS and '["overview", "Overview"]' in JS and '["route", "Skill route"]' in JS
+    for path in ("/t", "/t/review", "/t/classes", "/t/insights", "/t/setup", "/t/help"):
+        assert f'data-path="{path}"' in HTML, path
+    assert ".t-app" in CSS and ".t-nav[aria-current=page]" in CSS and ".fcard:hover" in CSS and ".crumbs" in CSS and ".back-link" in CSS
+    for r in ('route("/t",', 'route("/t/review"', 'route("/t/classes/:cid"', 'route("/t/classes/:cid/quizzes/:qid"',
+              'route("/t/classes/:cid/students"', "route(`${SP}/review/:aid/:step`", 'route("/t/help"', 'route("/t/insights/:part"', 'route("/t/setup/:part"'):
+        assert r in JS, r
+    assert 'aria-label="Where you are"' in JS and '<p class="purpose">' in JS and JS.count("purpose:") >= 15
+    assert 'window.addEventListener("hashchange"' in JS and "function redirect(" in JS
     assert 'const WIZ = ["Check answers", "Confirm misconceptions", "Approve practice", "Release"]' in JS
     assert 'id="pickStep"' in HTML and "/api/learner/start" in JS and 'fd.append("quiz_id"' in JS
+    # the student side is pages too: start, choose a quiz, the quiz, what happens next, results (and its parts)
+    for page in ("start", "quizzes", "quiz", "submitted", "results"):
+        assert f'id="s-{page}"' in HTML, page
+    for r in ('route("/quizzes"', 'route("/submitted"', 'route("/results/gaps"', 'route("/results/practice/:skill"', 'route("/results/second"'):
+        assert r in JS, r
     assert 'id="newRoster"' in HTML and 'id="addQuizBtn"' in HTML

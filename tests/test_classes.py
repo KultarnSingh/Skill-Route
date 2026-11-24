@@ -127,7 +127,7 @@ def test_shared_computer_privacy_and_persistent_deploy_storage():
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
     js = (root / "static" / "app.js").read_text(encoding="utf-8")
-    assert '$("#signOut").addEventListener("click", () => { PIN = ""; location.reload(); });' in js
+    assert '$("#signOut").addEventListener("click", () => { PIN = ""; history.replaceState(null, "", `${location.pathname}#/t`); location.reload(); });' in js
     assert 'store.get("sr_last")' not in js.split("const fromUrl")[1]                  # never auto-opened on page load
     assert "saved.uid === LEARNER.student_uid" in js
     render = (root / "render.yaml").read_text(encoding="utf-8")

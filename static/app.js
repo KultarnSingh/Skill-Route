@@ -110,6 +110,23 @@ const ICONS = {
   alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
   back: '<path d="m15 18-6-6 6-6"/>',
   next: '<path d="m9 18 6-6-6-6"/>',
+  clipboard: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+  grid: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  sliders: '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  edit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  compare: '<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/>',
+  gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
 };
 const icon = (n) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[n]}</svg>`;
 const micLabel = (t) => `${icon("mic")}<span>${esc(t)}</span>`;
@@ -129,12 +146,57 @@ const attention = (v) => v >= 2 ? '<span class="tone-bad">High</span>' : v >= 1 
 const BAND_LABEL = { less_than_half: "less than ½", half_to_one: "between ½ and 1", more_than_one: "more than 1" };
 const KIND_LABEL = { std: "Practice", mistake: "Find the mistake", compare: "Who is right?" };
 
-// ------------------------------------------------------------------ tabs
-$$(".tab").forEach((b) => b.addEventListener("click", () => {
-  $$(".tab").forEach((x) => { x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", String(x === b)); });
-  $$(".panel").forEach((p) => p.classList.toggle("active", p.id === b.dataset.tab));
-  $("main").classList.toggle("wide", b.dataset.tab === "instructor");
-}));
+// ------------------------------------------------------------------ pages: every screen has its own address (#/...), so Back works
+// Like a phone's Settings app: a Home of cards, each card opens its own page, and every page starts by saying what it is for.
+const ROUTES = [];
+const route = (pattern, fn) => ROUTES.push([new RegExp(`^${pattern.replace(/:\w+/g, "([^/]+)")}/?$`), fn]);
+const enc = encodeURIComponent;
+const LAST = { learner: "/", instructor: "/t" };       // the header tabs return to the page you left
+let ENTER = true;                                      // fade a page in only when it is a new page, not after every click
+function nav(path) { if ((location.hash.slice(1) || "/") === path) renderRoute(); else location.hash = path; }
+function redirect(path) { history.replaceState(null, "", `${location.pathname}#${path}`); renderRoute(); }   // no Back trap
+const refresh = () => renderRoute({ keep: true });     // redraw this page after an action, without jumping to the top
+function setPanel(id) {
+  $$(".tab").forEach((x) => { const on = x.dataset.tab === id; x.classList.toggle("active", on); x.setAttribute("aria-pressed", String(on)); });
+  $$(".panel").forEach((p) => p.classList.toggle("active", p.id === id));
+  $("main").classList.toggle("wide", id === "instructor");
+}
+$$(".tab").forEach((b) => b.addEventListener("click", () => nav(LAST[b.dataset.tab])));
+async function renderRoute({ keep = false, first = false } = {}) {
+  const path = location.hash.slice(1) || "/";
+  const teacher = path === "/t" || path.startsWith("/t/");
+  setPanel(teacher ? "instructor" : "learner");
+  LAST[teacher ? "instructor" : "learner"] = path;
+  ENTER = !keep;
+  if (teacher) {
+    if (!PIN) { T.after = path; $("#signinCard").hidden = false; $("#instrBody").hidden = true; return; }
+    markNav(T.from === "review" && path.includes("/students/") ? "/t/review" : path);
+  }
+  const hit = ROUTES.find(([re]) => re.test(path));
+  if (!hit) { redirect(teacher ? "/t" : "/"); return; }
+  await hit[1](...path.match(hit[0]).slice(1).map(decodeURIComponent));
+  if (keep || first || (location.hash.slice(1) || "/") !== path) return;
+  window.scrollTo({ top: 0 });
+  // screen readers and keyboards start at the new page's title
+  const page = $$(".panel.active .t-page, .panel.active .s-page").find((p) => !p.hidden);
+  const h = page && $$("h2", page).find((x) => x.offsetParent);
+  if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+}
+window.addEventListener("hashchange", () => renderRoute());
+// Top of every page: Back (phones) or the trail of where you are (wider screens), the title, and one sentence on what the page is for.
+function pageTop({ trail = [], title, purpose = "", action = "" }) {
+  const up = trail[trail.length - 1];
+  return `${up ? `<a class="back-link" href="#${esc(up[1])}">${icon("back")}<span>${esc(up[0])}</span></a>
+    <nav class="crumbs" aria-label="Where you are"><ol>${trail.map(([l, p]) => `<li><a href="#${esc(p)}">${esc(l)}</a></li>`).join("")}<li><span aria-current="page">${esc(title)}</span></li></ol></nav>` : ""}
+    <div class="page-head"><div><h2 class="page-title">${esc(title)}</h2>${purpose ? `<p class="purpose">${esc(purpose)}</p>` : ""}</div>${action}</div>`;
+}
+// A card that opens a page: icon, name, one line on what it does, and a small fact (how many, how many waiting).
+const fcard = ({ path, ic, title, desc, meta = "", badge = "", primary = false }) =>
+  `<a class="fcard${primary ? " primary" : ""}" href="#${esc(path)}"><span class="fcard-icon" aria-hidden="true">${icon(ic)}</span>
+    <span class="fcard-body"><span class="fcard-title">${esc(title)}${badge ? ` <span class="badge num">${esc(badge)}</span>` : ""}</span>
+    <span class="fcard-desc">${esc(desc)}</span>${meta ? `<span class="fcard-meta">${meta}</span>` : ""}</span>
+    <span class="fcard-go" aria-hidden="true">${icon("next")}</span></a>`;
+const fcards = (...cards) => `<div class="fcards">${cards.join("")}</div>`;
 
 // ------------------------------------------------------------------ quiz form with confidence (#1) + timing (#2)
 const TIMES = {};
@@ -254,10 +316,20 @@ async function loadQuiz(qid) {
   pager(box, { final: $("#workStep") });
 }
 
-// ------------------------------------------------------------------ start: name + student ID -> the class's quiz cards -> one quiz
+// ------------------------------------------------------------------ student pages: start -> choose a quiz -> quiz -> submitted -> results
 const UID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$/;
-let LEARNER = null;
-function showStep(id) { ["#startStep", "#pickStep", "#quizStep"].forEach((x) => { $(x).hidden = x !== id; }); }
+let LEARNER = null, SUBMITTED = null;
+function showS(id) { $$(".s-page").forEach((p) => { p.hidden = p.id !== `s-${id}`; }); }
+route("/", () => showS("start"));
+route("/quizzes", () => { if (!LEARNER) return redirect("/"); showS("quizzes"); });
+route("/quiz", () => { if (!QUIZ_ID) return redirect(LEARNER ? "/quizzes" : "/"); showS("quiz"); });
+route("/submitted", () => { if (!SUBMITTED) return redirect("/"); showS("submitted"); });
+route("/results", () => resultsPage("home"));
+route("/results/gaps", () => resultsPage("gaps"));
+route("/results/practice", () => resultsPage("practice"));
+route("/results/practice/:skill", (sk) => resultsPage("practice", sk));
+route("/results/second", () => resultsPage("second"));
+
 $("#startBtn").addEventListener("click", (ev) => {
   const name = $("#alias").value.trim(), uid = $("#uid").value.trim();
   let bad = null;
@@ -274,14 +346,15 @@ $("#startBtn").addEventListener("click", (ev) => {
     }
     $("#whoName").textContent = LEARNER.name;
     $("#whoUid").textContent = `Student ID ${LEARNER.student_uid}`;
+    await showOwnResults();
     renderQuizCards();
-    showStep("#pickStep");
-    showOwnResults();
+    nav("/quizzes");
   });
 });
 function renderQuizCards() {
   const many = LEARNER.classes.length > 1;
-  $("#quizCards").innerHTML = LEARNER.classes.map((c) => `${many ? `<h3>${esc(c.name)}</h3>` : `<p class="caption">Class: ${esc(c.name)}</p>`}${c.quizzes.length
+  $("#quizCards").innerHTML = (CURRENT ? `<div class="notice"><span>You have results from your last quiz. <a href="#/results">See my results</a></span></div>` : "") +
+    LEARNER.classes.map((c) => `${many ? `<h3>${esc(c.name)}</h3>` : `<p class="caption">Class: ${esc(c.name)}</p>`}${c.quizzes.length
     ? `<div class="tiles">${c.quizzes.map((q) => `<button type="button" class="tile" data-quiz="${esc(q.id)}" data-class-name="${esc(c.name)}">
         <span class="tile-title">${esc(q.title)}</span><span class="caption">${esc(q.topic || "")}</span>
         <span class="tile-foot"><span class="caption num">${q.questions} questions</span><span class="tile-go">Start ${icon("next")}</span></span></button>`).join("")}</div>`
@@ -290,12 +363,12 @@ function renderQuizCards() {
     try { await loadQuiz(b.dataset.quiz); }
     catch (e) { b.insertAdjacentHTML("afterend", errBox(`${e.message}. Press Change and try again.`)); return; }
     $("#quizWho").textContent = `${LEARNER.name} · ${b.dataset.className}`;
-    showStep("#quizStep");
+    nav("/quiz");
     $("#quizQuestions")._pager?.show(0);
   })));
 }
-$("#changeWho").addEventListener("click", () => { showStep("#startStep"); $("#alias").focus(); });
-$("#backToQuizzes").addEventListener("click", () => { showStep("#pickStep"); $("[data-quiz]", $("#quizCards"))?.focus(); });
+$("#changeWho").addEventListener("click", () => nav("/"));
+$("#backToQuizzes").addEventListener("click", () => nav("/quizzes"));
 ["#alias", "#uid"].forEach((sel) => $(sel).addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); $("#startBtn").click(); } }));
 
 // ------------------------------------------------------------------ photo (#26) + recording (#30)
@@ -349,14 +422,32 @@ $("#submitBtn").addEventListener("click", (ev) => busy(ev.target, async () => {
     done();
     store.set("sr_last", JSON.stringify({ id: d.id, uid: LEARNER.student_uid }));
     $("#lookupId").value = d.id;
-    $("#submitOut").innerHTML = `<div class="success">Score: <b>${d.score}/${d.out_of}</b>. ${esc(d.message)}<br>
-      Your assessment ID: <code>${esc(d.id)}</code> (saved in this browser).</div>` + notices(d.notices);
-    showResults(d.id);
+    QUIZ_ID = null;                                     // Back from the next page cannot send the same quiz twice
+    SUBMITTED = d;
+    renderSubmitted(d);
+    try { await loadResults(d.id); } catch { CURRENT = null; }
+    nav("/submitted");
   } catch (e) { done(); routeUploadError(e, $("#submitOut")); }
 }));
+// After submitting: what was received and what happens next, on its own page.
+function renderSubmitted(d) {
+  $("#submittedView").innerHTML = `<h2>Your answers are in</h2>
+    <p class="purpose">Thank you. Here is what happens next.</p>
+    <div class="stats">${stat("First attempt score", `${d.score}/${d.out_of}`, "", { wide: true, sub: esc(d.message || "") })}</div>
+    ${notices(d.notices)}
+    <ol class="how-steps">
+      <li class="done"><span><b>You took the quiz.</b> Your answers, photo and recording are saved.</span></li>
+      <li><span><b>Your teacher checks your work.</b> The app suggests why an answer went wrong; your teacher checks every suggestion first.</span></li>
+      <li><span><b>Then follow your route.</b> Open your results to see your gaps, practise them, and take a second attempt.</span></li>
+    </ol>
+    <div class="id-box"><span class="caption">Your assessment ID (saved on this computer)</span><code>${esc(d.id)}</code>
+      <span class="caption">Keep it: it opens your results on any computer.</span></div>
+    <div class="row"><a class="button-link primary" href="#/results">See my results</a><a class="button-link" href="#/quizzes">Back to my quizzes</a></div>`;
+}
 
-// ------------------------------------------------------------------ learner results
+// ------------------------------------------------------------------ student results: a Home with the route, then one page per part
 $("#lookupBtn").addEventListener("click", () => showResults($("#lookupId").value.trim()));
+$("#lookupId").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); $("#lookupBtn").click(); } });
 let CURRENT = null;
 function explanationHtml(e, idx) {
   const steps = e.worked_steps || [];
@@ -389,88 +480,125 @@ function masteryHtml(m) {
     <p class="caption">Each question counts once. If an answer was shown to you, that question no longer counts towards mastery.</p>`;
 }
 const ID_RE = /^[a-f0-9]{32}$/;
+async function loadResults(id) {
+  const d = await api(`/api/learner/assessments/${enc(id)}`);
+  const same = CURRENT && CURRENT.id === id;
+  CURRENT = { id, data: d, lang: same ? CURRENT.lang : "en", flash: same ? CURRENT.flash : "",
+    route: (d.route || []).map((x) => ({ ...x })), justFixed: same ? CURRENT.justFixed : new Set() };
+  return CURRENT;
+}
 async function showResults(id) {
   id = (id || "").trim().toLowerCase();
+  const onResults = (location.hash.slice(1) || "/") === "/results";
   if (!ID_RE.test(id)) {
+    if (!onResults) nav("/results");
     fieldError($("#lookupId"), id ? "That isn't a valid ID. Paste the full 32-character code (numbers and letters a–f) from your confirmation."
                                   : "Paste your assessment ID first.");
     return;
   }
   clearFieldError($("#lookupId"));
-  const box = $("#results");
-  try {
-    const d = await api(`/api/learner/assessments/${encodeURIComponent(id)}`);
-    const lang = CURRENT && CURRENT.id === id ? CURRENT.lang : "en";
-    CURRENT = { id, lang, data: d, tab: CURRENT && CURRENT.id === id ? CURRENT.tab : null };
-    const fb = lang !== "en" && d.translations?.[lang] ? d.translations[lang] : d.feedback;
-    const audio = lang !== "en" && d.translations?.[lang] ? d.translations[lang].audio : d.audio;
-    let h = stepper(d.status, ["Submitted", "Teacher review", "Practice ready", "Second attempt"],
-                    (st) => ({ awaiting_review: 1, practice_review: 1, released: 2, reassessed: 3 }[st] ?? 0));
-    h += `<p>First attempt score <b>${d.score}/${d.out_of}</b></p>`;
-    if (d.status === "awaiting_review" || d.status === "practice_review") {
-      h += `<div class="notice">Your teacher is reviewing your work. Check back soon.</div>`;
-    }
-    // Released results come in three steps (tabs) instead of one long page: gaps, practice, second attempt.
-    let second = "";
-    if (d.status === "released") {
-      second += `<h3>Second attempt <span class="muted">(${esc(d.reassessment_quiz || "")}, mixed order)</span></h3>
-        <div class="questions" id="a2box">${answerInputs("a2", d.questions)}</div>
-        <button id="reassessBtn">Submit second attempt</button><div id="reOut"></div>`;
-    }
-    if (d.plan) second += renderPlan(d.plan, d.plan_audio);
-    if (d.recheck) {
-      second += `<h3>One-week re-check</h3>` + (d.recheck.open
-        ? `<div class="questions" id="rcbox">${answerInputs("rc", d.recheck.questions)}</div><button id="recheckBtn">Submit re-check</button><div id="rcOut"></div>`
-        : `<p class="muted">Opens on ${new Date(d.recheck.due * 1000).toLocaleDateString()} for ${esc(d.recheck.skills.join(", "))}.</p>`);
-    }
-    if (d.recheck_result) second += `<h3>Re-check result</h3>` + Object.entries(d.recheck_result).map(([sk, r]) =>
-      `<span class="chip ${r === "retained" ? "ok" : r === "relapsed" ? "bad" : "warn"}">${esc(sk)}: ${esc(r)}</span>`).join(" ");
-    if (d.learning_gaps) {
-      let gaps = `<p class="label-ai">${esc(d.ai_label)}</p>`;
-      gaps += `<div class="row"><span class="muted">Language:</span>
-        <button class="secondary small ${lang === "en" ? "on" : ""}" data-lang="en">English</button>
-        <button class="secondary small ${lang === "hi" ? "on" : ""}" data-lang="hi">हिंदी</button></div>`;
-      gaps += `<h3>Your learning gaps</h3>` + (d.learning_gaps.length ? d.learning_gaps.map((g) =>
-        `<div class="item"><b>${esc(g.skill)}</b><br>${esc(g.gap)}<br><span class="muted">Seen in: ${g.evidence.map((e) => `“${esc(e)}”`).join(", ")}</span></div>`).join("")
-        : `<div class="success">No learning gaps found in this attempt.</div>`);
-      if (fb?.explanations?.length) gaps += `<h3>Explanations</h3>` + fb.explanations.map(explanationHtml).join("");
-      if (fb) gaps += `<h3>Listen</h3>` + audioBlock(audio, fb.audio_script);
-      gaps += `<details><summary>Hindi fraction words</summary><table>${(d.glossary || []).map(([w, v]) => `<tr><td>${esc(w)}</td><td>${esc(v)}</td></tr>`).join("")}</table></details>`;
-      let practice = d.practice?.length ? `<p class="muted">One question at a time. Estimate first, then type or say your answer and check it.</p>
-        <div id="practiceList">${d.practice.map((p, i) => `<div class="item practice-item" data-pid="${esc(p.id)}" data-skill="${esc(p.skill_id)}">
-          <span class="chip">${esc(KIND_LABEL[p.kind] || "Practice")}</span>
-          <p><b>${i + 1}.</b> ${esc(p.text)}</p>
-          <div class="row"><span class="muted">First, estimate: the answer is</span>
-            <select data-est="${esc(p.id)}" aria-label="Estimate for question ${i + 1}"><option value="">choose…</option>${Object.entries(BAND_LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>
-          <div class="row"><input data-ans="${esc(p.id)}" id="ans_${esc(p.id)}" maxlength="20" placeholder="e.g. 3/4" aria-label="Your answer to question ${i + 1}">
-            <button class="secondary small" data-voice="${esc(p.id)}">${micLabel("Say it")}</button>
-            ${p.hints?.length ? `<button class="secondary small" data-hint="${esc(p.id)}">Hint 1 of ${p.hints.length}</button>` : ""}
-            <span id="pr_${esc(p.id)}"></span></div>
-          <ol class="hints" id="hints_${esc(p.id)}"></ol></div>`).join("")}</div><div id="practiceOut"></div>`
-        : emptyState("No practice yet", "Your teacher is preparing practice questions. Check back soon.");
-      practice += `<div id="masteryBox">${masteryHtml(d.mastery)}</div>`;
-      const steps = [["gaps", "1. Your gaps"], ["practice", "2. Practice"], ["second", d.status === "reassessed" ? "3. Your plan" : "3. Second attempt"]];
-      const tab = CURRENT.tab || (d.status === "reassessed" ? "second" : "gaps");
-      CURRENT.tab = tab;
-      CURRENT.route = (d.route || []).map((x) => ({ ...x }));
-      h += `<h3>Your route</h3><div id="routeBox">${routeHtml(CURRENT.route)}</div><div id="nextBox"></div>`;
-      h += subtabs(steps, tab, "Your results") +
-        `<div class="res-panel" data-panel="gaps"${tab === "gaps" ? "" : " hidden"}>${gaps}</div>` +
-        `<div class="res-panel" data-panel="practice"${tab === "practice" ? "" : " hidden"}>${practice}</div>` +
-        `<div class="res-panel" data-panel="second"${tab === "second" ? "" : " hidden"}>${second}</div>`;
-    } else h += second;
-    box.innerHTML = h;
-    wireResults(id, d, fb);
-  } catch (e) {
+  try { await loadResults(id); nav("/results"); }
+  catch (e) {
+    if (!onResults) nav("/results");
     if (/not found/i.test(e.message)) fieldError($("#lookupId"), "No assessment has this ID. Check for missing characters, or submit the quiz first.");
-    else box.innerHTML = errBox(e);
+    else fieldError($("#lookupId"), `${e.message}. Try again in a moment.`);
   }
+}
+function resultsPage(view, skill) {
+  showS("results");
+  const d = CURRENT?.data;
+  $("#lookupCard").hidden = !!d;
+  $("#resultsCard").hidden = !d;
+  if (!d) { if (view !== "home") redirect("/results"); return; }
+  if (view !== "home" && !d.learning_gaps) { redirect("/results"); return; }   // nothing to open before the teacher releases it
+  const lang = CURRENT.lang;
+  const fb = lang !== "en" && d.translations?.[lang] ? d.translations[lang] : d.feedback;
+  const audio = lang !== "en" && d.translations?.[lang] ? d.translations[lang].audio : d.audio;
+  const top = (title, purpose) => pageTop({ trail: [["Your results", "/results"]], title, purpose });
+  let h;
+  if (view === "home") { h = resultsHome(d); CURRENT.justFixed.clear(); CURRENT.flash = ""; }
+  else if (view === "gaps") h = top("Your gaps", "What went wrong, why, and how to fix it. Read this before you practise.") + gapsHtml(d, fb, audio, lang);
+  else if (view === "practice") {
+    const name = skill && CURRENT.route.find((x) => x.skill_id === skill)?.name;
+    h = top(name ? `Practise: ${name}` : "Practice", "Estimate first, then answer and check. Three right in a row fixes a skill.") + practiceHtml(d, skill);
+  } else h = top(d.status === "reassessed" ? "Your plan" : "Second attempt", d.status === "reassessed"
+    ? "How much you improved, and what to do next." : "The same skills in a new order. Take it when your practice is done.") + secondHtml(d);
+  $("#results").innerHTML = `<div class="${ENTER ? "enter" : ""}">${h}</div>`;
+  wireResults(CURRENT.id, d, fb, skill);
+}
+function resultsHome(d) {
+  const released = !!d.learning_gaps;
+  let h = pageTop({ title: "Your results", purpose: released ? "Follow your route from top to bottom. The highlighted stop is where you are now."
+    : "Your teacher is checking your work. Your route opens here when they finish." });
+  h += CURRENT.flash || "";
+  h += `<div id="routeBox">${routeHtml(journeyStops(d))}</div><div id="nextBox">${nextHtml(d)}</div>`;
+  if (released) {
+    const gapStops = CURRENT.route.filter((x) => ["detour", "waiting", "fixed"].includes(x.state));
+    const fixed = gapStops.filter((x) => x.state === "fixed").length, n = d.practice?.length || 0;
+    h += `<h3>Open a part of your results</h3>` + fcards(
+      fcard({ path: "/results/gaps", ic: "target", title: "Your gaps", desc: "What went wrong and why, with explanations you can read or listen to.",
+        meta: d.learning_gaps.length ? esc(plural(d.learning_gaps.length, "gap")) : "No gaps found" }),
+      fcard({ path: "/results/practice", ic: "pen", title: "Practice", desc: "Questions for each gap. Three right in a row fixes a skill.",
+        meta: n ? `${plural(n, "question")} · ${fixed} of ${plural(gapStops.length, "skill")} fixed` : "Your teacher is preparing questions" }),
+      fcard({ path: "/results/second", ic: "repeat", title: d.status === "reassessed" ? "Your plan" : "Second attempt",
+        desc: d.status === "reassessed" ? "How much you improved and what to do next." : "Answer the same skills again, in a new order, to show what you fixed.",
+        meta: d.status === "reassessed" && d.plan ? `Score ${arrow(d.plan.score_change)}` : "Open any time" }));
+  }
+  h += `<p class="caption">Not you? <a href="#/">Start again with your own student ID</a>.</p>`;
+  return h;
+}
+function gapsHtml(d, fb, audio, lang) {
+  let h = `<p class="label-ai">${esc(d.ai_label)}</p>`;
+  h += `<div class="row"><span class="muted">Language:</span>
+    <button class="secondary small ${lang === "en" ? "on" : ""}" data-lang="en">English</button>
+    <button class="secondary small ${lang === "hi" ? "on" : ""}" data-lang="hi">हिंदी</button></div>`;
+  h += `<h3>What went wrong</h3>` + (d.learning_gaps.length ? d.learning_gaps.map((g) =>
+    `<div class="item"><b>${esc(g.skill)}</b><br>${esc(g.gap)}<br><span class="muted">Seen in: ${g.evidence.map((e) => `“${esc(e)}”`).join(", ")}</span></div>`).join("")
+    : `<div class="success">No learning gaps found in this attempt.</div>`);
+  if (fb?.explanations?.length) h += `<h3>Explanations</h3>` + fb.explanations.map(explanationHtml).join("");
+  if (fb) h += `<h3>Listen</h3>` + audioBlock(audio, fb.audio_script);
+  h += `<details><summary>Hindi fraction words</summary><table>${(d.glossary || []).map(([w, v]) => `<tr><td>${esc(w)}</td><td>${esc(v)}</td></tr>`).join("")}</table></details>`;
+  return h + `<div class="row"><a class="button-link primary" href="#/results/practice">Go to practice</a></div>`;
+}
+function practiceHtml(d, skill) {
+  const items = (d.practice || []).filter((p) => !skill || p.skill_id === skill);
+  let h = skill ? `<p class="caption"><a href="#/results/practice">Show practice for every skill</a></p>` : "";
+  h += items.length ? `<div id="practiceList">${items.map((p, i) => `<div class="item practice-item" data-pid="${esc(p.id)}" data-skill="${esc(p.skill_id)}">
+      <span class="chip">${esc(KIND_LABEL[p.kind] || "Practice")}</span>
+      <p><b>${i + 1}.</b> ${esc(p.text)}</p>
+      <div class="row"><span class="muted">First, estimate: the answer is</span>
+        <select data-est="${esc(p.id)}" aria-label="Estimate for question ${i + 1}"><option value="">choose…</option>${Object.entries(BAND_LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>
+      <div class="row"><input data-ans="${esc(p.id)}" id="ans_${esc(p.id)}" maxlength="20" placeholder="e.g. 3/4" aria-label="Your answer to question ${i + 1}">
+        <button class="secondary small" data-voice="${esc(p.id)}">${micLabel("Say it")}</button>
+        ${p.hints?.length ? `<button class="secondary small" data-hint="${esc(p.id)}">Hint 1 of ${p.hints.length}</button>` : ""}
+        <span id="pr_${esc(p.id)}"></span></div>
+      <ol class="hints" id="hints_${esc(p.id)}"></ol></div>`).join("")}</div><div id="practiceOut"></div>`
+    : emptyState("No practice yet", "Your teacher is preparing practice questions. Check back soon.");
+  h += `<div id="practiceNext" aria-live="polite">${practiceNextHtml(skill)}</div>`;
+  return h + section("My progress on each skill", `<div id="masteryBox">${masteryHtml(d.mastery)}</div>`);
+}
+function secondHtml(d) {
+  let h = "";
+  if (d.status === "released") {
+    h += `<p class="caption">${esc(d.reassessment_quiz || "")} · questions in a mixed order</p>
+      <div class="questions" id="a2box">${answerInputs("a2", d.questions)}</div>
+      <button id="reassessBtn">Submit second attempt</button><div id="reOut"></div>`;
+  }
+  if (d.plan) h += renderPlan(d.plan, d.plan_audio);
+  if (d.recheck) {
+    h += `<h3>One-week re-check</h3>` + (d.recheck.open
+      ? `<div class="questions" id="rcbox">${answerInputs("rc", d.recheck.questions)}</div><button id="recheckBtn">Submit re-check</button><div id="rcOut"></div>`
+      : `<p class="muted">Opens on ${new Date(d.recheck.due * 1000).toLocaleDateString()} for ${esc(d.recheck.skills.join(", "))}.</p>`);
+  }
+  if (d.recheck_result) h += `<h3>Re-check result</h3>` + Object.entries(d.recheck_result).map(([sk, r]) =>
+    `<span class="chip ${r === "retained" ? "ok" : r === "relapsed" ? "bad" : "warn"}">${esc(sk)}: ${esc(r)}</span>`).join(" ");
+  return h;
 }
 function wireResults(id, d, fb) {
   const box = $("#results");
   (fb?.explanations || []).forEach((e, i) => {
-    const svg = SRMedia.drawVisual(e.visual);
-    if (svg) $(`#vis_${i}`).appendChild(svg);
+    const host = $(`#vis_${i}`), svg = host && SRMedia.drawVisual(e.visual);
+    if (svg) host.appendChild(svg);
   });
   $$("[data-reveal]", box).forEach((b) => b.addEventListener("click", () => { $(`#step_${b.dataset.reveal}`).hidden = false; b.remove(); }));
   $$("[data-speed]", box).forEach((b) => b.addEventListener("click", () => { const a = b.closest(".audio").querySelector("audio"); a.playbackRate = +b.dataset.speed; }));
@@ -484,10 +612,11 @@ function wireResults(id, d, fb) {
         return;
       }
     }
-    CURRENT.lang = lang; showResults(id);
+    CURRENT.lang = lang;
+    await loadResults(id); refresh();
   })));
   $$("[data-simplify]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
-    try { await api(`/api/learner/assessments/${id}/simplify`, { json: { skill_id: b.dataset.simplify } }); showResults(id); }
+    try { await api(`/api/learner/assessments/${id}/simplify`, { json: { skill_id: b.dataset.simplify } }); await loadResults(id); refresh(); }
     catch (e) { b.insertAdjacentHTML("afterend", errBox(e)); }
   })));
   $$("[data-teach]", box).forEach((b) => {
@@ -534,12 +663,8 @@ function wireResults(id, d, fb) {
       try { const was = rec.recording; await rec.toggle(); b.innerHTML = was ? micLabel("Say it") : STOP_LABEL; } catch { b.textContent = "No microphone"; }
     });
   });
-  // the three result steps
-  $$("[data-subtab]", box).forEach((t) => t.addEventListener("click", () => openStep(t.dataset.subtab)));
-  wireSubtabs(box, () => {});
   const list = $("#practiceList");
   if (list) practicePager(list, id);
-  renderNext(d);
   if ($("#a2box")) { wireQuestions($("#a2box")); pager($("#a2box"), { submit: $("#reassessBtn") }); }
   $("#reassessBtn")?.addEventListener("click", (ev) => busy(ev.target, async () => {
     if (!validateAnswers("a2", d.questions)) return;
@@ -547,13 +672,15 @@ function wireResults(id, d, fb) {
     const fd = new FormData(); fd.append("answers", JSON.stringify(answers)); fd.append("meta", JSON.stringify(meta));
     const done = progressNotes($("#reOut"), ["Sending your second attempt…", "Checking your answers against the key…",
       "Comparing with your first attempt…", "Updating your learning plan…", "Almost done - thank you for waiting."]);
-    try { const r = await api(`/api/learner/assessments/${id}/reassess`, { body: fd }); done(); $("#reOut").innerHTML = notices(r.notices); showResults(id); }
-    catch (e) { done(); $("#reOut").innerHTML = errBox(e); }
+    try {
+      const r = await api(`/api/learner/assessments/${id}/reassess`, { body: fd }); done();
+      await loadResults(id); CURRENT.flash = notices(r.notices); nav("/results");
+    } catch (e) { done(); $("#reOut").innerHTML = errBox(e); }
   }));
   if ($("#rcbox")) { wireQuestions($("#rcbox")); pager($("#rcbox"), { submit: $("#recheckBtn") }); }
   $("#recheckBtn")?.addEventListener("click", (ev) => busy(ev.target, async () => {
     const { answers } = collect("rc", d.recheck.questions);
-    try { await api(`/api/learner/assessments/${id}/recheck`, { json: { responses: answers } }); showResults(id); }
+    try { await api(`/api/learner/assessments/${id}/recheck`, { json: { responses: answers } }); await loadResults(id); nav("/results"); }
     catch (e) { $("#rcOut").innerHTML = errBox(e); }
   }));
 }
@@ -591,84 +718,102 @@ function practicePager(list, id) {
       $(`#pr_${CSS.escape(x.id)}`).innerHTML = (x.correct ? `${mark(true)}<span>Correct</span>` : `${mark(false)}<span>Answer: ${esc(x.answer)}</span>`) + good +
         (x.note ? ` <span class="caption">${esc(x.note)}</span>` : "");
     });
+    CURRENT.data.mastery = r.mastery;
     $("#masteryBox").innerHTML = masteryHtml(r.mastery);
     updateRoute(r.mastery);
   }));
   $$("[data-ans]", list).forEach((inp) => inp.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter") { ev.preventDefault(); $("#checkPractice").click(); }
   }));
-  list._pager = {
-    showSkill(sid) {                                     // the Next button jumps to an unanswered question of that skill
-      const open = items.findIndex((it) => it.dataset.skill === sid && !$("[data-ans]", it).value);
-      const any = items.findIndex((it) => it.dataset.skill === sid);
-      show(open >= 0 ? open : any >= 0 ? any : at);
-      $("[data-ans]", items[at])?.focus({ preventScroll: true });
-    },
-  };
   const firstOpen = items.findIndex((it) => !$("[data-ans]", it).value);
   show(firstOpen < 0 ? 0 : firstOpen);
 }
 
-// ---------- Signature: the student's route. Every skill is a stop, gaps are detours, and one button shows the next step.
-// Hick's law: one obvious main action; it hides when its step is already open, so two main buttons never compete.
-const ROUTE_NOTE = { secure: "Secure", fixed: "Fixed", detour: "Detour: practise this", checked: "Look at this with your teacher",
-  waiting: "Your teacher is adding questions" };
-const ROUTE_ICON = { secure: "check", fixed: "check", detour: "alert", waiting: "alert" };
+// ---------- Signature: the student's route, drawn like a metro line. Top to bottom: the quiz, one stop per gap,
+// the second attempt and the re-check. Done stops are filled and joined by a solid line; the stop you are at says
+// "You are here"; stops ahead are open circles on a dashed line. Hick's law: below it, ONE Continue button.
+const STOP_SR = { done: "Done.", current: "You are here.", todo: "Coming up.", wait: "Waiting for your teacher." };
+function journeyStops(d) {
+  const route = CURRENT.route || [];
+  const secure = route.filter((x) => x.state === "secure");
+  const stops = [{ state: "done", title: "Quiz taken", go: d.learning_gaps ? "/results/gaps" : null, detail: secure.map((x) => x.name),
+    note: `Score ${d.score}/${d.out_of}${secure.length ? ` · ${plural(secure.length, "skill")} already secure` : ""}` }];
+  if (!d.learning_gaps) {
+    return stops.concat([
+      { state: "current", title: "Your teacher checks your work", note: "Nothing to do yet. Come back later." },
+      { state: "todo", title: "Practise your gaps", note: "Opens after your teacher's review" },
+      { state: "todo", title: "Second attempt", note: "Show what you fixed" }]);
+  }
+  const gaps = route.filter((x) => ["detour", "waiting", "fixed", "checked"].includes(x.state));
+  gaps.forEach((x) => {
+    const empty = x.state === "waiting" || (x.state === "detour" && x.fresh_items === 0);
+    stops.push({ skill: x.skill_id, title: `Practise: ${x.name}`, label: `practise ${x.name}`, popped: CURRENT.justFixed.has(x.skill_id),
+      state: x.state === "fixed" ? "done" : x.state === "detour" && !empty ? "todo" : "wait",
+      note: x.state === "fixed" ? "Fixed: three right in a row" : empty ? "Your teacher is adding new questions"
+        : x.state === "checked" ? "Look at this with your teacher" : x.fresh_items != null ? `${plural(x.fresh_items, "question")} left` : "Practise this skill",
+      go: x.state === "checked" ? null : `/results/practice/${enc(x.skill_id)}` });
+  });
+  if (!gaps.length) stops.push({ state: "done", title: "No gaps to practise", note: "Every skill in this quiz is secure" });
+  const re = d.status === "reassessed";
+  stops.push({ state: re ? "done" : "todo", title: re ? "Second attempt and your plan" : "Second attempt", label: "take your second attempt", go: "/results/second",
+    note: re && d.plan ? `Score ${String(d.plan.score_change || "").replace("->", "→")}` : "Same skills, new order. Take it when you feel ready." });
+  if (d.recheck || d.recheck_result) {
+    stops.push({ state: d.recheck_result ? "done" : d.recheck?.open ? "todo" : "wait", title: "One-week re-check", label: "do your one-week re-check", go: "/results/second",
+      note: d.recheck_result ? "Done" : d.recheck?.open ? "Open now" : `Opens on ${new Date(d.recheck.due * 1000).toLocaleDateString()}` });
+  }
+  const here = stops.find((s) => s.state === "todo");
+  if (here) here.state = "current";
+  return stops;
+}
 function routeHtml(stops) {
   if (!stops?.length) return "";
-  return `<ol class="route-map paper" aria-label="Your route through the skills">${stops.map((x) => {
-    const left = x.state === "detour" && x.fresh_items != null ? ` · ${plural(x.fresh_items, "question")} left` : "";
-    return `<li class="stop ${x.state}" data-stop="${esc(x.skill_id)}"><span class="stop-dot" aria-hidden="true">${ROUTE_ICON[x.state] ? icon(ROUTE_ICON[x.state]) : ""}</span>
-      <span class="stop-text"><span class="stop-name">${esc(x.name)}</span><span class="stop-note">${esc(ROUTE_NOTE[x.state] || "")}${left}</span></span></li>`;
+  return `<ol class="metro" aria-label="Your route">${stops.map((s) => {
+    const name = s.go ? `<a href="#${esc(s.go)}">${esc(s.title)}</a>` : esc(s.title);
+    return `<li class="metro-stop ${s.state}${s.popped ? " just-fixed" : ""}"${s.state === "current" ? ' aria-current="step"' : ""}>
+      <span class="metro-dot" aria-hidden="true">${s.state === "done" ? icon("check") : ""}</span>
+      <span class="metro-text">${s.state === "current" ? `<span class="metro-here" aria-hidden="true">You are here</span>` : ""}
+        <span class="metro-name"><span class="visually-hidden">${STOP_SR[s.state]} </span>${name}</span><span class="metro-note">${esc(s.note)}</span>
+        ${s.detail?.length ? `<details class="metro-more"><summary>Show the secure skills</summary><ul>${s.detail.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></details>` : ""}</span></li>`;
   }).join("")}</ol>`;
 }
 function nextStep(d) {
-  const detour = (CURRENT.route || []).find((x) => x.state === "detour" && x.fresh_items !== 0);
-  if (detour && d.practice?.length) return { tab: "practice", skill: detour.skill_id, label: `Next: practise ${detour.name}` };
-  if (d.status === "released") return { tab: "second", label: "Next: take your second attempt" };
-  if (d.recheck?.open) return { tab: "second", label: "Next: do your one-week re-check" };
-  return null;
+  const s = journeyStops(d).find((x) => x.state === "current" && x.go);
+  return s ? { go: s.go, label: s.label } : null;
 }
-function renderNext(d) {
-  const box = $("#nextBox");
-  if (!box || !d) return;
+function nextHtml(d) {
   const n = nextStep(d);
-  if (!n) {
-    const waiting = (CURRENT.route || []).some((x) => x.state === "waiting");
-    box.innerHTML = `<div class="success"><span>${waiting ? "Your teacher is adding new questions for you. Check back soon."
-      : "You are on track. Nothing more to do right now."}</span></div>`;
-    return;
-  }
-  box.innerHTML = n.tab === CURRENT.tab ? ""
-    : `<button type="button" class="next-cta" data-next="${n.tab}">${esc(n.label)} ${icon("next")}</button>`;
-  $("[data-next]", box)?.addEventListener("click", () => openStep(n.tab, n.skill));
+  if (n) return `<a class="next-cta" href="#${esc(n.go)}"><span>Continue: ${esc(n.label)}</span>${icon("next")}</a>`;
+  if (!d.learning_gaps) return "";
+  const waiting = CURRENT.route.some((x) => x.state === "waiting" || (x.state === "detour" && x.fresh_items === 0));
+  return `<div class="success"><span>${waiting ? "Your teacher is adding new questions for you. Check back soon."
+    : "You are on track. Nothing more to do right now."}</span></div>`;
 }
-function openStep(tab, skill) {
-  const box = $("#results");
-  CURRENT.tab = tab;
-  $$("[data-subtab]", box).forEach((x) => x.setAttribute("aria-selected", String(x.dataset.subtab === tab)));
-  $$(".res-panel", box).forEach((pnl) => { pnl.hidden = pnl.dataset.panel !== tab; });
-  if (skill) $("#practiceList")?._pager?.showSkill(skill);
-  renderNext(CURRENT.data);
-  if (skill) $(".subtabs", box)?.scrollIntoView({ block: "start", behavior: "smooth" });
+// On a practice page: once the skill (or every skill) is fixed, say so and offer the next step on the route.
+function practiceNextHtml(skill) {
+  const gaps = CURRENT.route.filter((x) => ["detour", "waiting", "fixed"].includes(x.state) && (!skill || x.skill_id === skill));
+  if (!gaps.length || !gaps.every((x) => x.state === "fixed")) return "";
+  return `<div class="success"><span>${skill ? "Skill fixed: three right in a row. Well done!" : "Every skill fixed. Well done!"}</span></div>${nextHtml(CURRENT.data)}`;
 }
 function updateRoute(mastery) {
-  if (!CURRENT.route) return;
-  const before = Object.fromEntries(CURRENT.route.map((x) => [x.skill_id, x.state]));
+  if (!CURRENT?.route) return;
   CURRENT.route.forEach((x) => {
     const m = mastery?.[x.skill_id];
     if (!m || !["detour", "waiting", "fixed"].includes(x.state)) return;
+    const was = x.state;
     x.state = m.mastered ? "fixed" : m.out_of_items ? "waiting" : "detour";
     x.fresh_items = m.fresh_items;
+    if (was !== "fixed" && x.state === "fixed") CURRENT.justFixed.add(x.skill_id);   // follow-through: pops in on the route
   });
-  $("#routeBox").innerHTML = routeHtml(CURRENT.route);
-  CURRENT.route.forEach((x) => {                         // follow-through: a detour that just became fixed pops in
-    if (before[x.skill_id] !== "fixed" && x.state === "fixed") $(`[data-stop="${CSS.escape(x.skill_id)}"]`)?.classList.add("just-fixed");
-  });
-  renderNext(CURRENT.data);
+  const box = $("#practiceNext");
+  if (box) box.innerHTML = practiceNextHtml(location.hash.split("/results/practice/")[1] ? decodeURIComponent(location.hash.split("/results/practice/")[1]) : null);
 }
 async function refreshMastery(id) {
-  try { const d = await api(`/api/learner/assessments/${id}`); $("#masteryBox").innerHTML = masteryHtml(d.mastery); } catch {}
+  try {
+    const d = await api(`/api/learner/assessments/${id}`);
+    CURRENT.data.mastery = d.mastery;
+    if ($("#masteryBox")) $("#masteryBox").innerHTML = masteryHtml(d.mastery);
+    updateRoute(d.mastery);
+  } catch {}
 }
 const arrow = (t) => esc(String(t || "").replace("->", "→"));
 function renderPlan(plan, audio, { title = true } = {}) {
@@ -691,7 +836,9 @@ $("#pinBtn").addEventListener("click", async () => {
     $("#signinCard").hidden = true;
     $("#instrBody").hidden = false;
     renderConfig();
-    goClasses();
+    const to = T.after || "/t";
+    T.after = null;
+    nav(to);
   } catch (e) {
     PIN = "";
     $("#pinState").textContent = "";
@@ -702,36 +849,39 @@ $("#pinBtn").addEventListener("click", async () => {
 });
 $("#pin").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); $("#pinBtn").click(); } });
 // reload, so no student's name or mark stays in the page (hidden content is still readable in developer tools)
-$("#signOut").addEventListener("click", () => { PIN = ""; location.reload(); });
+$("#signOut").addEventListener("click", () => { PIN = ""; history.replaceState(null, "", `${location.pathname}#/t`); location.reload(); });
 
 // ------------------------------------------------------------------ teacher: pages
-// One page at a time: Classes -> a class (quizzes, students) -> a student (tabs). Review, Insights and Settings are their own pages.
-const T = { classId: null, classTab: "quizzes", quizFilter: null, cls: null, rows: [], student: null, insTab: "heat" };
+// Home -> a feature page -> its parts, one page each, every page with its address, Back and a one-line purpose.
+const T = { after: null, from: null, student: null };
 let CLASSES = [];
 let TREE = null;                                     // skill tree of the quiz the open attempt belongs to
-const PAGES = ["classes", "review", "class", "student", "insights", "settings"];
-function showPage(page, nav = page) {
-  PAGES.forEach((p) => { $(`#page-${p}`).hidden = p !== page; });
-  $$(".t-nav[data-page]").forEach((b) => { if (b.dataset.page === nav) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-  window.scrollTo({ top: 0 });
+const HOME = [["Home", "/t"]];
+function showT(id) { $$(".t-page").forEach((p) => { p.hidden = p.id !== `page-${id}`; }); }
+function tView(html) { $("#page-view").innerHTML = `<div class="view${ENTER ? " enter" : ""}">${html}</div>`; showT("view"); }
+function markNav(path) {
+  let best = null;
+  $$(".t-nav[data-path]").forEach((b) => {
+    const p = b.dataset.path;
+    if ((path === p || path.startsWith(`${p}/`)) && (!best || p.length > best.dataset.path.length)) best = b;
+  });
+  $$(".t-nav[data-path]").forEach((b) => { if (b === best) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
 }
-const go = (page, arg) => ({ classes: goClasses, review: goReview, insights: goInsights, settings: goSettings })[page](arg);
-$$(".t-nav[data-page]").forEach((b) => b.addEventListener("click", () => go(b.dataset.page)));
+$$(".t-nav[data-path]").forEach((b) => b.addEventListener("click", () => { T.from = null; nav(b.dataset.path); }));
+// a student opened from the review queue goes back to the queue; opened from a class, back to the class
+document.addEventListener("click", (ev) => { const a = ev.target.closest?.("a[data-from]"); if (a) T.from = a.dataset.from; });
+const tError = (trail, title, e) => tView(pageTop({ trail, title }) + errBox(`${e.message || e}. Refresh the page to try again.`));
 
-const backBtn = (label, attr) => `<button type="button" class="secondary small back" ${attr}>${icon("back")}<span>${esc(label)}</span></button>`;
-const pageHead = (title, caption = "", action = "") =>
-  `<div class="page-head"><div><h2>${title}</h2>${caption ? `<p class="caption">${caption}</p>` : ""}</div>${action}</div>`;
 const fig = (label, value, tone = "") => `<span class="fig"><span class="fig-label">${esc(label)}</span><span class="fig-value num${tone ? ` ${tone}` : ""}">${value}</span></span>`;
 const avg10 = (v) => (v == null ? "—" : `${v}/10`);
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const subtabs = (items, current, label) => `<div class="subtabs" role="tablist" aria-label="${esc(label)}">${items.map(([id, text, count]) =>
-  `<button type="button" role="tab" class="subtab" data-subtab="${id}" aria-selected="${id === current}">${esc(text)}${count ? ` <span class="badge num">${count}</span>` : ""}</button>`).join("")}</div>`;
 const WAITING = ["awaiting_review", "practice_review"];
 const statusChip = (st) => `<span class="chip${WAITING.includes(st) ? " warn" : ""}">${esc(STATUS[st] || st)}</span>`;
+const toReview = (c) => c.waiting + (c.needs_practice || 0);
 
 async function refreshClasses() {
   CLASSES = await api("/api/instructor/classes");
-  const n = CLASSES.reduce((t, c) => t + c.waiting + (c.needs_practice || 0), 0);
+  const n = CLASSES.reduce((t, c) => t + toReview(c), 0);
   $("#reviewCount").textContent = n || "";
   $("#reviewCount").hidden = !n;
   $("#reviewCount").setAttribute("aria-label", `${plural(n, "submission")} waiting`);
@@ -739,89 +889,102 @@ async function refreshClasses() {
   return CLASSES;
 }
 
-// ---------- Classes: one card per class
-async function goClasses() {
-  const el = $("#page-classes");
-  try { await refreshClasses(); } catch (e) { el.innerHTML = errBox(e); showPage("classes"); return; }
-  el.innerHTML = pageHead("Your classes", "Pick a class to see its quizzes and students.", `<button type="button" class="secondary" data-go="settings">New class</button>`) +
-    (CLASSES.length ? `<div class="tiles">${CLASSES.map((c) => `<button type="button" class="tile" data-class="${esc(c.id)}">
-      <span class="tile-top"><span class="tile-title">${esc(c.name)}</span>${c.waiting + (c.needs_practice || 0) ? `<span class="badge">${c.waiting + (c.needs_practice || 0)} to review</span>` : ""}</span>
-      <span class="caption">${c.open ? "Open to any student ID" : `${plural(c.roster_size, "student")} on the class list`}</span>
-      <span class="figs">${fig("Quizzes", c.quiz_count)}${fig("Submitted", c.submitted)}${fig("Average", avg10(c.average))}</span></button>`).join("")}</div>`
-      : emptyState("No classes yet", "Create a class in Settings, then ask your students to open the Student page."));
-  $$("[data-class]", el).forEach((b) => b.addEventListener("click", () => { T.quizFilter = null; goClass(b.dataset.class, "quizzes"); }));
-  $$("[data-go]", el).forEach((b) => b.addEventListener("click", () => goSettings({ focus: "#newClassName" })));
-  showPage("classes");
-}
+// ---------- Home: one card per thing a teacher does
+route("/t", async () => {
+  try { await refreshClasses(); } catch (e) { tError([], "Teacher home", e); return; }
+  const waiting = CLASSES.reduce((t, c) => t + toReview(c), 0);
+  tView(pageTop({ title: "Teacher home", purpose: "Choose what you want to do. Each card opens its own page, and every page starts by saying what it is for." }) + fcards(
+    fcard({ path: "/t/review", ic: "clipboard", title: "Review student work", primary: waiting > 0, badge: waiting || "",
+      desc: "Check what the AI found in each student's answers, approve the practice questions, then release them to the student.",
+      meta: waiting ? `<span class="tone-warn">${plural(waiting, "submission")} waiting for you</span>` : "Nothing waiting right now" }),
+    fcard({ path: "/t/classes", ic: "grid", title: "My classes", desc: "Each class with its quizzes and students. Open a student to see marks, gaps and progress.",
+      meta: plural(CLASSES.length, "class", "classes") }),
+    fcard({ path: "/t/insights", ic: "chart", title: "Class insights", desc: "Which skills a class is missing, where you disagreed with the AI, and how much AI was used." }),
+    fcard({ path: "/t/setup", ic: "sliders", title: "Set up classes and quizzes", desc: "Create a class, add its list of student IDs, add quizzes, or change the questions." }),
+    fcard({ path: "/t/help", ic: "help", title: "How SkillRoute works", desc: "The four steps from a quiz to a fixed skill, what the AI does, and what you decide." })));
+});
 
-// ---------- One class: Quizzes tab, then Students tab
-async function goClass(cid, tab = T.classTab) {
-  T.classId = cid; T.classTab = tab;
-  const el = $("#page-class");
-  try {
-    [T.cls, T.rows] = await Promise.all([api(`/api/instructor/classes/${encodeURIComponent(cid)}`),
-      api(`/api/instructor/assessments?class_id=${encodeURIComponent(cid)}`)]);
-  } catch (e) { el.innerHTML = backBtn("All classes", 'data-back="classes"') + errBox(e); wireBack(el); showPage("class", "classes"); return; }
-  renderClass();
-  showPage("class", "classes");
+// ---------- Review queue: everything waiting for the teacher, across classes
+const studentPath = (cid, key) => `/t/classes/${enc(cid)}/students/${enc(key)}`;
+route("/t/review", async () => {
+  let rows;
+  try { [rows] = await Promise.all([api("/api/instructor/assessments"), refreshClasses()]); }
+  catch (e) { tError(HOME, "Review student work", e); return; }
+  // reviews first (most urgent first), then students stuck in practice who need new questions approved
+  const stuck = (r) => !WAITING.includes(r.status) && (r.needs_practice || []).length > 0;
+  const waiting = rows.filter((r) => WAITING.includes(r.status) || stuck(r))
+    .sort((a, b) => (stuck(a) - stuck(b)) || (b.attention - a.attention) || (a.created - b.created));
+  tView(pageTop({ trail: HOME, title: "Review student work", purpose: "Work waiting for you, most urgent first. Open one: each review takes four short steps, and nothing reaches the student until you release it." }) +
+    (waiting.length ? `<div class="tiles">${waiting.map((r) => `<a class="tile" data-from="review" href="#${esc(studentPath(r.class_id, r.student_uid || `name:${r.learner_alias}`))}/review/${esc(r.id)}${stuck(r) ? "/3" : ""}">
+      <span class="tile-top"><span class="tile-title">${esc(r.learner_alias)}</span>${stuck(r) ? '<span class="chip warn">Needs new practice</span>' : statusChip(r.status)}</span>
+      <span class="caption">${esc(r.class_name)} · ${esc(r.quiz_title)}${r.student_uid ? ` · <span class="num">${esc(r.student_uid)}</span>` : ""}</span>
+      <span class="figs">${fig("First attempt", esc(r.score))}${stuck(r) ? fig("Stuck on", esc(r.needs_practice.join(", "))) : fig("Attention", r.status === "awaiting_review" ? attention(r.attention) : "—")}${fig("Submitted", fmtDate(r.created))}</span></a>`).join("")}</div>`
+      : emptyState("Nothing to review", "New submissions appear here. Ask students to take a quiz, then come back.")));
+});
+
+// ---------- Classes -> one class -> its quizzes or its students
+const CLASSES_TRAIL = [...HOME, ["My classes", "/t/classes"]];
+route("/t/classes", async () => {
+  try { await refreshClasses(); } catch (e) { tError(HOME, "My classes", e); return; }
+  tView(pageTop({ trail: HOME, title: "My classes", purpose: "Pick a class to see its quizzes and students.", action: `<a class="button-link" href="#/t/setup/create">${icon("plus")}<span>New class</span></a>` }) +
+    (CLASSES.length ? `<div class="tiles">${CLASSES.map((c) => `<a class="tile" href="#/t/classes/${esc(enc(c.id))}">
+      <span class="tile-top"><span class="tile-title">${esc(c.name)}</span>${toReview(c) ? `<span class="badge">${toReview(c)} to review</span>` : ""}</span>
+      <span class="caption">${c.open ? "Open to any student ID" : `${plural(c.roster_size, "student")} on the class list`}</span>
+      <span class="figs">${fig("Quizzes", c.quiz_count)}${fig("Submitted", c.submitted)}${fig("Average", avg10(c.average))}</span></a>`).join("")}</div>`
+      : emptyState("No classes yet", "Create a class under Set up, then ask your students to open the Student page.")));
+});
+async function loadClass(cid) {
+  const [c, rows] = await Promise.all([api(`/api/instructor/classes/${enc(cid)}`), api(`/api/instructor/assessments?class_id=${enc(cid)}`)]);
+  return { c, rows, base: `/t/classes/${enc(cid)}`, trail: [...CLASSES_TRAIL, [c.name, `/t/classes/${enc(cid)}`]] };
 }
-function renderClass() {
-  const c = T.cls, el = $("#page-class");
-  const rows = T.quizFilter ? T.rows.filter((r) => r.quiz_id === T.quizFilter) : T.rows;
-  const students = groupStudents(rows);
-  const seen = new Set(students.map((s) => s.uid));
-  const idle = (c.roster || []).filter((uid) => !seen.has(uid));
-  let h = backBtn("All classes", 'data-back="classes"');
-  h += pageHead(esc(c.name), `${c.open ? "Open to any student ID" : `${plural(c.roster_size, "student")} on the class list`} · ${plural(c.quiz_count, "quiz", "quizzes")}`,
-    `<button type="button" class="secondary" data-edit="${esc(c.id)}">Edit class</button>`);
-  h += subtabs([["quizzes", "Quizzes"], ["students", "Students"]], T.classTab, "Class");
-  if (T.classTab === "quizzes") {
-    h += c.quizzes.length ? `<div class="tiles">${c.quizzes.map((q) => `<button type="button" class="tile" data-quiz="${esc(q.id)}">
+route("/t/classes/:cid", async (cid) => {
+  let k; try { k = await loadClass(cid); } catch (e) { tError(CLASSES_TRAIL, "Class", e); return; }
+  const { c, rows, base } = k, students = groupStudents(rows);
+  const waiting = rows.filter((r) => WAITING.includes(r.status) || (r.needs_practice || []).length).length;
+  tView(pageTop({ trail: CLASSES_TRAIL, title: c.name, purpose: `${c.open ? "Open to any student ID" : `${plural(c.roster_size, "student")} on the class list`}. Open its students or quizzes below.` }) +
+    `<div class="stats">${stat("Students who took a quiz", students.length)}${stat("Quizzes", c.quiz_count)}${stat("Waiting for review", waiting, waiting ? "warn" : "ok")}</div>` + fcards(
+      fcard({ path: `${base}/students`, ic: "users", title: "Students", desc: "Every student's marks, gaps and progress, most urgent first.", primary: waiting > 0,
+        meta: students.length ? `${plural(students.length, "student")}${waiting ? ` · <span class="tone-warn">${waiting} waiting</span>` : ""}` : "No submissions yet" }),
+      fcard({ path: `${base}/quizzes`, ic: "file", title: "Quizzes", desc: "The quizzes this class can take. Open one to see who took it and how they did.", meta: plural(c.quiz_count, "quiz", "quizzes") }),
+      fcard({ path: `/t/setup/quiz/${enc(cid)}`, ic: "plus", title: "Add a quiz", desc: "Give this class another quiz, with the default fractions content or your own files." }),
+      fcard({ path: `/t/setup/edit/${enc(cid)}`, ic: "edit", title: "Edit class", desc: "Change the class name or its list of student IDs." })));
+});
+route("/t/classes/:cid/quizzes", async (cid) => {
+  let k; try { k = await loadClass(cid); } catch (e) { tError(CLASSES_TRAIL, "Quizzes", e); return; }
+  const { c, base, trail } = k;
+  tView(pageTop({ trail, title: "Quizzes", purpose: `The quizzes students in ${c.name} can take. Open a quiz to see only the students who took it.`,
+    action: `<a class="button-link" href="#/t/setup/quiz/${esc(enc(cid))}">${icon("plus")}<span>Add a quiz</span></a>` }) +
+    (c.quizzes.length ? `<div class="tiles">${c.quizzes.map((q) => `<a class="tile" href="#${esc(base)}/quizzes/${esc(enc(q.id))}">
       <span class="tile-top"><span class="tile-title">${esc(q.title)}</span></span>
       <span class="caption">${esc(q.topic || "")} · ${plural(q.questions, "question")}</span>
-      <span class="figs">${fig("Submitted", q.submitted)}${fig("Average", avg10(q.average))}${fig("Waiting", q.waiting, q.waiting ? "tone-warn" : "")}</span></button>`).join("")}</div>
-      <p class="caption">Open a quiz to see only the students who took it.</p>`
-      : emptyState("No quizzes yet", "Add a quiz to this class in Settings. Students see it as soon as you add it.");
-  } else {
-    if (T.quizFilter) {
-      const q = c.quizzes.find((x) => x.id === T.quizFilter);
-      h += `<div class="filter-bar"><span>Showing students who took <b>${esc(q?.title || "this quiz")}</b></span><button type="button" class="secondary small" id="clearFilter">Show all quizzes</button></div>`;
-    }
-    h += students.length || idle.length
-      ? `<div class="tiles">${students.map((s) => `<button type="button" class="tile" data-student="${esc(s.key)}">
-        <span class="tile-top"><span class="tile-title">${esc(s.name)}</span>${statusChip(s.latest.status)}</span>
-        <span class="caption">${s.uid ? `Student ID <span class="num">${esc(s.uid)}</span>` : "No student ID"}${s.items.length > 1 ? ` · ${s.items.length} attempts` : ""}</span>
-        <span class="figs">${fig("First attempt", esc(s.latest.score))}${fig("Second", s.latest.score2 ? esc(s.latest.score2) : "—")}${s.attention ? fig("Attention", attention(s.attention)) : fig("Last active", fmtDate(s.last))}</span>
-        ${studentAlerts(s) ? `<span class="tile-alerts">${studentAlerts(s)}</span>` : ""}</button>`).join("")}${
-        idle.map((uid) => `<div class="tile idle"><span class="tile-title num">${esc(uid)}</span><span class="caption">Not started yet</span></div>`).join("")}</div>`
-      : emptyState("No students yet", "Ask students to open the Student page, enter their name and student ID, and pick a quiz. They appear here, most urgent first.");
-  }
-  el.innerHTML = h;
-  wireBack(el);
-  wireSubtabs(el, (tab) => { T.classTab = tab; renderClass(); });
-  $$("[data-quiz]", el).forEach((b) => b.addEventListener("click", () => { T.quizFilter = b.dataset.quiz; T.classTab = "students"; renderClass(); }));
-  $("#clearFilter")?.addEventListener("click", () => { T.quizFilter = null; renderClass(); });
-  $$("[data-student]", el).forEach((b) => b.addEventListener("click", () => openStudent(T.classId, b.dataset.student)));
-  $$("[data-edit]", el).forEach((b) => b.addEventListener("click", () => goSettings({ cid: b.dataset.edit, focus: "#editClassName" })));
+      <span class="figs">${fig("Submitted", q.submitted)}${fig("Average", avg10(q.average))}${fig("Waiting", q.waiting, q.waiting ? "tone-warn" : "")}</span></a>`).join("")}</div>`
+      : emptyState("No quizzes yet", "Add a quiz to this class. Students see it as soon as you add it.")));
+});
+function studentTiles(students, cid, idle = []) {
+  return students.length || idle.length
+    ? `<div class="tiles">${students.map((s) => `<a class="tile" data-from="class" href="#${esc(studentPath(cid, s.key))}">
+      <span class="tile-top"><span class="tile-title">${esc(s.name)}</span>${statusChip(s.latest.status)}</span>
+      <span class="caption">${s.uid ? `Student ID <span class="num">${esc(s.uid)}</span>` : "No student ID"}${s.items.length > 1 ? ` · ${s.items.length} attempts` : ""}</span>
+      <span class="figs">${fig("First attempt", esc(s.latest.score))}${fig("Second", s.latest.score2 ? esc(s.latest.score2) : "—")}${s.attention ? fig("Attention", attention(s.attention)) : fig("Last active", fmtDate(s.last))}</span>
+      ${studentAlerts(s) ? `<span class="tile-alerts">${studentAlerts(s)}</span>` : ""}</a>`).join("")}${
+      idle.map((uid) => `<div class="tile idle"><span class="tile-title num">${esc(uid)}</span><span class="caption">Not started yet</span></div>`).join("")}</div>`
+    : emptyState("No students yet", "Ask students to open the Student page, enter their name and student ID, and pick a quiz. They appear here, most urgent first.");
 }
-function wireSubtabs(el, onPick) {
-  $$("[data-subtab]", el).forEach((b) => b.addEventListener("click", () => onPick(b.dataset.subtab)));
-  // arrow keys move between tabs, as in any tab list
-  $$("[role=tablist]", el).forEach((list) => list.addEventListener("keydown", (ev) => {
-    if (!["ArrowLeft", "ArrowRight"].includes(ev.key)) return;
-    const tabs = $$("[role=tab]", list), i = tabs.indexOf(document.activeElement);
-    if (i < 0) return;
-    tabs[(i + (ev.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length].focus();
-  }));
-}
-function wireBack(el) {
-  $$("[data-back]", el).forEach((b) => b.addEventListener("click", () => {
-    const to = b.dataset.back;
-    if (to === "classes") goClasses();
-    else if (to === "review") goReview();
-    else goClass(T.classId, "students");
-  }));
-}
+route("/t/classes/:cid/quizzes/:qid", async (cid, qid) => {
+  let k; try { k = await loadClass(cid); } catch (e) { tError(CLASSES_TRAIL, "Quiz", e); return; }
+  const { c, rows, base, trail } = k, q = c.quizzes.find((x) => x.id === qid);
+  if (!q) { redirect(`${base}/quizzes`); return; }
+  tView(pageTop({ trail: [...trail, ["Quizzes", `${base}/quizzes`]], title: q.title, purpose: "The students who took this quiz, most urgent first. Open one to review their work." }) +
+    `<div class="stats">${stat("Submitted", q.submitted)}${stat("Average", avg10(q.average))}${stat("Waiting for review", q.waiting, q.waiting ? "warn" : "ok")}</div>` +
+    studentTiles(groupStudents(rows.filter((r) => r.quiz_id === qid)), cid));
+});
+route("/t/classes/:cid/students", async (cid) => {
+  let k; try { k = await loadClass(cid); } catch (e) { tError(CLASSES_TRAIL, "Students", e); return; }
+  const { c, rows, trail } = k, students = groupStudents(rows);
+  const seen = new Set(students.map((s) => s.uid));
+  tView(pageTop({ trail, title: "Students", purpose: `Everyone in ${c.name}, most urgent first. Open a student to review their work and follow their progress.` }) +
+    studentTiles(students, cid, (c.roster || []).filter((uid) => !seen.has(uid))));
+});
 
 // One card per student (by student ID). Older submissions without an ID are grouped by name.
 function groupStudents(rows) {
@@ -845,45 +1008,22 @@ function studentAlerts(s) {
   return `${s.flags ? `<span class="flag tone-bad">${icon("alert")}${plural(s.flags, "injection flag")}</span>` : ""}${s.stuck.length ? `<span class="flag tone-warn">Stuck on ${esc(s.stuck.join(", "))}</span>` : ""}${s.recheck ? '<span class="flag">Re-check due</span>' : ""}`;
 }
 
-// ---------- Review queue: everything waiting for the teacher, across classes
-async function goReview() {
-  const el = $("#page-review");
+// ---------- One student: a Home with the next step, then Review, Skill route, Practice and history, Attempts (one page each)
+const SP = "/t/classes/:cid/students/:key";
+async function withStudent(cid, key, draw) {
   let rows;
-  try { [rows] = await Promise.all([api("/api/instructor/assessments"), refreshClasses()]); }
-  catch (e) { el.innerHTML = errBox(e); showPage("review"); return; }
-  // reviews first (most urgent first), then students stuck in practice who need new questions approved
-  const stuck = (r) => !WAITING.includes(r.status) && (r.needs_practice || []).length > 0;
-  const waiting = rows.filter((r) => WAITING.includes(r.status) || stuck(r))
-    .sort((a, b) => (stuck(a) - stuck(b)) || (b.attention - a.attention) || (a.created - b.created));
-  el.innerHTML = pageHead("Review queue", "Work waiting for you, most urgent first. Each review takes four short steps.") +
-    (waiting.length ? `<div class="tiles">${waiting.map((r) => `<button type="button" class="tile" data-row="${esc(r.id)}">
-      <span class="tile-top"><span class="tile-title">${esc(r.learner_alias)}</span>${stuck(r) ? '<span class="chip warn">Needs new practice</span>' : statusChip(r.status)}</span>
-      <span class="caption">${esc(r.class_name)} · ${esc(r.quiz_title)}${r.student_uid ? ` · <span class="num">${esc(r.student_uid)}</span>` : ""}</span>
-      <span class="figs">${fig("First attempt", esc(r.score))}${stuck(r) ? fig("Stuck on", esc(r.needs_practice.join(", "))) : fig("Attention", r.status === "awaiting_review" ? attention(r.attention) : "—")}${fig("Submitted", fmtDate(r.created))}</span></button>`).join("")}</div>`
-      : emptyState("Nothing to review", "New submissions appear here. Ask students to take a quiz, then come back."));
-  $$("[data-row]", el).forEach((b) => b.addEventListener("click", () => {
-    const r = waiting.find((x) => x.id === b.dataset.row);
-    openStudent(r.class_id, r.student_uid || `name:${r.learner_alias}`, { tab: "review", aid: r.id, from: "review", wiz: stuck(r) ? 2 : null });
-  }));
-  showPage("review");
-}
-
-// ---------- One student: own page with Back and tabs
-async function openStudent(classId, key, { tab = "overview", aid = null, from = "class", wiz = null } = {}) {
-  let rows;
-  try { rows = await api(`/api/instructor/assessments?class_id=${encodeURIComponent(classId)}`); } catch (e) { $("#page-student").innerHTML = errBox(e); return; }
+  try { rows = await api(`/api/instructor/assessments?class_id=${enc(cid)}`); } catch (e) { tError(CLASSES_TRAIL, "Student", e); return; }
   const s = groupStudents(rows).find((x) => x.key === key);
-  if (!s) { goClass(classId); return; }
-  T.classId = classId;
-  T.student = { classId, key, s, from, tab, aid: aid || s.items[0].id, wiz, all: [] };
-  await reloadStudent();
-  showPage("student", from === "review" ? "review" : "classes");
-}
-async function reloadStudent(wiz) {
-  const S = T.student;
-  S.all = await Promise.all(S.s.items.map((r) => api(`/api/instructor/assessments/${r.id}`)));
-  if (wiz !== undefined) S.wiz = wiz;
-  renderStudent();
+  if (!s) { redirect(`/t/classes/${enc(cid)}/students`); return; }
+  let all;
+  try { all = await Promise.all(s.items.map((r) => api(`/api/instructor/assessments/${r.id}`))); } catch (e) { tError(CLASSES_TRAIL, s.name, e); return; }
+  const prev = T.student?.key === key && T.student?.classId === cid ? T.student : {};
+  const S = T.student = { classId: cid, key, s, all, base: studentPath(cid, key), lastView: prev.lastView };
+  S.trail = T.from === "review" ? [...HOME, ["Review student work", "/t/review"]]
+    : [...CLASSES_TRAIL, [all[0].class_name || "Class", `/t/classes/${enc(cid)}`], ["Students", `/t/classes/${enc(cid)}/students`]];
+  S.inner = [...S.trail, [s.name, S.base]];
+  TREE = all[0].skill_tree || CONFIG?.skill_tree;
+  draw(S);
   refreshClasses().catch(() => {});
 }
 function todoCount(a) {
@@ -891,58 +1031,74 @@ function todoCount(a) {
   if (a.status === "practice_review") return (a.practice || []).filter((p) => p.status === "pending").length || 1;
   return 0;
 }
-function renderStudent() {
-  const S = T.student, s = S.s, latest = S.all[0];
-  const a = S.all.find((x) => x.id === S.aid) || latest;
-  TREE = a.skill_tree || CONFIG?.skill_tree;
-  const el = $("#page-student");
-  let h = backBtn(S.from === "review" ? "Review queue" : latest.class_name || "Class", `data-back="${S.from === "review" ? "review" : "class"}"`);
-  h += pageHead(esc(s.name), `${s.uid ? `Student ID <span class="num">${esc(s.uid)}</span> · ` : ""}${esc(latest.class_name || "")} · ${plural(S.all.length, "attempt")}`);
-  h += subtabs([["overview", "Overview"], ["route", "Skill route"], ["review", "Review", todoCount(a)], ["history", "Practice and history"]], S.tab, "Student report");
-  const panel = ({ overview: studentOverview, route: studentRoute, review: reviewWizard, history: studentHistory })[S.tab](a);
-  // staging: fade in only when the view really changes (tab, review step, attempt), not after every approve click
-  const view = `${S.tab}|${S.wiz}|${a.id}`, changed = view !== S.lastView;
-  S.lastView = view;
-  h += `<div class="tabpanel${changed ? " enter" : ""}" role="tabpanel">${panel}</div>`;
-  el.innerHTML = h;
-  wireBack(el);
-  wireSubtabs(el, (tab) => { S.tab = tab; renderStudent(); });
-  $$("[data-open]", el).forEach((b) => b.addEventListener("click", () => { S.aid = b.dataset.open; S.wiz = null; S.tab = "review"; renderStudent(); }));
-  $("#attemptPick")?.addEventListener("change", (ev) => { S.aid = ev.target.value; S.wiz = null; renderStudent(); });
-  if (S.tab === "review") wireReview(a);
-}
 const NEXT = {
   awaiting_review: "Check the answers, then confirm or reject each diagnosed misconception.",
   practice_review: "Approve or reject the generated practice, then release it to the student.",
   released: "Released. Waiting for the student to practise and take the second attempt.",
   reassessed: "Complete. Check the updated learning plan and any stuck or re-check alerts.",
 };
-function studentOverview() {
-  const S = T.student, all = S.all, latest = all[0];
-  const m1 = latest.attempt1, m2 = latest.attempt2;
+route(SP, (cid, key) => withStudent(cid, key, (S) => {
+  const s = S.s, latest = S.all[0], open = S.all.find((a) => WAITING.includes(a.status));
+  const stuck = s.items.find((r) => !WAITING.includes(r.status) && (r.needs_practice || []).length);
+  const m1 = latest.attempt1, m2 = latest.attempt2, diff = m2 ? m2.score - m1.score : 0;
   const mastery = Object.entries(latest.mastery || {});
-  const diff = m2 ? m2.score - m1.score : 0;
-  let h = `<div class="stats">${stat("Marks", m2 ? `${m1.score}/${m1.out_of} → ${m2.score}/${m2.out_of}` : `${m1.score}/${m1.out_of}`, "",
+  const next = open ? NEXT[open.status] : stuck ? `Stuck on ${stuck.needs_practice.join(", ")}: add and approve new practice questions.` : NEXT[latest.status];
+  const go = open ? `${S.base}/review/${open.id}` : stuck ? `${S.base}/review/${stuck.id}/3` : "";
+  tView(pageTop({ trail: S.trail, title: s.name, purpose: `${s.uid ? `Student ID ${s.uid} · ` : ""}${plural(S.all.length, "attempt")}. Start with the next step, or open any part of the report below.` }) +
+    `<div class="stats">${stat("Marks", m2 ? `${m1.score}/${m1.out_of} → ${m2.score}/${m2.out_of}` : `${m1.score}/${m1.out_of}`, "",
       { wide: true, sub: m2 ? `<span class="tone-${diff > 0 ? "ok" : diff < 0 ? "bad" : ""}">${signed(diff)} vs first attempt</span>` : "First attempt · second attempt not taken yet" })}${
-    stat("Learning gaps", (latest.gaps || []).length, (latest.gaps || []).length ? "warn" : "ok")}${
-    stat("Skills mastered", mastery.length ? `${mastery.filter(([, v]) => v.mastered).length} of ${mastery.length}` : "—")}</div>`;
-  h += `<div class="next-step"><b>Next step</b><p>${esc(NEXT[latest.status] || "")}</p>${WAITING.includes(latest.status)
-    ? `<button type="button" data-open="${esc(latest.id)}">${latest.status === "awaiting_review" ? "Start review" : "Continue review"}</button>` : ""}</div>`;
-  const gaps = latest.gaps || [];
-  h += `<h3>Learning gaps</h3>` + (gaps.length ? gaps.map((g) => `<div class="item"><b>${esc(skillName(g.skill_id))}</b> <span class="caption">${esc(g.skill_id)}</span>
+      stat("Learning gaps", (latest.gaps || []).length, (latest.gaps || []).length ? "warn" : "ok")}${
+      stat("Skills mastered", mastery.length ? `${mastery.filter(([, v]) => v.mastered).length} of ${mastery.length}` : "—")}</div>` +
+    `<div class="next-step"><b>Next step</b><p>${esc(next || "")}</p>${go ? `<a class="button-link primary" href="#${esc(go)}">${open?.status === "awaiting_review" ? "Start review" : "Continue review"}</a>` : ""}</div>` +
+    fcards(
+      fcard({ path: `${S.base}/review`, ic: "clipboard", title: "Review work", badge: open ? todoCount(open) : "",
+        desc: "Four short steps: check the answers, confirm misconceptions, approve practice, release to the student.",
+        meta: open ? `<span class="tone-warn">${esc(STATUS[open.status])}</span>` : "Nothing waiting: open to see past reviews" }),
+      fcard({ path: `${S.base}/route`, ic: "route", title: "Skill route", desc: "Each skill from the first attempt to the second. Highlighted rows still need work." }),
+      fcard({ path: `${S.base}/progress`, ic: "pen", title: "Practice and history", desc: "Practice progress, the updated learning plan, what the student saw, and the audit log." }),
+      fcard({ path: `${S.base}/attempts`, ic: "clock", title: "Attempts and gaps", desc: "Every quiz this student took, with the confirmed learning gaps.", meta: plural(S.all.length, "attempt") })));
+}));
+route(`${SP}/attempts`, (cid, key) => withStudent(cid, key, (S) => {
+  const all = S.all, latest = all[0], gaps = latest.gaps || [];
+  tView(pageTop({ trail: S.inner, title: "Attempts and gaps", purpose: "The confirmed learning gaps from the latest attempt, and every quiz this student took." }) +
+    `<h3>Learning gaps</h3>` + (gaps.length ? gaps.map((g) => `<div class="item"><b>${esc(skillName(g.skill_id))}</b> <span class="caption">${esc(g.skill_id)}</span>
       <p class="meta">${esc(g.misconception_desc || "Practise this skill")}${g.root_prerequisites?.length ? ` · prerequisite gap ${esc(g.root_prerequisites.join(", "))}` : ""}</p></div>`).join("")
     : latest.status === "awaiting_review" ? emptyState("Not reviewed yet", "Review the diagnosis first; confirmed gaps appear here.")
-    : emptyState("No learning gaps", "Every answer in this attempt was correct or no misconception was confirmed."));
-  h += `<h3>Attempts</h3><div class="scroll"><table><tr><th>Date</th><th>Quiz</th><th>First attempt</th><th>Second attempt</th><th>Status</th><th><span class="visually-hidden">Open</span></th></tr>${all.map((a) =>
+    : emptyState("No learning gaps", "Every answer in this attempt was correct or no misconception was confirmed.")) +
+    `<h3>Attempts</h3><div class="scroll"><table><tr><th>Date</th><th>Quiz</th><th>First attempt</th><th>Second attempt</th><th>Status</th><th><span class="visually-hidden">Open</span></th></tr>${all.map((a) =>
     `<tr><td class="num">${fmtDate(a.created)}</td><td>${esc(a.quiz_title || "")}</td><td class="num">${a.attempt1.score}/${a.attempt1.out_of}</td><td class="num">${a.attempt2 ? `${a.attempt2.score}/${a.attempt2.out_of}` : '<span class="muted">—</span>'}</td>
-     <td>${statusChip(a.status)}</td><td><button class="secondary small" data-open="${esc(a.id)}">Open review</button></td></tr>`).join("")}</table></div>`;
-  return h;
-}
-function studentRoute() {
-  const r = skillRoute(T.student.all[0]);
-  return r ? `<p class="caption">First attempt to second, skill by skill. Highlighted rows still need work.</p>${r}`
-    : emptyState("No skills to show yet", "The route appears once the student has answered at least one question.");
-}
+     <td>${statusChip(a.status)}</td><td><a href="#${esc(S.base)}/review/${esc(a.id)}">Open review</a></td></tr>`).join("")}</table></div>`);
+}));
+route(`${SP}/route`, (cid, key) => withStudent(cid, key, (S) => {
+  const r = skillRoute(S.all[0]);
+  tView(pageTop({ trail: S.inner, title: "Skill route", purpose: "First attempt to second, skill by skill. Highlighted rows still need work." }) +
+    (r || emptyState("No skills to show yet", "The route appears once the student has answered at least one question.")));
+}));
+route(`${SP}/progress`, (cid, key) => withStudent(cid, key, (S) => {
+  tView(pageTop({ trail: S.inner, title: "Practice and history", purpose: "Practice progress, the updated learning plan, what the student saw, and the audit log of every decision." }) +
+    studentHistory(S.all[0]));
+}));
+// Review: four steps, each its own address (…/review/<attempt>/<step>), so Back goes to the previous step.
+route(`${SP}/review`, (cid, key) => withStudent(cid, key, (S) => {
+  const a = S.all.find((x) => WAITING.includes(x.status)) || S.all[0];
+  redirect(`${S.base}/review/${a.id}/${(WIZ_START[a.status] ?? 0) + 1}`);
+}));
+route(`${SP}/review/:aid`, (cid, key, aid) => withStudent(cid, key, (S) => {
+  const a = S.all.find((x) => x.id === aid) || S.all[0];
+  redirect(`${S.base}/review/${a.id}/${(WIZ_START[a.status] ?? 0) + 1}`);
+}));
+route(`${SP}/review/:aid/:step`, (cid, key, aid, step) => withStudent(cid, key, (S) => {
+  const a = S.all.find((x) => x.id === aid);
+  if (!a) { redirect(`${S.base}/review`); return; }
+  TREE = a.skill_tree || CONFIG?.skill_tree;
+  const at = Math.min(Math.max(0, (parseInt(step, 10) || 1) - 1), WIZ_MAX[a.status] ?? 0);
+  if (String(at + 1) !== step) history.replaceState(null, "", `${location.pathname}#${S.base}/review/${a.id}/${at + 1}`);
+  S.wiz = at;
+  tView(pageTop({ trail: S.inner, title: "Review work", purpose: "Four short steps. Nothing reaches the student until you release it in step 4." }) + reviewWizard(a));
+  wireReview(a);
+}));
+const reviewPath = (a, step) => `${T.student.base}/review/${a.id}/${step}`;
+
 function studentHistory(a) {
   const mastery = Object.entries(T.student.all[0].mastery || {});
   let h = section("Practice progress", mastery.length ? `<div class="scroll"><table><tr><th>Skill</th><th>Correct in a row</th><th>Questions left</th><th>Status</th></tr>${mastery.map(([sid, v]) =>
@@ -1104,7 +1260,7 @@ function wizRelease(a, at) {
   return h + wizNav(at);
 }
 function wireReview(a) {
-  const box = $("#page-student");
+  const box = $("#page-view");
   // errors appear directly under the control that failed (not at the bottom of the page)
   const out = (e, el) => {
     $$(".action-error", box).forEach((x) => x.remove());
@@ -1117,16 +1273,14 @@ function wireReview(a) {
     host.insertAdjacentHTML(host.id === "detailOut" ? "beforeend" : "afterend",
       `<div class="error action-error" role="alert"><span>${esc(msg + fix)}</span></div>`);
   };
-  $$("[data-wiz]", box).forEach((b) => b.addEventListener("click", () => {
-    T.student.wiz = +b.dataset.wiz; renderStudent();
-    $(".subtabs", box)?.scrollIntoView({ block: "start" });
-  }));
+  $$("[data-wiz]", box).forEach((b) => b.addEventListener("click", () => nav(reviewPath(a, +b.dataset.wiz + 1))));
+  $("#attemptPick")?.addEventListener("change", (ev) => nav(`${T.student.base}/review/${ev.target.value}`));
   $$("[data-fid] .fs", box).forEach((sel) => sel.addEventListener("change", () => {
     sel.closest("[data-fid]").querySelector(".fm").innerHTML = misOptions(sel.value, null);
   }));
   $$("[data-addmis]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
     const m = JSON.parse(b.dataset.addmis);
-    try { await api("/api/instructor/misconceptions", { json: { skill_id: m.skill_id, id: m.id, description: m.description, quiz_id: a.quiz_id } }); await reloadStudent(); }
+    try { await api("/api/instructor/misconceptions", { json: { skill_id: m.skill_id, id: m.id, description: m.description, quiz_id: a.quiz_id } }); await refresh(); }
     catch (e) { out(e, b); }
   })));
   $("#confirmFindings")?.addEventListener("click", (ev) => busy(ev.target, async () => {
@@ -1136,36 +1290,41 @@ function wireReview(a) {
     }));
     const done = progressNotes($("#detailOut"), ["Saving your decisions…", "Writing practice questions for each confirmed gap…",
       "Checking every answer in code…", "Almost done…"]);
-    try { await api(`/api/instructor/assessments/${a.id}/findings`, { json: { decisions } }); done(); await reloadStudent(2); }
+    try { await api(`/api/instructor/assessments/${a.id}/findings`, { json: { decisions } }); done(); nav(reviewPath(a, 3)); }
     catch (e) { done(); out(e, ev.target); }
   }));
   const decide = (b, id, action) => busy(b, async () => {
-    try { await api(`/api/instructor/assessments/${a.id}/practice`, { json: { decisions: [{ id, action }] } }); await reloadStudent(); } catch (e) { out(e, b); }
+    try { await api(`/api/instructor/assessments/${a.id}/practice`, { json: { decisions: [{ id, action }] } }); await refresh(); } catch (e) { out(e, b); }
   });
   $$("[data-approve]", box).forEach((b) => b.addEventListener("click", () => decide(b, b.dataset.approve, "approve")));
   $$("[data-reject]", box).forEach((b) => b.addEventListener("click", () => decide(b, b.dataset.reject, "reject")));
   $$("[data-regen]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
-    try { await api(`/api/instructor/assessments/${a.id}/practice/regenerate`, { json: { skill_id: b.dataset.regen } }); await reloadStudent(); } catch (e) { out(e, b); }
+    try { await api(`/api/instructor/assessments/${a.id}/practice/regenerate`, { json: { skill_id: b.dataset.regen } }); await refresh(); } catch (e) { out(e, b); }
   })));
   $("#releaseBtn")?.addEventListener("click", (ev) => busy(ev.target, async () => {
     const done = progressNotes($("#detailOut"), ["Writing the explanations…", "Checking them against the practice answers…",
       "Recording the audio version…", "Almost done…"]);
-    try { await api(`/api/instructor/assessments/${a.id}/release`, { method: "POST" }); done(); await reloadStudent(3); }
+    try { await api(`/api/instructor/assessments/${a.id}/release`, { method: "POST" }); done(); nav(reviewPath(a, 4)); }
     catch (e) { done(); out(e, ev.target); }
   }));
 }
 
-// ---------- Insights
-function goInsights(tab = T.insTab) {
-  T.insTab = tab;
-  $$("[data-ins]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.ins === tab)));
-  $$(".ins").forEach((c) => { c.hidden = c.id !== `ins-${tab}`; });
-  showPage("insights");
-  ({ heat: loadHeat, dis: loadDis, usage: loadUsage })[tab]();
-  if (!CLASSES.length) refreshClasses().catch(() => {});
-}
-$$("[data-ins]").forEach((b) => b.addEventListener("click", () => goInsights(b.dataset.ins)));
-wireSubtabs($("#page-insights"), () => {});
+// ---------- Class insights: a page of three cards, each view its own page
+const INS = {
+  heat: ["Skill heatmap", "Which skills each student is missing, and which small groups to teach together.", "target"],
+  dis: ["AI and your decisions", "Every time you changed or rejected the AI's diagnosis. Use it to judge how far to trust the AI.", "compare"],
+  usage: ["AI usage", "Tokens and time per prompt version and model, to keep cost and speed in check.", "gauge"],
+};
+route("/t/insights", () => tView(pageTop({ trail: HOME, title: "Class insights", purpose: "Three views across your classes. Open one." }) +
+  fcards(...Object.entries(INS).map(([k, [title, desc, ic]]) => fcard({ path: `/t/insights/${k}`, ic, title, desc })))));
+route("/t/insights/:part", async (part) => {
+  const p = INS[part];
+  if (!p) { redirect("/t/insights"); return; }
+  $(`#page-ins-${part} .page-top`).innerHTML = pageTop({ trail: [...HOME, ["Class insights", "/t/insights"]], title: p[0], purpose: p[1] });
+  showT(`ins-${part}`);
+  if (!CLASSES.length) await refreshClasses().catch(() => {});
+  ({ heat: loadHeat, dis: loadDis, usage: loadUsage })[part]();
+});
 async function loadHeat() {
   try {
     const cid = $("#heatClass").value;
@@ -1211,7 +1370,7 @@ async function loadUsage() {
 }
 $("#usageBtn").addEventListener("click", loadUsage);
 
-// ---------- Settings: classes, class lists, quizzes, default content
+// ---------- Set up: classes, class lists, quizzes, default content
 function fillClassSelects() {
   const opts = CLASSES.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
   ["#editClass", "#quizClass"].forEach((sel) => { const v = $(sel).value; $(sel).innerHTML = opts; if (v && CLASSES.some((c) => c.id === v)) $(sel).value = v; });
@@ -1219,12 +1378,28 @@ function fillClassSelects() {
   $("#heatClass").innerHTML = `<option value="">All classes</option>${opts}`;
   if (CLASSES.some((c) => c.id === hv)) $("#heatClass").value = hv;
 }
-async function goSettings({ cid = null, focus = null } = {}) {
-  try { await refreshClasses(); } catch (e) { $("#createClassOut").innerHTML = errBox(e); }
-  if (cid) { $("#editClass").value = cid; $("#quizClass").value = cid; }
-  await loadEditClass();
-  showPage("settings");
-  if (focus) { $(focus).scrollIntoView({ block: "center" }); $(focus).focus({ preventScroll: true }); }
+// ---------- Set up: a page of cards; creating a class, editing one, adding a quiz and the default content are pages of their own
+const SETUP = {
+  create: ["Create a class", "Name the class and paste its student IDs. Students on the list can then start the class's quizzes.", "plus"],
+  edit: ["Edit a class", "Change a class name or replace its list of student IDs.", "edit"],
+  quiz: ["Add a quiz", "Give a class another quiz. Students in the class see it as soon as you add it.", "file"],
+  content: ["Default content", "The skill tree and answer keys that quizzes with the default content use.", "database"],
+};
+route("/t/setup", () => tView(pageTop({ trail: HOME, title: "Set up classes and quizzes", purpose: "Do these once at the start of a term. Open the one you need." }) +
+  fcards(...Object.entries(SETUP).map(([k, [title, desc, ic]]) => fcard({ path: `/t/setup/${k}`, ic, title, desc })))));
+route("/t/setup/:part", (part) => setupPage(part));
+route("/t/setup/:part/:cid", (part, cid) => setupPage(part, cid));
+async function setupPage(part, cid = null) {
+  const p = SETUP[part];
+  if (!p) { redirect("/t/setup"); return; }
+  try { await refreshClasses(); } catch (e) { $(`#page-setup-${part} .page-top`).innerHTML = errBox(e); }
+  const cls = cid && CLASSES.find((c) => c.id === cid);
+  if (cls) { $("#editClass").value = cid; $("#quizClass").value = cid; }
+  const trail = cls ? [...CLASSES_TRAIL, [cls.name, `/t/classes/${enc(cid)}`]] : [...HOME, ["Set up", "/t/setup"]];
+  $(`#page-setup-${part} .page-top`).innerHTML = pageTop({ trail, title: p[0], purpose: p[1] });
+  ["#createClassOut", "#saveClassOut", "#addQuizOut"].forEach((s) => { if (ENTER) $(s).innerHTML = ""; });
+  if (part === "edit") await loadEditClass();
+  showT(`setup-${part}`);
 }
 async function loadEditClass() {
   const cid = $("#editClass").value;
@@ -1259,7 +1434,7 @@ $("#createClassBtn").addEventListener("click", (ev) => busy(ev.target, async () 
   if (!name) { fieldError($("#newClassName"), "Give the class a name, for example 8B Fractions."); $("#newClassName").focus(); return; }
   try {
     const d = await api("/api/instructor/classes", { json: { name, roster: $("#newRoster").value } });
-    $("#createClassOut").innerHTML = `<div class="success"><span>Created <b>${esc(d.name)}</b> ${d.roster_size ? `with ${plural(d.roster_size, "student ID")}` : "open to any student ID"}. It has the default quiz; add more below.</span></div>${skipped(d)}`;
+    $("#createClassOut").innerHTML = `<div class="success"><span>Created <b>${esc(d.name)}</b> ${d.roster_size ? `with ${plural(d.roster_size, "student ID")}` : "open to any student ID"}. It has the default quiz. <a href="#/t/classes/${esc(enc(d.id))}">Open the class</a> or <a href="#/t/setup/quiz/${esc(enc(d.id))}">add another quiz</a>.</span></div>${skipped(d)}`;
     $("#newClassName").value = ""; $("#newRoster").value = ""; $("#newRosterFile").value = "";
     await refreshClasses();
     $("#editClass").value = d.id; $("#quizClass").value = d.id;
@@ -1336,20 +1511,56 @@ $("#uploadCfgBtn").addEventListener("click", (ev) => busy(ev.target, async () =>
   }
 }));
 
+// ---------- How SkillRoute works: the whole idea on one page, in plain words
+route("/t/help", () => tView(pageTop({ trail: HOME, title: "How SkillRoute works",
+  purpose: "SkillRoute finds why a student got an answer wrong, and gives practice for exactly that. The AI suggests; you decide." }) + `
+  <h3>The four steps</h3>
+  <ol class="how-steps">
+    <li><span><b>The student takes a quiz.</b> One question at a time. For each answer they say how sure they are. They can add a photo of their working and say how they solved it.</span></li>
+    <li><span><b>The AI suggests, you decide.</b> Answers are marked against your key in code. A rule detector and the AI suggest why each wrong answer went wrong (the misconception), quoting the student's own work as evidence. You confirm, change or reject each one.</span></li>
+    <li><span><b>Practice on a route.</b> For each confirmed gap the AI writes practice questions; code works out every answer and blocks any it cannot check. You approve them and release. The student sees a route with one stop per gap; three right in a row fixes a skill.</span></li>
+    <li><span><b>Second attempt and plan.</b> The same skills in a new order. SkillRoute compares both attempts and writes an updated learning plan. A student who keeps getting a skill wrong is flagged to you as stuck.</span></li>
+  </ol>
+  <h3>Who does what</h3>
+  <div class="grid2 who-does">
+    <div class="item"><b>The AI (through Nexus)</b><ul><li>Reads the handwritten working and the spoken reflection</li><li>Suggests a misconception for each wrong answer, with evidence</li><li>Writes practice questions, hints and explanations</li></ul></div>
+    <div class="item"><b>You</b><ul><li>Confirm, change or reject every suggested misconception</li><li>Approve or reject every practice question</li><li>Decide when the student sees anything</li></ul></div>
+    <div class="item"><b>Code, never the AI</b><ul><li>Marks every answer against your answer key</li><li>Solves every practice question and blocks unverified ones</li><li>Keeps a tamper-evident audit log of every decision</li></ul></div>
+    <div class="item"><b>The student</b><ul><li>Sees nothing until you release it</li><li>Follows their route: gaps, practice, second attempt</li><li>Can read or listen to explanations, in English or Hindi</li></ul></div>
+  </div>
+  <h3>What each page is for</h3>
+  <dl class="terms">
+    <dt><a href="#/t/review">Review student work</a></dt><dd>Everything waiting for you, most urgent first. Each review is four steps: check answers, confirm misconceptions, approve practice, release.</dd>
+    <dt><a href="#/t/classes">My classes</a></dt><dd>Each class, its quizzes and its students. Open a student for their marks, skill route, practice and history.</dd>
+    <dt><a href="#/t/insights">Class insights</a></dt><dd>A heatmap of missing skills with suggested small groups, where you disagreed with the AI, and AI usage.</dd>
+    <dt><a href="#/t/setup">Set up classes and quizzes</a></dt><dd>Create classes, add lists of student IDs, add quizzes, and change the default questions.</dd>
+  </dl>
+  <h3>Words used in the app</h3>
+  <dl class="terms">
+    <dt>Misconception</dt><dd>The wrong idea behind a mistake, for example adding the bottom numbers of two fractions.</dd>
+    <dt>Learning gap</dt><dd>A skill with a confirmed misconception. Only confirmed gaps get practice.</dd>
+    <dt>Route and detour</dt><dd>What the student sees: one stop per gap, then the second attempt. A gap is a detour until it is fixed.</dd>
+    <dt>Mastered</dt><dd>Three correct answers in a row on a skill. Each question counts once; a question whose answer was shown no longer counts.</dd>
+    <dt>Stuck</dt><dd>The student keeps missing a skill or has run out of new questions. Add and approve new practice for them.</dd>
+    <dt>Re-check</dt><dd>A short quiz one week later on the fixed skills, to see if the learning lasted.</dd>
+    <dt>Injection flag</dt><dd>Text in the student's photo or recording that tries to give the AI instructions. It is ignored and shown to you.</dd>
+  </dl>`));
+
 // ------------------------------------------------------------------ init
 // Shared school computers: the last results open only for the student ID that submitted them, never on page load.
-const RESULTS_EMPTY = $("#results").innerHTML;
-function showOwnResults() {
+async function showOwnResults() {
   let saved = null;
   try { saved = JSON.parse(store.get("sr_last") || "null"); } catch { saved = null; }
   if (saved?.uid && saved.uid === LEARNER.student_uid && ID_RE.test(saved.id || "")) {
-    $("#lookupId").value = saved.id; showResults(saved.id);
+    $("#lookupId").value = saved.id;
+    try { await loadResults(saved.id); } catch { CURRENT = null; }
   } else {
     if (saved) store.set("sr_last", "");               // someone else's (or an old-format) ID: forget it
-    CURRENT = null; $("#lookupId").value = ""; clearFieldError($("#lookupId")); $("#results").innerHTML = RESULTS_EMPTY;
+    CURRENT = null; $("#lookupId").value = ""; clearFieldError($("#lookupId")); $("#results").innerHTML = "";
   }
 }
 const fromUrl = new URLSearchParams(location.search).get("a");
-// keep the ID out of the address bar, browser history and screenshots
-if (location.search) history.replaceState(null, "", location.pathname);
-if (fromUrl) { $("#lookupId").value = fromUrl; showResults(fromUrl); }
+// keep the ID out of the address bar, browser history and screenshots (the page address after # stays)
+if (location.search) history.replaceState(null, "", location.pathname + location.hash);
+renderRoute({ first: true });
+if (fromUrl) showResults(fromUrl);

@@ -41,11 +41,16 @@ Status machine: `awaiting_review → practice_review → released → reassessed
   ("Your student ID isn't on any class list…"); a class with an empty list is open to any ID (a fresh install).
 - **Content safety:** replacing the default content freezes the old content into every quiz that already has submissions, so
   released students keep the questions they answered.
-- **Student flow:** name + student ID → the class's quiz cards → one question per page → results in three steps
-  (1 Your gaps, 2 Practice one question at a time, 3 Second attempt / Your plan). Results reopen only for the same student ID.
-- **Teacher area:** a sidebar of pages (Classes, Review, Insights, Settings). Classes → a class (tabs: Quizzes with submitted,
-  average and waiting; Students as cards) → a student's own page (tabs: Overview, Skill route, Review, Practice and history).
-  Review is four pages: 1 Check answers, 2 Confirm misconceptions, 3 Approve practice, 4 Release. The Review page lists every
+- **Navigation:** a small hash router (`#/…`) gives every screen its own address, so Back works and pages can be linked.
+  Every inner page: Back (phones) or a where-you-are trail (wider screens), a title, and one sentence on what the page is for.
+- **Student flow:** Start (name + student ID) → Choose a quiz → the quiz (one question per page) → "Your answers are in"
+  (score, what happens next, assessment ID) → Your results: the route as a metro line (done, *You are here*, ahead), one
+  Continue button, and cards opening Your gaps, Practice (all skills or one stop's skill) and Second attempt / Your plan.
+  Results reopen only for the same student ID.
+- **Teacher area:** Home of feature cards (Review student work, My classes, Class insights, Set up, How SkillRoute works),
+  also in the sidebar. My classes → a class (cards: Students, Quizzes, Add a quiz, Edit class) → a student's Home (next step
+  and cards: Review work, Skill route, Practice and history, Attempts and gaps). Review is four pages with their own
+  addresses: 1 Check answers, 2 Confirm misconceptions, 3 Approve practice, 4 Release. *Review student work* lists every
   submission waiting for review plus students stuck in practice ("Needs new practice") until new questions are approved.
 - **Endpoints:** `POST /api/learner/start`; `GET/POST /api/instructor/classes`; `GET/PUT /api/instructor/classes/{id}`;
   `POST /api/instructor/classes/{id}/quizzes`; `/api/quiz?quiz_id=`; class and quiz filters on the assessment list and heatmap.

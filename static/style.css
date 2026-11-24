@@ -238,11 +238,12 @@ button[aria-busy=true]::before { content: ""; width: var(--s4); height: var(--s4
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .tile:hover { transform: none; }
+  .fcard:hover { transform: none; }
 }
 
 /* staging: a new page, tab or review step fades in with a small rise, so the eye lands on what changed */
 @keyframes enter { from { opacity: 0; transform: translateY(var(--s1)); } to { opacity: 1; transform: none; } }
-.t-page:not([hidden]), .tabpanel.enter, .res-panel:not([hidden]), #pickStep:not([hidden]), #quizStep:not([hidden]),
+.view.enter, #results > .enter, .t-page:not(#page-view):not([hidden]), .s-page:not([hidden]),
 .questions.paged .q:not([hidden]) { animation: enter var(--dur-slow) var(--ease-out) both; }
 /* follow-through: a correct practice answer's tick lands with a small overshoot and settles (no celebration for errors) */
 @keyframes tick-pop { 0% { opacity: 0; transform: rotate(-8deg) scale(0.6); } 60% { opacity: 1; transform: rotate(-8deg) scale(1.15); }
@@ -365,31 +366,105 @@ details summary { min-height: var(--tap); display: flex; align-items: center; cu
 .stepper li.current { color: var(--ink); font-weight: var(--w-strong); }
 .stepper li.done { color: var(--ink-2); }
 
-/* signature: the student's route - every skill a stop on squared paper; detours (gaps) in saffron, done in slate.
-   Below it, ONE main button with the next step (Hick's law): bigger and stronger than anything around it. */
-.route-map { list-style: none; margin: var(--s2) 0 var(--s3); padding: var(--s4); display: flex; flex-wrap: wrap;
-  align-items: center; row-gap: var(--s4); }
-.stop { display: flex; align-items: center; gap: var(--s2); max-width: none; }
-.stop:not(:first-child)::before { content: ""; flex: none; width: var(--s6); height: 2px; margin-right: var(--s1); background: var(--accent); }
-.stop.detour::before, .stop.waiting::before, .stop.checked::before { height: 0; background: none; border-top: 2px dashed var(--field-line); }
-.stop-dot { flex: none; display: grid; place-items: center; width: var(--s8); height: var(--s8); border-radius: var(--r-pill);
-  border: 2px solid var(--field-line); background: var(--surface); color: var(--muted); }
-.stop.secure .stop-dot, .stop.fixed .stop-dot { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.stop.detour .stop-dot, .stop.waiting .stop-dot { background: var(--warn-bg); border-color: var(--accent-line); color: var(--warn); }
-.stop-text { display: flex; flex-direction: column; min-width: 0; }
-.stop-name { font-size: var(--fs-small); font-weight: var(--w-strong); color: var(--ink); max-width: calc(var(--s16) * 2.5); line-height: var(--lh-tight); }
-.stop-note { font-size: var(--fs-small); color: var(--muted); }
-.stop.detour .stop-note, .stop.waiting .stop-note { color: var(--warn); }
+/* signature: the student's route, drawn as a metro line, top to bottom. Done stops are filled slate dots on a solid
+   line; the stop you are at has a saffron ring and a "You are here" label; stops ahead are open dashed circles on a dashed
+   line. Below it, ONE main button (Hick's law): bigger and stronger than anything around it. */
+.metro { list-style: none; margin: var(--s4) 0 var(--s6); padding: 0; }
+.metro-stop { position: relative; display: grid; grid-template-columns: var(--s8) minmax(0, 1fr); column-gap: var(--s4);
+  padding-bottom: var(--s5); max-width: none; }
+.metro-stop:last-child { padding-bottom: 0; }
+.metro-stop:not(:last-child)::before { content: ""; position: absolute; left: calc(var(--s4) - 2px); top: calc(var(--s8) + var(--s1));
+  bottom: var(--s1); border-left: 4px solid var(--accent); }
+.metro-stop.current:not(:last-child)::before, .metro-stop.todo:not(:last-child)::before,
+.metro-stop.wait:not(:last-child)::before { border-left: 4px dashed var(--field-line); }
+.metro-dot { position: relative; display: grid; place-items: center; width: var(--s8); height: var(--s8); margin-top: var(--s1);
+  border-radius: var(--r-pill); border: 3px solid var(--field-line); background: var(--surface); color: var(--accent-ink); }
+.metro-dot .icon { width: var(--s4); height: var(--s4); stroke-width: 3; }
+.metro-stop.done .metro-dot { background: var(--accent); border-color: var(--accent); }
+.metro-stop.todo .metro-dot, .metro-stop.wait .metro-dot { border-style: dashed; }
+.metro-stop.current .metro-dot { border-color: var(--accent-line); box-shadow: 0 0 0 var(--s1) var(--warn-bg); }
+.metro-stop.current .metro-dot::after { content: ""; width: var(--s3); height: var(--s3); border-radius: var(--r-pill); background: var(--accent-line); }
+.metro-text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.metro-here { font-size: var(--fs-small); font-weight: var(--w-strong); color: var(--warn); background: var(--warn-bg);
+  border-radius: var(--r-pill); padding: 0 var(--s2); margin-bottom: var(--s1); }
+.metro-name { font-weight: var(--w-strong); color: var(--ink); line-height: var(--lh-tight); }
+.metro-name a { display: inline-flex; align-items: center; min-height: var(--tap); color: inherit; }
+.metro-stop.current .metro-name { font-family: var(--font-brand); font-size: var(--fs-h2); }
+.metro-stop.todo .metro-name, .metro-stop.wait .metro-name { color: var(--ink-2); font-weight: var(--w-regular); }
+.metro-note { font-size: var(--fs-small); color: var(--muted); }
+.metro-stop.current .metro-note { color: var(--ink-2); }
+.metro-more > summary { min-height: var(--tap); font-size: var(--fs-small); }
+.metro-more ul { margin: 0 0 var(--s2); padding-left: var(--s5); font-size: var(--fs-small); color: var(--ink-2); }
 @keyframes stop-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
-.stop.just-fixed .stop-dot { animation: stop-pop var(--dur-slow) var(--ease-out) both; }
-.next-cta { width: 100%; min-height: calc(var(--tap) + var(--s3)); justify-content: space-between; padding: 0 var(--s5);
-  margin: 0 0 var(--s4); font-size: var(--fs-body); box-shadow: var(--shadow-1); }
+.metro-stop.just-fixed .metro-dot { animation: stop-pop var(--dur-slow) var(--ease-out) both; }
+.next-cta { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%;
+  min-height: calc(var(--tap) + var(--s3)); padding: 0 var(--s5); margin: 0 0 var(--s4); border-radius: var(--r-inner);
+  background: var(--accent); color: var(--accent-ink); font-weight: var(--w-strong); text-decoration: none; box-shadow: var(--shadow-1);
+  transition: background-color var(--dur-fast) var(--ease-out); }
+.next-cta:hover { background: var(--accent-hover); }
+.next-cta:active { background: var(--accent-press); }
 .next-cta .icon { width: var(--s5); height: var(--s5); }
 details.more-help > summary { min-height: var(--tap); font-size: var(--fs-small); color: var(--ink-2); }
-@media (max-width: 640px) {
-  .route-map { flex-direction: column; align-items: flex-start; row-gap: var(--s3); }
-  .stop:not(:first-child)::before { display: none; }
-}
+
+/* pages: Back (phones) or the trail of where you are (wider screens), then the title and one sentence on what the page is for */
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+.back-link { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--tap); margin: 0 0 var(--s2); padding-right: var(--s2);
+  font-weight: var(--w-strong); text-decoration: none; }
+.back-link .icon { width: var(--s5); height: var(--s5); }
+.crumbs ol { list-style: none; display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 var(--s2); padding: 0;
+  font-size: var(--fs-small); color: var(--muted); }
+.crumbs li { display: inline-flex; align-items: center; max-width: none; }
+.crumbs li + li::before { content: "/"; padding: 0 var(--s2); color: var(--muted); }
+.crumbs a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.crumbs [aria-current] { color: var(--ink-2); }
+@media (min-width: 721px) { .back-link { display: none; } }
+@media (max-width: 720px) { .crumbs { display: none; } }
+.page-title:focus:not(:focus-visible) { outline-color: transparent; }
+.purpose { margin: var(--s2) 0 0; color: var(--ink-2); max-width: var(--measure); }
+
+/* cards that open a page (Home, a class, a student, insights, set up): icon, name, one line on what it does */
+.fcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--s4); margin: 0 0 var(--s6); }
+.fcard { display: flex; align-items: center; gap: var(--s4); min-height: calc(var(--tap) * 2); padding: var(--s4) var(--s5);
+  border: var(--hairline) solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--ink);
+  text-decoration: none; box-shadow: var(--shadow-1);
+  transition: box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); }
+.fcard:hover { border-color: var(--field-line); box-shadow: var(--shadow-2); transform: translateY(var(--lift)); }
+.fcard:active { background: var(--surface-2); transform: none; }
+.fcard.primary { border-color: var(--accent); box-shadow: inset var(--s1) 0 0 var(--accent), var(--shadow-1); }
+.card .fcard { border-radius: var(--r-inner); box-shadow: none; }
+.card .fcard.primary { box-shadow: inset var(--s1) 0 0 var(--accent); }
+.fcard-icon { flex: none; display: grid; place-items: center; width: var(--s12); height: var(--s12); border-radius: var(--r-inner);
+  background: var(--accent-soft); color: var(--accent); }
+.fcard-icon .icon { width: var(--s6); height: var(--s6); }
+.fcard-body { display: flex; flex-direction: column; gap: var(--s1); flex: 1; min-width: 0; }
+.fcard-title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); font-family: var(--font-brand); font-size: var(--fs-h2);
+  line-height: var(--lh-tight); }
+.fcard-desc { color: var(--ink-2); font-size: var(--fs-small); }
+.fcard-meta { color: var(--muted); font-size: var(--fs-small); }
+.fcard-go { flex: none; color: var(--muted); }
+.fcard:hover .fcard-go { color: var(--accent); }
+a.tile { text-decoration: none; }
+.button-link { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s4);
+  border: var(--hairline) solid var(--field-line); border-radius: var(--r-inner); background: var(--surface); color: var(--ink);
+  font-weight: var(--w-strong); text-decoration: none; transition: background-color var(--dur-fast) var(--ease-out); }
+.button-link:hover { background: var(--surface-2); }
+.button-link.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.button-link.primary:hover { background: var(--accent-hover); }
+.next-step .button-link { margin-top: var(--s3); }
+
+/* numbered steps: how it works, what happens next */
+.how-steps { list-style: none; counter-reset: how; display: grid; gap: var(--s4); margin: var(--s4) 0 var(--s6); padding: 0; }
+.how-steps > li { counter-increment: how; display: grid; grid-template-columns: var(--s8) minmax(0, 1fr); column-gap: var(--s3); align-items: start; max-width: var(--measure); }
+.how-steps > li::before { content: counter(how); display: grid; place-items: center; width: var(--s8); height: var(--s8); border-radius: var(--r-pill);
+  background: var(--accent-soft); color: var(--accent); font-weight: var(--w-strong); }
+.how-steps > li.done::before { background: var(--accent); color: var(--accent-ink); }
+.how-steps > li > span { padding-top: var(--s1); }
+.id-box { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s4); margin: var(--s4) 0; background: var(--surface-2); border-radius: var(--r-inner); }
+.id-box code { overflow-wrap: anywhere; font-size: var(--fs-body); }
+.terms dt { font-weight: var(--w-strong); margin-top: var(--s4); }
+.terms dd { margin: var(--s1) 0 0; color: var(--ink-2); max-width: var(--measure); }
+.who-does .item ul { margin: var(--s2) 0 0; padding-left: var(--s5); }
 
 /* instructor detail: header, summary tiles, next step, collapsible sections */
 .detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s4); }
