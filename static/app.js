@@ -883,36 +883,50 @@ const queue = (rows) => rows.filter((r) => WAITING.includes(r.status) || isStuck
   .sort((a, b) => (isStuck(a) - isStuck(b)) || (b.attention - a.attention) || (a.created - b.created));
 const studentPath = (cid, key) => `/t/classes/${enc(cid)}/students/${enc(key)}`;
 const reviewHref = (r) => `#${esc(studentPath(r.class_id, r.student_uid || `name:${r.learner_alias}`))}/review/${esc(r.id)}${isStuck(r) ? "/3" : ""}`;
-const rowLink = ({ href, title, meta, side = "", from = "", alerts = "" }) =>
-  `<li><a class="row-link"${from ? ` data-from="${from}"` : ""} href="${href}"><span class="row-main"><span class="row-title">${title}</span>
-    <span class="row-meta">${meta}</span>${alerts ? `<span class="row-alerts">${alerts}</span>` : ""}</span>
-    <span class="row-side">${side}</span><span class="row-go" aria-hidden="true">${icon("next")}</span></a></li>`;
-const waitingMeta = (r) => `${esc(r.class_name)} · ${esc(r.quiz_title)} · ${isStuck(r) ? `stuck on ${esc(r.needs_practice.join(", "))}` : `submitted ${fmtDay(r.created)}`}`;
+// A data table you can click: a header row and one link per row, laid out on the same column grid (columns set in CSS: the
+// security policy blocks inline styles).
+// On a phone the header hides and each row stacks; every cell keeps its label.
+function dtable(label, cols, head, rows) {
+  if (!rows.length) return "";
+  return `<div class="dtable dt-${cols}" role="table" aria-label="${esc(label)}">
+    <div class="dt-head" role="row">${head.map((h) => `<span role="columnheader">${h}</span>`).join("")}<span aria-hidden="true"></span></div>
+    ${rows.map((r) => `<a class="dt-row" role="row" href="${r.href}"${r.from ? ` data-from="${r.from}"` : ""}>${r.cells.map((c, i) =>
+      `<span role="cell"${i ? ` data-label="${esc(head[i])}"` : ""}>${c}</span>`).join("")}<span class="dt-go" aria-hidden="true">${icon("next")}</span></a>`).join("")}
+  </div>`;
+}
+const cellTitle = (name, sub = "") => `<span class="dt-title">${name}</span>${sub ? `<span class="dt-sub">${sub}</span>` : ""}`;
+const waitingFor = (r) => isStuck(r) ? `<span class="chip warn">New practice</span>` : statusChip(r.status);
 route("/t", async () => {
   let rows;
   try { [rows] = await Promise.all([api("/api/instructor/assessments"), refreshClasses()]); } catch (e) { tError([], "To review", e); return; }
   const q = queue(rows), top = q[0];
-  const head = pageTop({ title: "To review", purpose: "Students waiting for you, most urgent first. Each review is four short steps, and nothing reaches the student until you release it." });
-  if (!top) { tView(head + emptyState("Nothing to review", "New submissions appear here as soon as students finish a quiz.")); return; }
-  tView(head + `<div class="do-now"><p class="caption">Most urgent</p>
+  const n = (f) => q.filter(f).length;
+  const head = pageTop({ title: "To review", purpose: "Students waiting for you, most urgent first. Nothing reaches a student until you release it." });
+  const stats = `<div class="kpis">${[["Answers to check", n((r) => r.status === "awaiting_review")], ["Practice to approve", n((r) => r.status === "practice_review")], ["Stuck in practice", n(isStuck)]]
+    .map(([l, v]) => `<div class="kpi"><span class="kpi-label">${l}</span><span class="kpi-value num">${v}</span></div>`).join("")}</div>`;
+  if (!top) { tView(head + stats + emptyState("Nothing to review", "New submissions appear here as soon as students finish a quiz.")); return; }
+  tView(head + stats +
+    `<div class="do-now"><p class="caption">Most urgent</p>
       <h3>${isStuck(top) ? `Add practice for ${esc(top.learner_alias)}` : `Review ${esc(top.learner_alias)}'s work`}</h3>
-      <p>${waitingMeta(top)}</p>
+      <p>${esc(top.class_name)} · ${esc(top.quiz_title)} · ${isStuck(top) ? `stuck on ${esc(top.needs_practice.join(", "))}` : `submitted ${fmtDay(top.created)}`}</p>
       <a class="button-link primary" data-from="review" href="${reviewHref(top)}">${isStuck(top) ? "Add practice" : "Start review"}</a></div>` +
-    (q.length > 1 ? `<h3 class="list-title">Also waiting <span class="caption num">${q.length - 1}</span></h3><ul class="rows">${q.slice(1).map((r) => rowLink({
-      href: reviewHref(r), from: "review", title: esc(r.learner_alias), meta: waitingMeta(r),
-      side: isStuck(r) ? '<span class="chip warn">Needs new practice</span>' : statusChip(r.status),
-      alerts: r.flags ? `<span class="flag tone-bad">${icon("alert")}${plural(r.flags, "injection flag")}</span>` : "" })).join("")}</ul>` : ""));
+    (q.length > 1 ? `<h3 class="list-title">Also waiting <span class="caption num">${q.length - 1}</span></h3>` +
+      dtable("Also waiting", "review", ["Student", "Class and quiz", "Waiting for", "Submitted"],
+        q.slice(1).map((r) => ({ href: reviewHref(r), from: "review", cells: [
+          cellTitle(esc(r.learner_alias), r.flags ? `<span class="flag tone-bad">${icon("alert")}${plural(r.flags, "injection flag")}</span>` : (r.student_uid ? `<span class="num">${esc(r.student_uid)}</span>` : "")),
+          `${esc(r.class_name)}<span class="dt-sub">${esc(r.quiz_title)}</span>`, waitingFor(r), `<span class="num">${fmtDay(r.created)}</span>`] }))) : ""));
 });
 route("/t/review", () => redirect("/t"));
 
-// ---------- Classes: a list of classes; one class is one page with its students (filter by quiz)
+// ---------- Classes: a table of classes; one class is one page with its students (filter by quiz)
 const CLASSES_TRAIL = [["Classes", "/t/classes"]];
 route("/t/classes", async () => {
   try { await refreshClasses(); } catch (e) { tError([], "Classes", e); return; }
   tView(pageTop({ title: "Classes", purpose: "Open a class to see its students and how each one is doing.", action: `<a class="button-link" href="#/t/setup/create">${icon("plus")}<span>New class</span></a>` }) +
-    (CLASSES.length ? `<ul class="rows">${CLASSES.map((c) => rowLink({ href: `#/t/classes/${esc(enc(c.id))}`, title: esc(c.name),
-      meta: `${c.open ? "Open to any student ID" : plural(c.roster_size, "student")} · ${plural(c.quiz_count, "quiz", "quizzes")} · ${plural(c.submitted, "submission")} · average ${avg10(c.average)}`,
-      side: toReview(c) ? `<span class="chip warn">${toReview(c)} to review</span>` : "" })).join("")}</ul>`
+    (CLASSES.length ? dtable("Classes", "classes", ["Class", "Students", "Quizzes", "Submissions", "Average", "To review"],
+      CLASSES.map((c) => ({ href: `#/t/classes/${esc(enc(c.id))}`, cells: [cellTitle(esc(c.name), c.open ? "Open to any student ID" : ""),
+        `<span class="num">${c.open ? "—" : c.roster_size}</span>`, `<span class="num">${c.quiz_count}</span>`, `<span class="num">${c.submitted}</span>`,
+        `<span class="num">${avg10(c.average)}</span>`, toReview(c) ? `<span class="chip warn">${toReview(c)} waiting</span>` : '<span class="muted">—</span>'] })))
       : emptyState("No classes yet", "Create a class under Set up, then ask your students to open the Student page.")));
 });
 async function classPage(cid, qid = null) {
@@ -923,16 +937,19 @@ async function classPage(cid, qid = null) {
   if (qid && !quiz) { redirect(base); return; }
   const students = groupStudents(quiz ? rows.filter((r) => r.quiz_id === qid) : rows);
   const seen = new Set(students.map((s) => s.uid)), idle = quiz ? [] : (c.roster || []).filter((uid) => !seen.has(uid));
+  const waiting = students.filter((s) => WAITING.includes(s.latest.status)).length;
   const filter = c.quizzes.length > 1 ? `<div class="field field-narrow"><label for="quizFilter">Quiz</label><select id="quizFilter">
-      <option value="">All quizzes</option>${c.quizzes.map((x) => `<option value="${esc(x.id)}"${x.id === qid ? " selected" : ""}>${esc(x.title)} · ${plural(x.submitted, "submission")}</option>`).join("")}</select></div>`
-    : `<p class="caption">${c.quizzes.length ? `Quiz: ${esc(c.quizzes[0].title)}` : "No quizzes yet."}</p>`;
+      <option value="">All quizzes</option>${c.quizzes.map((x) => `<option value="${esc(x.id)}"${x.id === qid ? " selected" : ""}>${esc(x.title)} · ${plural(x.submitted, "submission")}</option>`).join("")}</select></div>` : "";
   tView(pageTop({ trail: CLASSES_TRAIL, title: c.name,
-      purpose: `${c.open ? "Open to any student ID" : `${plural(c.roster_size, "student")} on the class list`}. Students are listed most urgent first.`,
+      purpose: `${c.open ? "Open to any student ID" : `${plural(c.roster_size, "student")} on the class list`} · ${c.quizzes.map((x) => x.title).join(", ") || "no quizzes yet"}`,
       action: `<span class="head-actions"><a class="button-link" href="#/t/setup/quiz/${esc(enc(cid))}">${icon("plus")}<span>Add a quiz</span></a><a class="button-link" href="#/t/setup/edit/${esc(enc(cid))}">${icon("edit")}<span>Edit class</span></a></span>` }) +
-    filter +
-    (students.length ? `<ul class="rows">${students.map((s) => rowLink({ href: `#${esc(studentPath(cid, s.key))}`, from: "class", title: esc(s.name),
-      meta: `${s.uid ? `<span class="num">${esc(s.uid)}</span> · ` : ""}first attempt ${esc(s.latest.score)}${s.latest.score2 ? ` · second ${esc(s.latest.score2)}` : ""} · ${fmtDay(s.last)}`,
-      side: statusChip(s.latest.status), alerts: studentAlerts(s) })).join("")}</ul>`
+    `<div class="kpis">${[["Students who took a quiz", students.length], ["Waiting for review", waiting], ["Not started", idle.length]]
+      .map(([l, v]) => `<div class="kpi"><span class="kpi-label">${l}</span><span class="kpi-value num">${v}</span></div>`).join("")}</div>` + filter +
+    (students.length ? dtable("Students", "students", ["Student", "First attempt", "Second", "Status", "Last active"],
+      students.map((s) => ({ href: `#${esc(studentPath(cid, s.key))}`, from: "class", cells: [
+        cellTitle(esc(s.name), [s.uid ? `<span class="num">${esc(s.uid)}</span>` : "", studentAlerts(s)].filter(Boolean).join(" ")),
+        `<span class="num">${esc(s.latest.score)}</span>`, `<span class="num">${s.latest.score2 ? esc(s.latest.score2) : "—"}</span>`,
+        statusChip(s.latest.status), `<span class="num">${fmtDay(s.last)}</span>`] })))
       : emptyState(quiz ? "Nobody has taken this quiz yet" : "No students yet", "Ask students to open the Student page, enter their name and student ID, and pick a quiz.")) +
     (idle.length ? `<p class="caption idle-line">Not started yet: <span class="num">${idle.map(esc).join(", ")}</span></p>` : ""));
   $("#quizFilter")?.addEventListener("change", (ev) => nav(ev.target.value ? `${base}/quiz/${enc(ev.target.value)}` : base));
@@ -991,6 +1008,7 @@ const NEXT = {
   released: "Released. Waiting for the student to practise and take the second attempt.",
   reassessed: "Complete. Check the updated learning plan and any stuck or re-check alerts.",
 };
+// One student, one page: the record on the left, a side panel with the next step and marks on the right.
 route(SP, (cid, key) => withStudent(cid, key, (S) => {
   const s = S.s, all = S.all, latest = all[0], open = all.find((a) => WAITING.includes(a.status));
   const stuck = s.items.find((r) => isStuck(r));
@@ -999,19 +1017,25 @@ route(SP, (cid, key) => withStudent(cid, key, (S) => {
   const next = open ? NEXT[open.status] : stuck ? `Stuck on ${stuck.needs_practice.join(", ")}: add and approve new practice questions.` : NEXT[latest.status];
   const go = open ? `${S.base}/review/${open.id}` : stuck ? `${S.base}/review/${stuck.id}/3` : "";
   const route_ = skillRoute(latest);
-  tView(pageTop({ trail: S.trail, title: s.name, purpose: `${s.uid ? `Student ID ${s.uid} · ` : ""}${latest.class_name || ""} · ${plural(all.length, "attempt")}` }) +
-    `<div class="do-now"><p class="caption">Next step</p><p class="do-now-text">${esc(next || "")}</p>${go ? `<a class="button-link primary" href="#${esc(go)}">${open?.status === "awaiting_review" ? "Start review" : open ? "Continue review" : "Add practice"}</a>` : ""}</div>` +
-    `<div class="stats">${stat("Marks", m2 ? `${m1.score}/${m1.out_of} → ${m2.score}/${m2.out_of}` : `${m1.score}/${m1.out_of}`, "",
-      { wide: true, sub: m2 ? `<span class="tone-${diff > 0 ? "ok" : diff < 0 ? "bad" : ""}">${signed(diff)} vs first attempt</span>` : "Second attempt not taken yet" })}${
-      stat("Learning gaps", gaps.length, gaps.length ? "warn" : "ok")}${
-      stat("Skills mastered", mastery.length ? `${mastery.filter(([, v]) => v.mastered).length} of ${mastery.length}` : "—")}</div>` +
-    `<h3>Learning gaps</h3>` + (gaps.length ? `<ul class="plain-list">${gaps.map((g) => `<li><b>${esc(skillName(g.skill_id))}</b> <span class="caption">${esc(g.misconception_desc || "Practise this skill")}${g.root_prerequisites?.length ? ` · first fix ${esc(g.root_prerequisites.map(skillName).join(", "))}` : ""}</span></li>`).join("")}</ul>`
-      : `<p class="caption">${latest.status === "awaiting_review" ? "Not reviewed yet. Confirmed gaps appear here after the review." : "No learning gaps in the latest attempt."}</p>`) +
+  const aside = `<aside class="side-panel" aria-label="Summary">
+      <div class="do-now"><p class="caption">Next step</p><p class="do-now-text">${esc(next || "")}</p>${go ? `<a class="button-link primary" href="#${esc(go)}">${open?.status === "awaiting_review" ? "Start review" : open ? "Continue review" : "Add practice"}</a>` : ""}</div>
+      <dl class="facts">
+        <div><dt>Marks</dt><dd class="num">${m2 ? `${m1.score}/${m1.out_of} → ${m2.score}/${m2.out_of}` : `${m1.score}/${m1.out_of}`}</dd>
+          <dd class="caption">${m2 ? `${signed(diff)} vs first attempt` : "Second attempt not taken yet"}</dd></div>
+        <div><dt>Learning gaps</dt><dd class="num">${gaps.length}</dd></div>
+        <div><dt>Skills mastered</dt><dd class="num">${mastery.length ? `${mastery.filter(([, v]) => v.mastered).length} of ${mastery.length}` : "—"}</dd></div>
+        <div><dt>Class</dt><dd>${esc(latest.class_name || "—")}</dd></div>
+        ${s.uid ? `<div><dt>Student ID</dt><dd class="num">${esc(s.uid)}</dd></div>` : ""}
+      </dl>${studentAlerts(s) ? `<div class="row-alerts">${studentAlerts(s)}</div>` : ""}</aside>`;
+  const main = `<div class="record">
+      <h3>Learning gaps</h3>` + (gaps.length ? `<ul class="plain-list">${gaps.map((g) => `<li><b>${esc(skillName(g.skill_id))}</b> <span class="caption">${esc(g.misconception_desc || "Practise this skill")}${g.root_prerequisites?.length ? ` · first fix ${esc(g.root_prerequisites.map(skillName).join(", "))}` : ""}</span></li>`).join("")}</ul>`
+        : `<p class="caption">${latest.status === "awaiting_review" ? "Not reviewed yet. Confirmed gaps appear here after the review." : "No learning gaps in the latest attempt."}</p>`) +
     `<h3>Skill route</h3>` + (route_ || `<p class="caption">Appears once the student has answered at least one question.</p>`) +
-    `<h3>Attempts</h3><div class="scroll"><table><tr><th>Date</th><th>Quiz</th><th>First attempt</th><th>Second attempt</th><th>Status</th><th><span class="visually-hidden">Open</span></th></tr>${all.map((a) =>
-      `<tr><td class="num">${fmtDate(a.created)}</td><td>${esc(a.quiz_title || "")}</td><td class="num">${a.attempt1.score}/${a.attempt1.out_of}</td><td class="num">${a.attempt2 ? `${a.attempt2.score}/${a.attempt2.out_of}` : '<span class="muted">—</span>'}</td>
-       <td>${statusChip(a.status)}</td><td><a href="#${esc(S.base)}/review/${esc(a.id)}">Open review</a></td></tr>`).join("")}</table></div>` +
-    `<h3>History</h3>` + studentHistory(latest));
+    `<h3>Attempts</h3>` + dtable("Attempts", "attempts", ["Date", "Quiz", "First", "Second", "Status"],
+      all.map((a) => ({ href: `#${esc(S.base)}/review/${esc(a.id)}`, cells: [`<span class="num">${fmtDate(a.created)}</span>`, esc(a.quiz_title || ""),
+        `<span class="num">${a.attempt1.score}/${a.attempt1.out_of}</span>`, `<span class="num">${a.attempt2 ? `${a.attempt2.score}/${a.attempt2.out_of}` : "—"}</span>`, statusChip(a.status)] }))) +
+    `<h3>History</h3>` + studentHistory(latest) + `</div>`;
+  tView(pageTop({ trail: S.trail, title: s.name, purpose: `${plural(all.length, "attempt")} · last active ${fmtDay(s.last)}` }) + `<div class="split">${main}${aside}</div>`);
 }));
 route(`${SP}/history`, (cid, key) => redirect(studentPath(cid, key)));
 route(`${SP}/route`, (cid, key) => redirect(studentPath(cid, key)));
