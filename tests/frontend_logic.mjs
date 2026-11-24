@@ -45,7 +45,7 @@ const ctx = {
   LEARNER: { name: "A" }, CURRENT: { id: "x" }, SUBMITTED: { id: "x" }, QUIZ_ID: "QZ",
 };
 vm.createContext(ctx);
-for (const name of ["forgetStudent", "keepByDefault", "isStuck", "queue", "journeyStops", "groupStudents"]) vm.runInContext(pick(name), ctx);
+for (const name of ["forgetStudent", "keepByDefault", "isStuck", "queue", "journeyStops", "groupStudents", "normAnswer", "parseFrac"]) vm.runInContext(pick(name), ctx);
 const run = (code) => vm.runInContext(code, ctx);
 // arrays made inside the sandbox are compared as JSON text (strict equality also compares the array's origin)
 const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg);
@@ -93,5 +93,14 @@ const grouped = run(`groupStudents(${JSON.stringify([
 ])})`);
 assert.equal(grouped.length, 1);
 assert.equal(grouped[0].name, "Motion Test / Zoya Khan", "every name used with the ID is shown");
+
+// 6. the review's answer bars read plain fractions, mixed numbers and whole numbers, and nothing else
+const frac = (t) => JSON.stringify(run(`parseFrac(${JSON.stringify(t)})`));
+assert.equal(frac("1/2"), '{"n":1,"d":2}');
+assert.equal(frac("1 1/2"), '{"n":3,"d":2}', "a mixed number becomes an improper fraction");
+assert.equal(frac("½"), '{"n":1,"d":2}', "the ½ character is read too");
+assert.equal(frac("3"), '{"n":3,"d":1}');
+assert.equal(frac("2/0"), "null", "no bar for a zero denominator");
+assert.equal(frac("0.5"), "null", "decimals get no bars");
 
 console.log("front-end logic: ok");

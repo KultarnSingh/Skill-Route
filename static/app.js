@@ -1128,6 +1128,28 @@ const yesNo = (f, name) => `<div class="finding-decide" data-fid="${esc(f.id)}">
       <label><input type="radio" name="d_${esc(f.id)}" value="confirm" ${keepByDefault(f) ? "checked" : ""}><span>Yes, practise</span></label>
       <label><input type="radio" name="d_${esc(f.id)}" value="reject" ${keepByDefault(f) ? "" : "checked"}><span>No</span></label></div></div>`;
 
+// The child's answer and the correct one as two fraction bars on the same scale, so the size of the mistake shows at
+// a glance. Only for plain fractions, mixed numbers and whole numbers up to 3 wholes; anything else shows no bars.
+function parseFrac(t) {
+  const v = normAnswer(t);
+  let m = v.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+  if (m && +m[3]) return { n: +m[1] * +m[3] + +m[2], d: +m[3] };
+  m = v.match(/^(\d+)\/(\d+)$/);
+  if (m && +m[2]) return { n: +m[1], d: +m[2] };
+  return /^\d+$/.test(v) ? { n: +v, d: 1 } : null;
+}
+function compareBars(given, expected, name) {
+  const a = parseFrac(given), b = parseFrac(expected);
+  if (!a || !b || a.d > 24 || b.d > 24) return "";
+  const wholes = Math.max(1, Math.ceil(Math.max(a.n / a.d, b.n / b.d)));
+  if (wholes > 3) return "";
+  const W = 420, left = 112, barH = 24, gap = 12, unit = (W - left - 4) / wholes;
+  const row = (p, y, label, cls) => `<text x="0" y="${y + barH * 0.7}" class="vis-label">${esc(label)}</text>` +
+    Array.from({ length: wholes * p.d }, (_, k) => `<rect x="${(left + k * unit / p.d).toFixed(1)}" y="${y}" width="${(unit / p.d).toFixed(1)}" height="${barH}" class="${k < p.n ? cls : "vis-off"}"/>`).join("");
+  return `<svg class="vis compare-bars" viewBox="0 0 ${W} ${2 * barH + gap + 2}" role="img" aria-label="${esc(name)} wrote ${esc(given)}; the correct answer is ${esc(expected)}">
+    ${row(a, 1, `wrote ${given}`, "vis-res")}${row(b, 1 + barH + gap, `correct ${expected}`, "vis-on")}</svg>`;
+}
+
 function stageWrong(a) {
   const r = a.attempt1, name = a.learner_alias;
   const order = a.findings_by_priority || r.findings.map((f) => f.id);
@@ -1141,6 +1163,7 @@ function stageWrong(a) {
       <p class="oat-count">Mistake ${i + 1} of ${n}</p>
       <p class="caption">${where(f)}</p>
       <p class="mistake-what">${esc(m?.description || f.description)}</p>
+      ${compareBars(graded(f).given, graded(f).expected, name)}
       <p class="caption">${esc(sureWords(f.confidence))}${f.evidence.length ? ` · seen in ${f.evidence.map((e) => `“${esc(e.quote)}”`).join(", ")}` : ""}</p>
       ${yesNo(f, name)}
       ${i ? `<button type="button" class="link-btn" data-go="${i - 1}">${icon("back")}<span>Previous mistake</span></button>` : ""}</div>`; }).join("");
