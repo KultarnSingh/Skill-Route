@@ -159,13 +159,13 @@ def test_teacher_area_is_pages_not_one_long_scroll():
     Back/where-you-are trail and a one-sentence purpose; review in four steps, each step its own address."""
     for page in ("view", "ins-heat", "ins-dis", "ins-usage", "setup-create", "setup-edit", "setup-quiz", "setup-content"):
         assert f'id="page-{page}"' in HTML, page
-    for path in ("/t", "/t/review", "/t/classes", "/t/insights", "/t/setup", "/t/help"):
+    for path in ("/t", "/t/classes", "/t/insights", "/t/setup", "/t/help"):
         assert f'data-path="{path}"' in HTML, path
-    assert ".t-app" in CSS and ".t-nav[aria-current=page]" in CSS and ".fcard:hover" in CSS and ".crumbs" in CSS and ".back-link" in CSS
-    for r in ('route("/t",', 'route("/t/review"', 'route("/t/classes/:cid"', 'route("/t/classes/:cid/quizzes/:qid"',
-              'route("/t/classes/:cid/students"', "route(`${SP}/review/:aid/:step`", 'route("/t/help"', 'route("/t/insights/:part"', 'route("/t/setup/:part"'):
+    assert ".t-app" in CSS and ".t-nav[aria-current=page]" in CSS and ".row-link:hover" in CSS and ".crumbs" in CSS and ".back-link" in CSS
+    for r in ('route("/t",', 'route("/t/classes"', 'route("/t/classes/:cid"', 'route("/t/classes/:cid/quiz/:qid"',
+              "route(SP,", "route(`${SP}/review/:aid/:step`", 'route("/t/help"', 'route("/t/insights/:part"', 'route("/t/setup/:part"'):
         assert r in JS, r
-    assert 'aria-label="Where you are"' in JS and '<p class="purpose">' in JS and JS.count("purpose:") >= 15
+    assert 'aria-label="Where you are"' in JS and '<p class="purpose">' in JS and JS.count("purpose:") >= 10
     assert 'window.addEventListener("hashchange"' in JS and "function redirect(" in JS
     assert 'const WIZ = ["Check answers", "Confirm misconceptions", "Approve practice", "Release"]' in JS
     assert 'id="pickStep"' in HTML and "/api/learner/start" in JS and 'fd.append("quiz_id"' in JS

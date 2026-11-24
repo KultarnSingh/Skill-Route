@@ -653,3 +653,37 @@ fieldset.choice legend { padding: 0; margin-bottom: var(--s1); }
 .done-line { margin: 0 0 var(--s4); }
 .quiet-links { display: flex; flex-wrap: wrap; gap: 0 var(--s5); margin: 0 0 var(--s4); }
 .quiet-links a { display: inline-flex; align-items: center; min-height: var(--tap); }
+
+/* lists you scan: one row per student, class or submission; name, one line of facts, status, chevron */
+.rows { list-style: none; margin: 0 0 var(--s6); padding: 0; border: var(--hairline) solid var(--line); border-radius: var(--r-card);
+  background: var(--surface); overflow: hidden; }
+.rows > li { max-width: none; }
+.rows > li + li { border-top: var(--hairline) solid var(--line); }
+.row-link { display: grid; grid-template-columns: minmax(0, 1fr) auto var(--s5); align-items: center; gap: var(--s4);
+  min-height: calc(var(--tap) + var(--s4)); padding: var(--s3) var(--s4) var(--s3) var(--s5); color: var(--ink); text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-out); }
+.row-link:hover { background: var(--surface-2); }
+.row-link:active { background: var(--surface-3); }
+.row-link:focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
+.row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.row-title { font-weight: var(--w-strong); overflow-wrap: anywhere; }
+.row-meta { font-size: var(--fs-small); color: var(--muted); }
+.row-alerts { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-top: var(--s1); }
+.row-side { display: flex; align-items: center; gap: var(--s2); }
+.row-side .chip { margin: 0; }
+.row-go { color: var(--muted); display: grid; place-items: center; }
+.row-link:hover .row-go { color: var(--accent); }
+.list-title { display: flex; align-items: baseline; gap: var(--s2); }
+.head-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.do-now-text { font-size: var(--fs-body); color: var(--ink); }
+.plain-list { margin: 0 0 var(--s4); padding-left: var(--s5); }
+.plain-list li { margin-bottom: var(--s2); }
+.plain-list .caption { display: block; }
+.idle-line { margin-top: calc(-1 * var(--s3)); }
+.lang-row { margin-bottom: var(--s4); }
+ol.steps { margin: var(--s2) 0 0; padding-left: var(--s5); }
+@media (max-width: 560px) {
+  .row-link { grid-template-columns: minmax(0, 1fr) var(--s5); }
+  .row-side { grid-column: 1; grid-row: 2; }
+  .row-go { grid-column: 2; grid-row: 1 / span 2; }
+}

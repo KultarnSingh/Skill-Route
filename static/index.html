@@ -105,10 +105,6 @@
           </div>
         </div>
       </div>
-      <div class="field">
-        <label for="note">Anything else you want to tell your teacher? <span class="muted">(optional)</span></label>
-        <textarea id="note" maxlength="500" rows="2"></textarea>
-      </div>
       <div class="row"><button id="submitBtn">Submit attempt</button></div>
       </div>
       </div>
@@ -156,10 +152,9 @@
 
   <div id="instrBody" class="t-app" hidden>
     <nav class="t-side" aria-label="Teacher pages">
-      <button type="button" class="t-nav" data-path="/t"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span></button>
-      <button type="button" class="t-nav" data-path="/t/review"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg><span>Review work</span><span class="badge num" id="reviewCount" hidden></span></button>
-      <button type="button" class="t-nav" data-path="/t/classes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>My classes</span></button>
-      <button type="button" class="t-nav" data-path="/t/insights"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Class insights</span></button>
+      <button type="button" class="t-nav" data-path="/t"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg><span>To review</span><span class="badge num" id="reviewCount" hidden></span></button>
+      <button type="button" class="t-nav" data-path="/t/classes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>Classes</span></button>
+      <button type="button" class="t-nav" data-path="/t/insights"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Reports</span></button>
       <button type="button" class="t-nav" data-path="/t/setup"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span>Set up</span></button>
       <button type="button" class="t-nav" data-path="/t/help"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span>How SkillRoute works</span></button>
       <button type="button" class="t-nav t-signout" id="signOut"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span>Sign out</span></button>
@@ -177,6 +172,7 @@
             <button id="heatBtn" class="secondary small">Refresh</button></div>
           <div id="heat"><div class="empty"><b>Heatmap not loaded</b><p>Press Refresh to see which skills each student is missing and which small groups to teach together.</p></div></div>
         </div>
+        <p class="caption">For the project team: <a href="#/t/insights/dis">AI and your decisions</a> · <a href="#/t/insights/usage">AI usage</a></p>
       </div>
       <div class="t-page" id="page-ins-dis" hidden>
         <div class="page-top"></div>

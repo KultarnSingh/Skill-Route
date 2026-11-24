@@ -297,7 +297,7 @@ def test_route_follows_hicks_law_one_main_action():
     assert 'const here = stops.find((s) => s.state === "todo");' in js            # exactly one stop is "where you are"
     assert 'aria-current="step"' in js and "You are here" in js
     assert js.count('class="next-cta"') == 1                                     # rule 4/5: one main action, one place
-    assert '<details class="more-help"><summary>More help with this</summary>' in js  # rule 3: advanced help hidden
+    assert '<details class="more-help"><summary>See a worked example</summary>' in js  # rule 3: extra help folded
     assert ".next-cta { display: flex;" in css and "min-height: calc(var(--tap) + var(--s3))" in css  # rule 2: bigger than its neighbours
     assert ".metro-stop.done .metro-dot" in css and ".metro-stop.just-fixed .metro-dot { animation: stop-pop" in css
     assert ".metro-stop.current:not(:last-child)::before" in css                 # the line ahead of you is dashed
