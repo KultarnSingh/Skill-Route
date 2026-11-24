@@ -160,7 +160,7 @@ def test_teacher_area_is_pages_not_one_long_scroll():
         assert f'id="page-{page}"' in HTML, page
     for path in ("/t", "/t/classes", "/t/insights", "/t/setup", "/t/help"):
         assert f'data-path="{path}"' in HTML, path
-    assert ".t-app" in CSS and ".t-nav[aria-current=page]" in CSS and ".row-link:hover" in CSS and ".crumbs" in CSS and ".back-link" in CSS
+    assert ".t-app" in CSS and ".t-nav[aria-current=page]" in CSS and ".dt-row:hover" in CSS and ".crumbs" in CSS and ".back-link" in CSS
     for r in ('route("/t",', 'route("/t/classes"', 'route("/t/classes/:cid"', 'route("/t/classes/:cid/quiz/:qid"',
               "route(SP,", "route(`${SP}/review/:aid/:step`", 'route("/t/help"', 'route("/t/insights/:part"', 'route("/t/setup/:part"'):
         assert r in JS, r

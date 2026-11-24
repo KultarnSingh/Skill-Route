@@ -409,10 +409,17 @@ def learner_view(a: dict, cfg: dict) -> dict:
 
 
 # ------------------------------------------------------------------ pages
+ASSETS = ("style.css", "media.js", "app.js")
+
+
 @app.get("/")
 def index():
-    # no-cache: the browser always asks for the newest page, which names the current script and style versions
-    return FileResponse(ROOT / "static" / "index.html", headers={"Cache-Control": "no-cache"})
+    # The page names each script and style file with its last-change time (?v=...), so after any change the browser
+    # fetches the new file instead of reusing an old one; no hand-typed version to forget. no-cache: always the newest page.
+    html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    for name in ASSETS:
+        html = html.replace(f'"/static/{name}"', f'"/static/{name}?v={int((ROOT / "static" / name).stat().st_mtime)}"')
+    return Response(html, media_type="text/html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/api/health")

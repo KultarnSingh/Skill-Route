@@ -76,16 +76,6 @@ new MutationObserver(() => labelScrollRegions()).observe(document.body, { childL
 const setHeaderHeight = () => document.documentElement.style.setProperty("--header-h", `${$("header").offsetHeight}px`);
 new ResizeObserver(setHeaderHeight).observe($("header"));
 setHeaderHeight();
-// Progress stepper: every assessment moves through the same stages; the current one is highlighted.
-const STAGES = { awaiting_review: 1, practice_review: 2, released: 3, reassessed: 4 };
-function stepper(status, labels, map) {
-  const at = map(status);
-  const done = (i) => i < at || (at === labels.length - 1 && status === "reassessed");
-  return `<ol class="stepper" aria-label="Progress">${labels.map((l, i) => {
-    const cls = done(i) ? "done" : i === at ? "current" : "todo";
-    return `<li class="${cls}"${cls === "current" ? ' aria-current="step"' : ""}><span class="dot" aria-hidden="true">${done(i) ? icon("check") : i + 1}</span><span class="lbl">${esc(l)}</span></li>`;
-  }).join("")}</ol>`;
-}
 const stat = (label, value, tone = "", { wide = false, sub = "" } = {}) =>
   `<div class="stat ${tone}${wide ? " wide" : ""}"><span class="stat-label">${esc(label)}</span><span class="stat-value">${value}</span>${sub ? `<span class="stat-sub">${sub}</span>` : ""}</div>`;
 const PLAN_STATUS = { resolved: "Fixed", secure: "Secure", persisting: "Still there", new_gap: "New gap", needs_evidence: "Needs more evidence" };
@@ -146,9 +136,6 @@ const GRADE = { correct: "Correct", incorrect: "Incorrect", missing: "Missing", 
 const fmtDate = (ts) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(ts * 1000));
 const fmtDay = (ts) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(ts * 1000));
 const fmtTime = (ts) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(ts * 1000));
-const fmt2 = (v) => (typeof v === "number" ? v.toFixed(2) : esc(v ?? "—"));
-const attention = (v) => v >= 2 ? '<span class="tone-bad">High</span>' : v >= 1 ? '<span class="tone-warn">Medium</span>' : '<span class="muted">Low</span>';
-const BAND_LABEL = { less_than_half: "less than ½", half_to_one: "between ½ and 1", more_than_one: "more than 1" };
 const KIND_LABEL = { std: "Practice", mistake: "Find the mistake", compare: "Who is right?" };
 
 // ------------------------------------------------------------------ pages: every screen has its own address (#/...), so Back works
@@ -157,7 +144,9 @@ const ROUTES = [];
 const route = (pattern, fn) => ROUTES.push([new RegExp(`^${pattern.replace(/:\w+/g, "([^/]+)")}/?$`), fn]);
 const enc = encodeURIComponent;
 const LAST = { learner: "/", instructor: "/t" };       // the header tabs return to the page you left
-let ENTER = true;                                      // fade a page in only when it is a new page, not after every click
+let ENTER = true;
+let SEQ = 0;                                           // counts page opens: a slow page checks it before painting
+const stale = (seq) => seq !== SEQ;                                      // fade a page in only when it is a new page, not after every click
 function nav(path) { if ((location.hash.slice(1) || "/") === path) renderRoute(); else location.hash = path; }
 function redirect(path) { history.replaceState(null, "", `${location.pathname}#${path}`); renderRoute(); }   // no Back trap
 const refresh = () => renderRoute({ keep: true });     // redraw this page after an action, without jumping to the top
@@ -173,12 +162,14 @@ async function renderRoute({ keep = false, first = false } = {}) {
   setPanel(teacher ? "instructor" : "learner");
   LAST[teacher ? "instructor" : "learner"] = path;
   ENTER = !keep;
+  if (!teacher && PIN) { lockTeacher(); return; }     // leaving for the student view locks the teacher area
   if (teacher) {
     if (!PIN) { T.after = path; $("#signinCard").hidden = false; $("#instrBody").hidden = true; return; }
     markNav(T.from === "review" && path.includes("/students/") ? "/t" : path);
   }
   const hit = ROUTES.find(([re]) => re.test(path));
   if (!hit) { redirect(teacher ? "/t" : "/"); return; }
+  SEQ += 1;
   await hit[1](...path.match(hit[0]).slice(1).map(decodeURIComponent));
   if (keep || first || (location.hash.slice(1) || "/") !== path) return;
   window.scrollTo({ top: 0 });
@@ -325,7 +316,13 @@ async function loadQuiz(qid) {
 const UID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$/;
 let LEARNER = null, SUBMITTED = null;
 function showS(id) { $$(".s-page").forEach((p) => { p.hidden = p.id !== `s-${id}`; }); }
-route("/", () => showS("start"));
+// Shared computers: opening the start page forgets the last student, so the next one can't open their results.
+function forgetStudent() {
+  LEARNER = null; CURRENT = null; SUBMITTED = null; QUIZ_ID = null;
+  ["#alias", "#uid", "#lookupId"].forEach((sel) => { $(sel).value = ""; });
+  $("#results").innerHTML = "";
+}
+route("/", () => { forgetStudent(); showS("start"); });
 route("/quizzes", () => { if (!LEARNER) return redirect("/"); showS("quizzes"); });
 route("/quiz", () => { if (!QUIZ_ID) return redirect(LEARNER ? "/quizzes" : "/"); showS("quiz"); });
 route("/submitted", () => { if (!SUBMITTED) return redirect("/"); showS("submitted"); });
@@ -464,12 +461,6 @@ function explanationHtml(e, idx) {
       ? `<li><button class="secondary small" data-reveal="${idx}_${i}">Try this step yourself, then tap to check</button><span class="hidden-step" id="step_${idx}_${i}" hidden>${esc(s.text)}</span></li>`
       : `<li>${esc(s.text)}</li>`).join("")}</ol></details>` : ""}</div>`;
 }
-function audioBlock(src, script) {
-  if (!src) return script ? `<p class="transcript">${esc(script)}</p>` : "";
-  return `<div class="audio"><audio controls src="/api/audio/${esc(src)}"></audio>
-    <div class="row"><span class="muted">Speed</span>${[0.75, 1, 1.25].map((s) => `<button class="secondary small" data-speed="${s}">${s}×</button>`).join("")}</div>
-    <details open><summary>Transcript</summary><p class="transcript">${esc(script)}</p></details></div>`;
-}
 const ID_RE = /^[a-f0-9]{32}$/;
 async function loadResults(id) {
   const d = await api(`/api/learner/assessments/${enc(id)}`);
@@ -594,7 +585,6 @@ function wireResults(id, d, fb) {
     if (svg) host.appendChild(svg);
   });
   $$("[data-reveal]", box).forEach((b) => b.addEventListener("click", () => { $(`#step_${b.dataset.reveal}`).hidden = false; b.remove(); }));
-  $$("[data-speed]", box).forEach((b) => b.addEventListener("click", () => { const a = b.closest(".audio").querySelector("audio"); a.playbackRate = +b.dataset.speed; }));
   $$("[data-lang]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
     const lang = b.dataset.lang;
     if (lang !== "en" && !d.translations?.[lang]) {
@@ -608,26 +598,6 @@ function wireResults(id, d, fb) {
     CURRENT.lang = lang;
     await loadResults(id); refresh();
   })));
-  $$("[data-simplify]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
-    try { await api(`/api/learner/assessments/${id}/simplify`, { json: { skill_id: b.dataset.simplify } }); await loadResults(id); refresh(); }
-    catch (e) { b.insertAdjacentHTML("afterend", errBox(e)); }
-  })));
-  $$("[data-teach]", box).forEach((b) => {
-    const sid = b.dataset.teach;
-    const rec = SRMedia.recorder(async (r) => {
-      $(`#teach_${CSS.escape(sid)}`).textContent = "Listening…";
-      const fd = new FormData(); fd.append("skill_id", sid); fd.append("audio", r.file);
-      try {
-        const res = await api(`/api/learner/assessments/${id}/teachback`, { body: fd });
-        $(`#teach_${CSS.escape(sid)}`).innerHTML = `${res.ok ? mark(true) + " " : ""}${esc(res.feedback)} <span class="muted">(heard: “${esc(res.transcript)}”)</span>`;
-      } catch (e) { $(`#teach_${CSS.escape(sid)}`).textContent = e.message; }
-      b.innerHTML = micLabel("Explain it back");
-    });
-    b.addEventListener("click", async () => {
-      try { const was = rec.recording; await rec.toggle(); b.innerHTML = was ? micLabel("Explain it back") : STOP_LABEL; }
-      catch { $(`#teach_${CSS.escape(sid)}`).textContent = "Microphone unavailable."; }
-    });
-  });
   $$("[data-hint]", box).forEach((b) => {
     const p = d.practice.find((x) => x.id === b.dataset.hint);
     let shown = 0;
@@ -637,23 +607,6 @@ function wireResults(id, d, fb) {
       shown++;
       b.textContent = shown < p.hints.length ? `Hint ${shown + 1} of ${p.hints.length}` : "No more hints";
       if (shown >= p.hints.length) b.disabled = true;
-    });
-  });
-  $$("[data-voice]", box).forEach((b) => {
-    const pid = b.dataset.voice;
-    const rec = SRMedia.recorder(async (r) => {
-      const fd = new FormData(); fd.append("audio", r.file);
-      try {
-        const res = await api(`/api/learner/assessments/${id}/practice/${pid}/voice`, { body: fd });
-        const x = res.results[0];
-        $(`#pr_${CSS.escape(pid)}`).innerHTML = x ? (x.correct === null ? `<span class="muted">${esc(x.message)} (heard “${esc(res.transcript)}”)</span>` : x.correct ? `${mark(true)}<span>Heard ${esc(x.heard)}</span>${x.note ? ` <span class="caption">${esc(x.note)}</span>` : ""}` : `${mark(false)}<span>Heard ${esc(x.heard)}</span>`)
-          : `<span class="muted">${esc(res.message || "Could not understand - type it instead.")}</span>`;
-        refreshMastery(id);
-      } catch (e) { $(`#pr_${CSS.escape(pid)}`).textContent = e.message; }
-      b.innerHTML = micLabel("Say your answer");
-    });
-    b.addEventListener("click", async () => {
-      try { const was = rec.recording; await rec.toggle(); b.innerHTML = was ? micLabel("Say your answer") : STOP_LABEL; } catch { b.textContent = "No microphone"; }
     });
   });
   const list = $("#practiceList");
@@ -799,13 +752,6 @@ function updateRoute(mastery) {
   const box = $("#practiceNext");
   if (box) box.innerHTML = practiceNextHtml(location.hash.split("/results/practice/")[1] ? decodeURIComponent(location.hash.split("/results/practice/")[1]) : null);
 }
-async function refreshMastery(id) {
-  try {
-    const d = await api(`/api/learner/assessments/${id}`);
-    CURRENT.data.mastery = d.mastery;
-    updateRoute(d.mastery);
-  } catch {}
-}
 const arrow = (t) => esc(String(t || "").replace("->", "→"));
 function renderPlan(plan, audio, { title = true } = {}) {
   return `${title ? `<h3>Updated learning plan <span class="muted">score ${arrow(plan.score_change)}</span></h3>` : ""}
@@ -839,6 +785,12 @@ $("#pinBtn").addEventListener("click", async () => {
   }
 });
 $("#pin").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); $("#pinBtn").click(); } });
+// Shared computers: the teacher area locks after 15 minutes without a click or key press, and when the student view opens.
+// Reloading drops every name and mark from the page (hidden content is still readable in developer tools).
+function lockTeacher() { PIN = ""; location.reload(); }
+let lastUse = Date.now();
+["pointerdown", "keydown"].forEach((t) => document.addEventListener(t, () => { lastUse = Date.now(); }, true));
+setInterval(() => { if (PIN && Date.now() - lastUse > 15 * 60 * 1000) lockTeacher(); }, 30 * 1000);
 // reload, so no student's name or mark stays in the page (hidden content is still readable in developer tools)
 $("#signOut").addEventListener("click", () => { PIN = ""; history.replaceState(null, "", `${location.pathname}#/t`); location.reload(); });
 
@@ -863,7 +815,6 @@ $$(".t-nav[data-path]").forEach((b) => b.addEventListener("click", () => { T.fro
 document.addEventListener("click", (ev) => { const a = ev.target.closest?.("a[data-from]"); if (a) T.from = a.dataset.from; });
 const tError = (trail, title, e) => tView(pageTop({ trail, title }) + errBox(`${e.message || e}. Refresh the page to try again.`));
 
-const fig = (label, value, tone = "") => `<span class="fig"><span class="fig-label">${esc(label)}</span><span class="fig-value num${tone ? ` ${tone}` : ""}">${value}</span></span>`;
 const avg10 = (v) => (v == null ? "—" : `${v}/10`);
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const WAITING = ["awaiting_review", "practice_review"];
@@ -892,17 +843,20 @@ const reviewHref = (r) => `#${esc(studentPath(r.class_id, r.student_uid || `name
 // On a phone the header hides and each row stacks; every cell keeps its label.
 function dtable(label, cols, head, rows) {
   if (!rows.length) return "";
-  return `<div class="dtable dt-${cols}" role="table" aria-label="${esc(label)}">
-    <div class="dt-head" role="row">${head.map((h) => `<span role="columnheader">${h}</span>`).join("")}<span aria-hidden="true"></span></div>
-    ${rows.map((r) => `<a class="dt-row" role="row" href="${r.href}"${r.from ? ` data-from="${r.from}"` : ""}>${r.cells.map((c, i) =>
-      `<span role="cell"${i ? ` data-label="${esc(head[i])}"` : ""}>${c}</span>`).join("")}<span class="dt-go" aria-hidden="true">${icon("next")}</span></a>`).join("")}
+  // each row is one plain link (read out as "link"); the header row is only visual, so each cell carries its own label
+  return `<div class="dtable dt-${cols}" aria-label="${esc(label)}" role="group">
+    <div class="dt-head" aria-hidden="true">${head.map((h) => `<span>${h}</span>`).join("")}<span></span></div>
+    ${rows.map((r) => `<a class="dt-row" href="${r.href}"${r.from ? ` data-from="${r.from}"` : ""}>${r.cells.map((c, i) =>
+      `<span class="dt-cell"${i ? ` data-label="${esc(head[i])}"` : ""}>${i ? `<span class="visually-hidden">${esc(head[i])}: </span>` : ""}${c}</span>`).join("")}<span class="dt-go" aria-hidden="true">${icon("next")}</span></a>`).join("")}
   </div>`;
 }
 const cellTitle = (name, sub = "") => `<span class="dt-title">${name}</span>${sub ? `<span class="dt-sub">${sub}</span>` : ""}`;
 const waitingFor = (r) => isStuck(r) ? `<span class="chip warn">New practice</span>` : statusChip(r.status);
 route("/t", async () => {
   let rows;
-  try { [rows] = await Promise.all([api("/api/instructor/assessments"), refreshClasses()]); } catch (e) { tError([], "To review", e); return; }
+  const seq = SEQ;
+  try { [rows] = await Promise.all([api("/api/instructor/assessments"), refreshClasses()]); } catch (e) { if (!stale(seq)) tError([], "To review", e); return; }
+  if (stale(seq)) return;
   const q = queue(rows), top = q[0];
   const n = (f) => q.filter(f).length;
   const head = pageTop({ title: "To review", purpose: "Students waiting for you, most urgent first. Nothing reaches a student until you release it." });
@@ -925,7 +879,9 @@ route("/t/review", () => redirect("/t"));
 // ---------- Classes: a table of classes; one class is one page with its students (filter by quiz)
 const CLASSES_TRAIL = [["Classes", "/t/classes"]];
 route("/t/classes", async () => {
-  try { await refreshClasses(); } catch (e) { tError([], "Classes", e); return; }
+  const seq = SEQ;
+  try { await refreshClasses(); } catch (e) { if (!stale(seq)) tError([], "Classes", e); return; }
+  if (stale(seq)) return;
   tView(pageTop({ title: "Classes", purpose: "Open a class to see its students and how each one is doing.", action: `<a class="button-link" href="#/t/setup/create">${icon("plus")}<span>New class</span></a>` }) +
     (CLASSES.length ? dtable("Classes", "classes", ["Class", "Students", "Quizzes", "Submissions", "Average", "To review"],
       CLASSES.map((c) => ({ href: `#/t/classes/${esc(enc(c.id))}`, cells: [cellTitle(esc(c.name), c.open ? "Open to any student ID" : ""),
@@ -935,8 +891,10 @@ route("/t/classes", async () => {
 });
 async function classPage(cid, qid = null) {
   let c, rows;
+  const seq = SEQ;
   try { [c, rows] = await Promise.all([api(`/api/instructor/classes/${enc(cid)}`), api(`/api/instructor/assessments?class_id=${enc(cid)}`)]); }
-  catch (e) { tError(CLASSES_TRAIL, "Class", e); return; }
+  catch (e) { if (!stale(seq)) tError(CLASSES_TRAIL, "Class", e); return; }
+  if (stale(seq)) return;
   const base = `/t/classes/${enc(cid)}`, quiz = qid && c.quizzes.find((x) => x.id === qid);
   if (qid && !quiz) { redirect(base); return; }
   const students = groupStudents(quiz ? rows.filter((r) => r.quiz_id === qid) : rows);
@@ -986,18 +944,28 @@ function studentAlerts(s) {
 
 // ---------- One student, one page: marks, the next step, gaps, skill route, attempts, then history folded
 const SP = "/t/classes/:cid/students/:key";
-async function withStudent(cid, key, draw) {
+// detail: "all" loads every attempt in full (the student page); an attempt id loads only that one (review); null loads none
+async function withStudent(cid, key, draw, detail = "all") {
+  const seq = SEQ;
   let rows;
-  try { rows = await api(`/api/instructor/assessments?class_id=${enc(cid)}`); } catch (e) { tError(CLASSES_TRAIL, "Student", e); return; }
+  try { rows = await api(`/api/instructor/assessments?class_id=${enc(cid)}`); } catch (e) { if (!stale(seq)) tError(CLASSES_TRAIL, "Student", e); return; }
+  if (stale(seq)) return;
   const s = groupStudents(rows).find((x) => x.key === key);
   if (!s) { redirect(`/t/classes/${enc(cid)}`); return; }
   let all;
-  try { all = await Promise.all(s.items.map((r) => api(`/api/instructor/assessments/${r.id}`))); } catch (e) { tError(CLASSES_TRAIL, s.name, e); return; }
+  try {
+    if (detail === "all") all = await Promise.all(s.items.map((r) => api(`/api/instructor/assessments/${r.id}`)));
+    else if (detail && s.items.some((r) => r.id === detail)) {
+      const d = await api(`/api/instructor/assessments/${detail}`);
+      all = s.items.map((r) => (r.id === detail ? d : r));
+    } else all = s.items;
+  } catch (e) { if (!stale(seq)) tError(CLASSES_TRAIL, s.name, e); return; }
+  if (stale(seq)) return;
   const prev = T.student?.key === key && T.student?.classId === cid ? T.student : {};
   const S = T.student = { classId: cid, key, s, all, base: studentPath(cid, key), lastView: prev.lastView };
   S.trail = T.from === "review" ? [["To review", "/t"]] : [...CLASSES_TRAIL, [all[0].class_name || "Class", `/t/classes/${enc(cid)}`]];
   S.inner = [...S.trail, [s.name, S.base]];
-  TREE = all[0].skill_tree || CONFIG?.skill_tree;
+  TREE = all.find((x) => x.skill_tree)?.skill_tree || CONFIG?.skill_tree;
   draw(S);
   refreshClasses().catch(() => {});
 }
@@ -1047,11 +1015,11 @@ route(`${SP}/route`, (cid, key) => redirect(studentPath(cid, key)));
 route(`${SP}/review`, (cid, key) => withStudent(cid, key, (S) => {
   const a = S.all.find((x) => WAITING.includes(x.status)) || S.all[0];
   redirect(`${S.base}/review/${a.id}/${(WIZ_START[a.status] ?? 0) + 1}`);
-}));
+}, null));
 route(`${SP}/review/:aid`, (cid, key, aid) => withStudent(cid, key, (S) => {
   const a = S.all.find((x) => x.id === aid) || S.all[0];
   redirect(`${S.base}/review/${a.id}/${(WIZ_START[a.status] ?? 0) + 1}`);
-}));
+}, null));
 route(`${SP}/review/:aid/:step`, (cid, key, aid, step) => withStudent(cid, key, (S) => {
   const a = S.all.find((x) => x.id === aid);
   if (!a) { redirect(`${S.base}/review`); return; }
@@ -1061,7 +1029,7 @@ route(`${SP}/review/:aid/:step`, (cid, key, aid, step) => withStudent(cid, key, 
   S.wiz = at;
   tView(pageTop({ trail: S.inner, title: `Review ${S.s.name}'s work`, purpose: `${a.quiz_title || "Quiz"} · submitted ${fmtDate(a.created)} · nothing reaches the student until you release it` }) + reviewWizard(a));
   wireReview(a);
-}));
+}, aid));
 const reviewPath = (a, step) => `${T.student.base}/review/${a.id}/${step}`;
 
 function studentHistory(a) {
@@ -1185,10 +1153,12 @@ function wizAnswers(a, at) {
 }
 // 2. Confirm misconceptions: one card per wrong answer, in plain words, with Keep / Reject
 const sureWords = (c) => (c >= 0.8 ? "AI is confident" : c >= 0.5 ? "AI is fairly sure" : "AI is unsure");
+// a saved decision wins; otherwise a named misconception starts on Keep and an unexplained answer on Reject
+const keepByDefault = (f) => f.status === "confirmed" || (f.status === "pending" && !!f.misconception_id);
 const decideHtml = (f, editing) => editing ? `<div class="finding-decide" data-fid="${esc(f.id)}">
     <div class="seg" role="radiogroup" aria-label="Decision for ${esc(f.question_id)}">
-      <label><input type="radio" name="d_${esc(f.id)}" value="confirm" ${f.status !== "rejected" ? "checked" : ""}><span>Keep</span></label>
-      <label><input type="radio" name="d_${esc(f.id)}" value="reject" ${f.status === "rejected" ? "checked" : ""}><span>Reject</span></label></div>
+      <label><input type="radio" name="d_${esc(f.id)}" value="confirm" ${keepByDefault(f) ? "checked" : ""}><span>Keep</span></label>
+      <label><input type="radio" name="d_${esc(f.id)}" value="reject" ${keepByDefault(f) ? "" : "checked"}><span>Reject</span></label></div>
     <details class="change"><summary>Change the skill or misconception</summary><div class="row">
       <label class="inline">Skill <select class="fs">${(TREE?.skills || []).map((s) => `<option value="${esc(s.id)}" ${s.id === f.skill_id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
       <label class="inline">Misconception <select class="fm">${misOptions(f.skill_id, f.misconception_id)}</select></label></div></details></div>`
@@ -1216,7 +1186,7 @@ function wizFindings(a, at) {
   }).join("");
   if (unclear.length) {
     h += `<div class="finding unclear-group"><div class="finding-head"><b>The AI couldn't tell why</b><span class="caption">${plural(unclear.length, "answer")}</span></div>
-      <p class="caption">There wasn't enough in the answer, working or recording to name a misconception. Keep one to give practice on the skill anyway, or choose the misconception yourself.</p>
+      <p class="caption">There wasn't enough in the answer, working or recording to name a misconception, so these start on Reject. Switch one to Keep to give practice on the skill anyway, or choose the misconception yourself.</p>
       <ul class="unclear-rows">${unclear.map((f) => { const g = graded(f); return `<li>
         <span class="unclear-q"><b>${esc(f.question_id)}</b>&nbsp; ${esc(g?.expression || "")} <span class="caption">answered <b class="num">${esc(g?.given || "—")}</b> · correct <span class="num">${esc(g?.expected || "")}</span> · ${esc(skillName(f.skill_id))}</span></span>
         ${decideHtml(f, editing)}</li>`; }).join("")}</ul></div>`;
@@ -1346,7 +1316,9 @@ async function insightsPage(part) {
   if (!p) { redirect("/t/insights"); return; }
   $(`#page-ins-${part} .page-top`).innerHTML = pageTop({ trail: part === "heat" ? [] : [["Reports", "/t/insights"]], title: p[0], purpose: p[1] });
   showT(`ins-${part}`);
+  const seq = SEQ;
   if (!CLASSES.length) await refreshClasses().catch(() => {});
+  if (stale(seq)) return;
   ({ heat: loadHeat, dis: loadDis, usage: loadUsage })[part]();
 }
 async function loadHeat() {
@@ -1416,7 +1388,9 @@ route("/t/setup/:part/:cid", (part, cid) => setupPage(part, cid));
 async function setupPage(part, cid = null) {
   const p = SETUP[part];
   if (!p) { redirect("/t/setup"); return; }
+  const seq = SEQ;
   try { await refreshClasses(); } catch (e) { $(`#page-setup-${part} .page-top`).innerHTML = errBox(e); }
+  if (stale(seq)) return;
   const cls = cid && CLASSES.find((c) => c.id === cid);
   if (cls) { $("#editClass").value = cid; $("#quizClass").value = cid; }
   const trail = cls ? [...CLASSES_TRAIL, [cls.name, `/t/classes/${enc(cid)}`]]
@@ -1424,6 +1398,7 @@ async function setupPage(part, cid = null) {
   $(`#page-setup-${part} .page-top`).innerHTML = pageTop({ trail, title: p[0], purpose: p[1] });
   ["#createClassOut", "#saveClassOut", "#addQuizOut"].forEach((s) => { if (ENTER) $(s).innerHTML = ""; });
   if (part === "edit") await loadEditClass();
+  if (stale(seq)) return;
   showT(`setup-${part}`);
 }
 async function loadEditClass() {

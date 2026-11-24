@@ -42,9 +42,9 @@
     "semantic_hash": ""
   },
   "app/main.py": {
-    "mtime": 1795535257.5495658,
-    "seen": 1795536381.3309252,
-    "ast_hash": "a6e89835ea3b83541d036f8aa57ad040",
+    "mtime": 1795547522.9832141,
+    "seen": 1795547709.1487966,
+    "ast_hash": "322e6e7dde6fb656682b2c671ab23043",
     "semantic_hash": ""
   },
   "app/nexus.py": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "static/app.js": {
-    "mtime": 1795546533.9490514,
-    "seen": 1795546601.1995494,
-    "ast_hash": "80127d420ff33d5eeddd106760afda2a",
+    "mtime": 1795547645.608632,
+    "seen": 1795547709.1487966,
+    "ast_hash": "3d544caba42144e60f2d47036dc02753",
     "semantic_hash": ""
   },
   "static/media.js": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "tests/test_design_system.py": {
-    "mtime": 1795536024.891517,
-    "seen": 1795536381.3309252,
-    "ast_hash": "c3d9fc30fec9a6a31db1f49783ee9133",
+    "mtime": 1795547555.815595,
+    "seen": 1795547709.1487966,
+    "ast_hash": "6ca01aa8345aab14e410da0dd7ba5463",
     "semantic_hash": ""
   },
   "tests/test_dpapi.py": {
@@ -312,9 +312,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795537188.2702339,
-    "seen": 1795546601.1995494,
-    "ast_hash": "9cca4873a4ccb91f0a8b6acfe9bfe18f",
+    "mtime": 1795547701.992193,
+    "seen": 1795547709.149794,
+    "ast_hash": "366bf1197492b4118c3ff5ba3553edd5",
     "semantic_hash": ""
   },
   "SECURITY.md": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "static/index.html": {
-    "mtime": 1795546534.2396016,
-    "seen": 1795546601.1995494,
-    "ast_hash": "f29b408a2e54d018bfff29f3dc0530de",
+    "mtime": 1795547522.9821913,
+    "seen": 1795547709.149794,
+    "ast_hash": "8c3677931ccbaad837cd3452e735d4b9",
     "semantic_hash": ""
   },
   "eval/inputs/attacks/D1_typographic_instruction.png": {
@@ -723,6 +723,18 @@
     "mtime": 1795110606.230708,
     "seen": 1795369051.998123,
     "ast_hash": "07adaf2d6207e9c366f92b56e240ec2c",
+    "semantic_hash": ""
+  },
+  "tests/frontend_logic.mjs": {
+    "mtime": 1795547601.8615465,
+    "seen": 1795547709.1487966,
+    "ast_hash": "18d61287afe359b6653d258a701a9dce",
+    "semantic_hash": ""
+  },
+  "tests/test_frontend_logic.py": {
+    "mtime": 1795547554.6740963,
+    "seen": 1795547709.1487966,
+    "ast_hash": "1646693f7b320bce8a9422b50278e0c8",
     "semantic_hash": ""
   },
   "tools/package-lock.json": {
