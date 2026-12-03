@@ -13,7 +13,7 @@
 
 | | |
 |---|---|
-| Live app | _add deployed link_ |
+| Live app | https://skill-route-bx7e.onrender.com/ |
 | Demo video (≤3 min) | _add link_ |
 | LinkedIn post | _add link_ |
 | Write-up | [project-writeup.pdf](project-writeup.pdf) |
