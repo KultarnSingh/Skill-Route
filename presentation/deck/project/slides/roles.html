@@ -1,0 +1,27 @@
+<section id="roles" class="dark">
+<p class="eyebrow">Who does what</p>
+<h2>The AI reads and writes. Code checks. The teacher decides.</h2>
+<div class="cols">
+<div class="col stage" style="--i:0"><h3>Nexus AI</h3><ul>
+<li>Handwriting · <b>claude-haiku-5-5</b></li>
+<li>Speech · <b>whisper-1</b></li>
+<li>Diagnosis · <b>gemma-4-e2b</b>, then <b>claude-haiku-5-5</b></li>
+<li>Practice · <b>gemma-4-e2b</b></li>
+<li>Feedback · <b>nova-micro</b>, <b>polly-standard</b></li>
+</ul></div>
+<div class="col stage" style="--i:1"><h3>Code</h3><ul>
+<li>Grades every answer against the key</li>
+<li>Recomputes every practice answer</li>
+<li>Checks the AI’s evidence is real</li>
+<li>Tracks mastery and the learning plan</li>
+</ul></div>
+<div class="col stage" style="--i:2"><h3>Teacher</h3><ul>
+<li>Confirms or rejects each finding</li>
+<li>Removes any practice question</li>
+<li>Releases feedback to the student</li>
+<li>Sees the class heatmap and small groups</li>
+</ul></div>
+</div>
+<div class="foot"><p>SkillRoute · Problem Statement 16</p><p class="pg"></p></div>
+<aside>Models were chosen by live tests on our Nexus key: gemma-4-e2b was the best of five for diagnosis at 80.8 per cent, and escalates to claude-haiku-5-5 when its answer looks weak. The AI never grades and never does the final arithmetic: that is code. Nothing reaches a student without the teacher.</aside>
+</section>

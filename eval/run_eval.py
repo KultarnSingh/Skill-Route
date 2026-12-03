@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT))
 from app.envfile import load_secrets  # noqa: E402
 
 load_secrets()   # secrets file lives outside the project
+os.environ.setdefault("NEXUS_MAX_WAIT", "120")   # a batch run waits for the rate window instead of failing
 
 from app import nexus, pipeline, prompts  # noqa: E402
 from app.config import load_default, load_default_b  # noqa: E402

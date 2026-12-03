@@ -147,7 +147,7 @@ class FakeNexus:
             out = self.cheap_diag
         elif op == "diagnosis_escalated":
             out = GOOD_DIAG
-        elif op == "practice":
+        elif op in ("practice", "practice_escalated"):
             out = self.practice_reply
         elif op == "feedback":
             if "Hindi" in system:
@@ -332,8 +332,9 @@ def test_full_workflow_with_all_features(client):
     assert r["plan"]["recheck"]["skills"] == ["S6"]                          # 17
     # 17 re-check (RECHECK_DAYS=0 so it is open)
     lv = client.get(f"/api/learner/assessments/{aid}").json()
-    assert lv["recheck"]["open"] and lv["recheck"]["questions"][0]["id"] == "Q1"
-    rc = client.post(f"/api/learner/assessments/{aid}/recheck", json={"responses": {"Q1": "5/6"}}).json()
+    # quiz B's S6 question, not quiz A's Q1: Q1's answer was shown in "Why I got it wrong", so it would test memory
+    assert lv["recheck"]["open"] and lv["recheck"]["questions"][0]["id"] == "B1"
+    rc = client.post(f"/api/learner/assessments/{aid}/recheck", json={"responses": {"B1": "11/12"}}).json()
     assert rc["results"] == {"S6": "retained"}
 
     # 27 heatmap + 6 disagreements

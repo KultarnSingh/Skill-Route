@@ -148,7 +148,7 @@ python -m app.secrets_tool show INSTRUCTOR_PIN    # see the instructor PIN
 pip install pre-commit && pre-commit install   # blocks commits containing secrets
 uvicorn app.main:app --reload
 # open http://localhost:8000
-pytest -q                   # 433 offline tests (Nexus mocked): features, 13 secret-leak tests, 203 attack tests
+pytest -q                   # 480 offline tests (Nexus mocked): features, 13 secret-leak tests, 203 attack tests
 python eval/make_attack_inputs.py                                   # image attack probes for category D
 python -m eval.run_injection_tests --base <url> --pin <pin> --label "real Nexus"   # A-F injection evidence
 python -m eval.run_eval --offline                                  # round 1: 16 cases

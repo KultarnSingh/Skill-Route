@@ -51,8 +51,8 @@ def test_roster_decides_the_class_and_unknown_ids_are_refused(c):
 def test_roster_parsing_reports_bad_entries(c):
     r = _new_class(c, roster="S1, S2; S2\n not valid!\n\"S3\"")
     assert r["roster_size"] == 3 and r["rejected"] == ["not valid!"]
-    for header in ("student_id", "Student ID", "UID", "roll_no"):
-        assert _new_class(c, roster=f"{header}\nS7")["roster_size"] == 1, header
+    for header in ("student_id", "Student ID", "UID", "roll_no"):      # class names must be unique, so one per header
+        assert _new_class(c, name=f"Class {header}", roster=f"{header}\nS7")["roster_size"] == 1, header
 
 
 def test_class_needs_a_name_and_bad_ids_are_404(c):

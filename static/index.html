@@ -93,8 +93,14 @@
               <span id="recState" class="caption" aria-live="polite"></span></div>
             <input type="file" id="audio" accept=".mp3,.wav,.m4a,.webm,.ogg" aria-describedby="audio-hint">
             <p class="field-hint" id="audio-hint">Record here, or upload an audio file up to 10 MB. Optional.</p>
+            <div id="audioCheck" class="caption" aria-live="polite"></div>
           </div>
         </div>
+      </div>
+      <div class="field">
+        <label for="note">Anything else your teacher should know?</label>
+        <textarea id="note" rows="3" maxlength="2000" aria-describedby="note-hint"></textarea>
+        <p class="field-hint" id="note-hint">For example which question confused you. Optional.</p>
       </div>
       <div class="row"><button id="submitBtn">Submit attempt</button></div>
       </div>

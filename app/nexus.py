@@ -43,6 +43,7 @@ def model(role: str) -> str:
         "DIAGNOSIS": "gemma-4-e2b",
         "DIAGNOSIS_STRONG": "claude-haiku-5-5",
         "PRACTICE": "gemma-4-e2b",
+        "PRACTICE_STRONG": "claude-haiku-5-5",   # second try for skills the cheap model left short
         "FEEDBACK": "nova-micro",
         "STT": "whisper-1",
         "TTS": "polly-standard",
@@ -178,7 +179,7 @@ def _post(path: str, op: str, mdl: str, **kw) -> httpx.Response:
         raise NexusError(f"daily AI call limit reached for {op} - try again tomorrow")
     url = _base() + path
     timeout = float(_cfg("NEXUS_TIMEOUT", "60"))
-    last = None
+    last = shown = None
     for attempt in range(3):
         _pace()
         wait = 1.5 * (attempt + 1)
@@ -194,12 +195,16 @@ def _post(path: str, op: str, mdl: str, **kw) -> httpx.Response:
                 last = f"HTTP {r.status_code}: redirect refused (the API key is never sent to another URL)"
                 break
             last = redact(f"HTTP {r.status_code}: {r.text[:200]}")
+            shown = None
+            if r.status_code in (401, 403):     # the gateway refused this model: the teacher sees a plain message
+                shown = (f"HTTP {r.status_code}: the AI service refused model {mdl} "
+                         "(it may be unavailable for this key right now)")
             if r.status_code not in (408, 429, 500, 502, 503, 504):
                 break
             wait = _retry_after(r, attempt)
         time.sleep(wait)
-    _log({"op": op, "model": mdl, "ok": False, "error": last})
-    raise NexusError(f"Nexus call failed for {op}: {last}")
+    _log({"op": op, "model": mdl, "ok": False, "error": last})        # the log keeps the (redacted) raw error
+    raise NexusError(f"Nexus call failed for {op}: {shown or last}")
 
 
 def chat(op: str, mdl: str, system: str, user: str | list, max_tokens: int,
@@ -280,6 +285,28 @@ def parse_json(text: str) -> dict:
     if not isinstance(obj, dict):
         raise ValueError("model output is not a JSON object")
     return obj
+
+
+def salvage_list(text: str, key: str) -> list[dict]:
+    """Complete objects from a reply cut off inside `"key": [ {...}, {...}, {...` (the last, partial one is dropped)."""
+    t = _FENCE.sub("", (text or "").strip())
+    i = t.find(f'"{key}"')
+    j = t.find("[", i) if i != -1 else -1
+    if j == -1:
+        return []
+    dec, pos, out = json.JSONDecoder(), j + 1, []
+    while pos < len(t):
+        while pos < len(t) and t[pos] in " \t\r\n,":
+            pos += 1
+        if pos >= len(t) or t[pos] != "{":
+            break
+        try:
+            obj, pos = dec.raw_decode(t, pos)
+        except ValueError:
+            break
+        if isinstance(obj, dict):
+            out.append(obj)
+    return out
 
 
 def usage_summary() -> dict:

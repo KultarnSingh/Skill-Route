@@ -326,6 +326,12 @@ def reassess_key(cfg: dict) -> dict:
     return cfg.get("answer_key_b") or cfg["answer_key"]
 
 
+def recheck_key(cfg: dict) -> dict:
+    """#17 questions for the one-week re-check. Quiz B, not quiz A: quiz A's answers are shown to the student in
+    "Why I got it wrong" (the worked example and the bar model), so asking them again would only test memory."""
+    return reassess_key(cfg)
+
+
 def practice_history(a: dict) -> dict[str, list[bool]]:
     return a.setdefault("practice_history", {})
 
@@ -359,8 +365,11 @@ def route_view(a: dict, cfg: dict, mastery: dict) -> list[dict]:
         else:
             state = "secure" if all(g["status"] == "correct" for g in graded if g["skill"] == sid) else "checked"
         fresh = m.get("fresh_items")
-        if fresh is None and sid in gaps:                # not practised yet: every approved question is still fresh
+        if fresh is None and (sid in gaps or plan.get(sid) in ("persisting", "new_gap")):
+            # not practised yet: every approved question is still fresh
             fresh = sum(1 for p in a.get("practice", []) if p["status"] == "approved" and p["skill_id"] == sid)
+        if state == "detour" and fresh == 0:
+            state = "waiting"                            # e.g. a new gap from the second attempt: no approved questions yet
         stops.append({"skill_id": sid, "name": names[sid]["name"], "state": state,
                       "fresh_items": fresh, "streak": min(3, m.get("current_streak", 0))})
     return stops
@@ -396,15 +405,17 @@ def learner_view(a: dict, cfg: dict) -> dict:
         view["questions"] = [{"id": q["id"], "text": q["text"]}
                              for q in extras.interleave(rk["questions"], a["id"])]          # #15 mixed review
     if a["status"] == "reassessed":
-        view["plan"] = a["plan"]
+        view["plan"] = pipeline.learner_plan(a["plan"], cfg["skill_tree"])
         view["plan_audio"] = a.get("plan_audio")
         rc = a["plan"].get("recheck")
         if rc and not rc.get("done"):
-            view["recheck"] = {"skills": rc["skills"], "due": rc["due"], "open": time.time() >= rc["due"],
-                               "questions": [{"id": q["id"], "text": q["text"]} for q in cfg["answer_key"]["questions"]
+            view["recheck"] = {"skills": rc["skills"], "names": [skills[s]["name"] for s in rc["skills"] if s in skills],
+                               "due": rc["due"], "open": time.time() >= rc["due"],
+                               "questions": [{"id": q["id"], "text": q["text"]} for q in recheck_key(cfg)["questions"]
                                              if q["skill"] in rc["skills"]]}
         if a.get("recheck_result"):
             view["recheck_result"] = a["recheck_result"]
+            view["recheck_names"] = {s: skills[s]["name"] for s in a["recheck_result"] if s in skills}
     return view
 
 
@@ -709,12 +720,36 @@ def mastery_view(a: dict) -> dict:
     return m
 
 
+def _plan_open_skills(a: dict) -> list[str]:
+    """Skills the second attempt left open (still there, or a new gap)."""
+    return [s["skill_id"] for s in (a.get("plan") or {}).get("skills", []) if s["status"] in ("persisting", "new_gap")]
+
+
 def needs_practice(a: dict) -> list[str]:
-    """Skills where the student is stuck right now (no fresh questions, or many tries without 3 in a row).
+    """Skills where the student needs the teacher right now: stuck (no fresh questions, or many tries without 3 in
+    a row), or left open by the second attempt with no approved questions yet (e.g. a new gap).
     Unlike the stuck_alerted history, this clears once the teacher approves new questions."""
     if a["status"] not in ("released", "reassessed"):
         return []
-    return sorted(sid for sid, m in mastery_view(a).items() if m["stuck"])
+    closed = {s["skill_id"] for s in (a.get("plan") or {}).get("skills", []) if s["status"] in ("resolved", "secure")}
+    stuck = {sid for sid, m in mastery_view(a).items() if m["stuck"]} - closed   # fixed on the second attempt: done
+    bare = {sid for sid in _plan_open_skills(a)
+            if not any(p["status"] == "approved" and p["skill_id"] == sid for p in a.get("practice", []))}
+    return sorted(stuck | bare)
+
+
+def open_gap(a: dict, cfg: dict, sid: str) -> dict | None:
+    """The gap to write practice for: a confirmed gap from the first attempt, or a skill the second attempt left
+    open (built from the second attempt's own finding; the teacher asking for questions is the confirmation)."""
+    gap = next((g for g in a.get("gaps", []) if g["skill_id"] == sid), None)
+    if gap or sid not in _plan_open_skills(a) or not a.get("attempt2"):
+        return gap
+    found = [dict(f, status="confirmed") for f in a["attempt2"]["findings"] if f["skill_id"] == sid]
+    if not found:      # wrong on quiz B but no finding on this skill: practise the skill itself
+        found = [{"skill_id": sid, "question_id": "", "misconception_id": None, "misconception_desc": None,
+                  "evidence": [], "status": "confirmed"}]
+    built = pipeline.build_gaps(found, cfg["skill_tree"], reassess_key(cfg))
+    return built[0] if built else None
 
 
 def _stuck_alerts(a: dict, mastery: dict) -> None:
@@ -921,7 +956,7 @@ def recheck(aid: str, body: PracticeAnswers):
             raise HTTPException(409, "no re-check is due")
         if time.time() < rc["due"]:
             raise HTTPException(409, "the re-check opens later")
-        result = pipeline.run_recheck(cfg["answer_key"], rc["skills"],
+        result = pipeline.run_recheck(recheck_key(cfg), rc["skills"],
                                       {k: (v if isinstance(v, str) else v.get("answer", "")) for k, v in body.responses.items()})
         rc["done"] = True
         a["recheck_result"] = result["results"]
@@ -976,6 +1011,7 @@ def instructor_get(aid: str, x_instructor_pin: str | None = Header(None)):
     view = dict(a)
     view["findings_by_priority"] = [f["id"] for f in sorted(a["attempt1"]["findings"], key=lambda f: -f.get("priority", 0))]
     view["mastery"] = mastery_view(a)
+    view["needs_practice"] = needs_practice(a)
     view["audit_check"] = verify_audit(a.get("audit", []))
     view["skill_tree"] = get_config(state, a)["skill_tree"]
     view["class_name"] = state["classes"].get(a.get("class_id"), {}).get("name", "")
@@ -1055,7 +1091,7 @@ def review_findings(request: Request, aid: str, body: FindingDecisions, x_instru
 class ItemDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str
-    action: str  # approve | reject
+    action: str  # approve | reject | restore
 
 
 class ItemDecisions(BaseModel):
@@ -1075,10 +1111,16 @@ def review_practice(aid: str, body: ItemDecisions, x_instructor_pin: str | None 
         imap = {p["id"]: p for p in a["practice"]}
         for d in body.decisions:
             p = imap.get(d.id)
-            if not p or d.action not in ("approve", "reject"):
+            if not p or d.action not in ("approve", "reject", "restore"):
                 raise HTTPException(400, f"bad decision {d.id}/{d.action}")
-            if d.action == "approve" and not p["verified"]:
+            if d.action in ("approve", "restore") and not p["verified"]:
                 raise HTTPException(400, f"{p['id']} failed answer verification and cannot be approved")
+            if d.action == "restore":            # undo a Remove: back to waiting for the teacher's Send
+                if p["status"] != "rejected":
+                    raise HTTPException(409, "only a removed question can be put back")
+                p["status"] = "pending"
+                audit(a, "instructor", "practice_restored", f"{p['id']} {p['skill_id']}: {p['text'][:80]}")
+                continue
             p["status"] = "approved" if d.action == "approve" else "rejected"
             audit(a, "instructor", f"practice_{p['status']}", f"{p['id']} {p['skill_id']}: {p['text'][:80]}")
         store.save(state)
@@ -1099,7 +1141,7 @@ def regenerate(request: Request, aid: str, body: Regenerate, x_instructor_pin: s
         state = store.load()
         a = get_assessment(state, aid)
         cfg = get_config(state, a)
-        gap = next((g for g in a["gaps"] if g["skill_id"] == body.skill_id), None)
+        gap = open_gap(a, cfg, body.skill_id)
         if a["status"] not in ("practice_review", "released", "reassessed") or not gap:
             raise HTTPException(409, "cannot regenerate for this skill now")
     items, notices = pipeline.generate_practice([gap], cfg["skill_tree"])
@@ -1180,13 +1222,19 @@ def heatmap(class_id: str | None = None, x_instructor_pin: str | None = Header(N
     cfg = get_config(state, quiz_id=(cls or {}).get("quiz_ids", [None])[0] if cls and cls.get("quiz_ids") else None)
     skills = [s["id"] for s in cfg["skill_tree"]["skills"]]
     names = {s["id"]: s["name"] for s in cfg["skill_tree"]["skills"]}
-    grid = []
+    # one row per STUDENT (not per submission): a student's newest submission replaces their older ones, so a
+    # student who took two quizzes, or retook one, is counted once in the grid and in the small groups
+    by_student: dict[str, dict] = {}
     for a in sorted(state["assessments"].values(), key=lambda x: x["created"]):
         if cls and a.get("class_id") != cls["id"]:
             continue
+        who = a.get("student_uid") or ("name:" + a["learner_alias"].casefold())
         latest = a.get("attempt2") or a["attempt1"]
         st = pipeline._skill_state(latest["graded"])
-        grid.append({"learner": a["learner_alias"], "id": a["id"][:8], "cells": {s: st.get(s, "-") for s in skills}})
+        by_student.pop(who, None)                        # re-insert so the order follows each student's newest work
+        by_student[who] = {"learner": a["learner_alias"], "id": a["id"][:8], "student_uid": a.get("student_uid") or "",
+                           "cells": {s: st.get(s, "-") for s in skills}}
+    grid = list(by_student.values())
     groups = []
     for s in skills:
         members = [r["learner"] for r in grid if r["cells"][s] == "gap"]
@@ -1207,6 +1255,12 @@ def _get_class(state: dict, cid: str) -> dict:
     if not school.CLASS_ID.match(cid or "") or cid not in state["classes"]:
         raise HTTPException(404, "class not found")
     return state["classes"][cid]
+
+
+def _name_taken(state: dict, name: str, except_cid: str | None = None) -> bool:
+    """Two classes with the same name look identical in every list, so names must be unique (case ignored)."""
+    key = " ".join(name.split()).casefold()
+    return any(" ".join(c["name"].split()).casefold() == key for cid, c in state["classes"].items() if cid != except_cid)
 
 
 def _roster(text: str | None) -> tuple[list[str], list[str]]:
@@ -1236,6 +1290,8 @@ def create_class(body: ClassReq, x_instructor_pin: str | None = Header(None)):
     ids, rejected = _roster(body.roster)
     with store.lock():
         state = store.load()
+        if _name_taken(state, name):
+            raise HTTPException(409, f"A class called {name} already exists. Choose a different name, or edit that class.")
         cid = school.new_id("C")
         state["classes"][cid] = {"id": cid, "name": name, "roster": ids, "quiz_ids": [school.DEFAULT_QUIZ], "created": time.time()}
         audit(state.setdefault("config_log", {}), "instructor", "class_created", f"{cid} {name}: {len(ids)} students")
@@ -1254,6 +1310,8 @@ def update_class(cid: str, body: ClassReq, x_instructor_pin: str | None = Header
             name = school.clean_name(body.name)
             if not name:
                 raise HTTPException(400, "Give the class a name, for example 8B Fractions.")
+            if _name_taken(state, name, except_cid=cid):
+                raise HTTPException(409, f"Another class is already called {name}. Choose a different name.")
             c["name"] = name
         if body.roster is not None:
             c["roster"], rejected = _roster(body.roster)

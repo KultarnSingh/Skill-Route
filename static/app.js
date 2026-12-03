@@ -303,8 +303,8 @@ async function loadQuiz(qid) {
   if (box.previousElementSibling?.classList.contains("pager-head")) box.previousElementSibling.remove();
   if (box.nextElementSibling?.classList.contains("pager-nav")) box.nextElementSibling.remove();
   Object.keys(TIMES).filter((k) => k.startsWith("a1:")).forEach((k) => { delete TIMES[k]; });
-  ["#image", "#audio"].forEach((sel) => { $(sel).value = ""; });
-  photoFile = null; recordedFile = null; $("#imgCheck").textContent = ""; $("#recState").textContent = "";
+  ["#image", "#audio", "#note"].forEach((sel) => { $(sel).value = ""; });
+  photoFile = null; recordedFile = null; $("#imgCheck").textContent = ""; $("#recState").textContent = ""; $("#audioCheck").textContent = "";
   $("#submitOut").innerHTML = "";
   box.innerHTML = answerInputs("a1", QUESTIONS);
   wireQuestions(box);
@@ -357,7 +357,7 @@ function renderQuizCards() {
   $("#quizCards").innerHTML = (CURRENT ? `<div class="notice"><span>You have results from your last quiz. <a href="#/results">See my results</a></span></div>` : "") +
     LEARNER.classes.map((c) => `${many ? `<h3>${esc(c.name)}</h3>` : `<p class="caption">Class: ${esc(c.name)}</p>`}${c.quizzes.length
     ? `<div class="tiles">${c.quizzes.map((q) => `<button type="button" class="tile" data-quiz="${esc(q.id)}" data-class-name="${esc(c.name)}">
-        <span class="tile-title">${esc(q.title)}</span><span class="caption">${esc(q.topic || "")}</span>
+        <span class="tile-title">${esc(q.title)}</span>
         <span class="tile-foot"><span class="caption num">${q.questions} questions</span><span class="tile-go">Start ${icon("next")}</span></span></button>`).join("")}</div>`
     : emptyState("No quiz yet", "Ask your teacher to add a quiz to your class, then press Change and try again.")}`).join("");
   $$("[data-quiz]", $("#quizCards")).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
@@ -385,6 +385,11 @@ $("#image").addEventListener("change", async () => {
       ` <span class="muted">${r.cropped ? "Auto-cropped to the writing. " : ""}${r.originalKB} KB → ${r.finalKB} KB</span>`;
   } catch { $("#imgCheck").textContent = "Could not check this photo; it will be sent as it is."; }
 });
+$("#audio").addEventListener("change", () => {
+  const f = $("#audio").files[0];
+  $("#audioCheck").textContent = !f ? "" : f.size > 10 * 1024 * 1024 ? "This file is over 10 MB. Choose a shorter recording."
+    : `Ready to send: ${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+});
 const mainRec = SRMedia.recorder((r) => {
   recordedFile = r.file;
   $("#recBtn").innerHTML = micLabel("Re-record");
@@ -406,7 +411,7 @@ $("#submitBtn").addEventListener("click", (ev) => busy(ev.target, async () => {
   const fd = new FormData();
   fd.append("answers", JSON.stringify(answers));
   fd.append("meta", JSON.stringify(meta));
-  fd.append("note", "");
+  fd.append("note", $("#note").value.trim().slice(0, 2000));
   fd.append("learner_alias", $("#alias").value.trim());
   fd.append("student_uid", $("#uid").value.trim());
   fd.append("quiz_id", QUIZ_ID || "");
@@ -455,6 +460,8 @@ function explanationHtml(e, idx) {
     <b>${esc(e.skill_name)}</b>
     <p>${esc(e.text)}</p>
     ${(e.simplified || []).map((s, i) => `<p class="simpler"><span class="chip">Simpler ${i + 1}</span> ${esc(s)}</p>`).join("")}
+    ${CURRENT?.lang === "en" && (e.simplified || []).length < 2
+      ? `<div class="row"><button type="button" class="secondary small" data-simplify="${esc(e.skill_id)}">Explain more simply</button></div>` : ""}
     <div class="vis-wrap" id="vis_${idx}"></div>
     ${steps.length ? `<details class="more-help"><summary>See a worked example</summary><ol class="steps">${steps.map((s, i) => s.hidden
       ? `<li><button class="secondary small" data-reveal="${idx}_${i}">Try this step yourself, then tap to check</button><span class="hidden-step" id="step_${idx}_${i}" hidden>${esc(s.text)}</span></li>`
@@ -545,12 +552,15 @@ function gapsHtml(d, fb, audio, lang) {
   if (audio) h += `<h3>Listen</h3><audio controls src="/api/audio/${esc(audio)}"></audio>`;
   return h + `<div class="row"><a class="button-link primary" href="#/results/practice">Go to practice</a></div>`;
 }
+const ESTIMATES = [["less_than_half", "Less than ½"], ["half_to_one", "½ to 1"], ["more_than_one", "More than 1"]];
 function practiceHtml(d, skill) {
   const items = (d.practice || []).filter((p) => !skill || p.skill_id === skill);
   let h = skill ? `<p class="caption"><a href="#/results/practice">Show practice for every skill</a></p>` : "";
   h += items.length ? `<div id="practiceList">${items.map((p, i) => `<div class="item practice-item" data-pid="${esc(p.id)}" data-skill="${esc(p.skill_id)}">
       <span class="chip">${esc(KIND_LABEL[p.kind] || "Practice")}</span>
       <p><b>${i + 1}.</b> ${esc(p.text)}</p>
+      <div class="row est-row" role="group" aria-label="Estimate first: about how big is the answer?"><span class="caption">Estimate first:</span>
+        ${ESTIMATES.map(([v, t]) => `<button type="button" class="chipbtn" data-est="${v}" aria-pressed="false">${t}</button>`).join("")}</div>
       <div class="row"><input data-ans="${esc(p.id)}" id="ans_${esc(p.id)}" maxlength="20" placeholder="e.g. 3/4" aria-label="Your answer to question ${i + 1}">
         ${p.hints?.length ? `<button class="secondary small" data-hint="${esc(p.id)}">Hint 1 of ${p.hints.length}</button>` : ""}
         <span id="pr_${esc(p.id)}"></span></div>
@@ -563,6 +573,9 @@ function practiceHtml(d, skill) {
 function secondHtml(d) {
   let h = "";
   if (d.status === "released") {
+    const left = (CURRENT.route || []).filter((x) => x.state === "detour" || x.state === "waiting").map((x) => x.name);
+    if (left.length) h += `<div class="notice"><span>You haven't fixed ${esc(left.join(", "))} yet. You can take the second attempt now,
+      but finishing your practice first usually helps. <a href="#/results">Back to your results</a></span></div>`;
     h += `<p class="caption">Questions in a mixed order</p>
       <div class="questions" id="a2box">${answerInputs("a2", d.questions)}</div>
       <button id="reassessBtn">Submit second attempt</button><div id="reOut"></div>`;
@@ -571,10 +584,11 @@ function secondHtml(d) {
   if (d.recheck) {
     h += `<h3>One-week re-check</h3>` + (d.recheck.open
       ? `<div class="questions" id="rcbox">${answerInputs("rc", d.recheck.questions)}</div><button id="recheckBtn">Submit re-check</button><div id="rcOut"></div>`
-      : `<p class="muted">Opens on ${new Date(d.recheck.due * 1000).toLocaleDateString()} for ${esc(d.recheck.skills.join(", "))}.</p>`);
+      : `<p class="muted">Opens on ${new Date(d.recheck.due * 1000).toLocaleDateString()} for ${esc((d.recheck.names || d.recheck.skills).join(", "))}.</p>`);
   }
+  const RC_WORD = { retained: "still fixed", relapsed: "needs more practice", needs_evidence: "not answered" };
   if (d.recheck_result) h += `<h3>Re-check result</h3>` + Object.entries(d.recheck_result).map(([sk, r]) =>
-    `<span class="chip ${r === "retained" ? "ok" : r === "relapsed" ? "bad" : "warn"}">${esc(sk)}: ${esc(r)}</span>`).join(" ");
+    `<span class="chip ${r === "retained" ? "ok" : r === "relapsed" ? "bad" : "warn"}">${esc(d.recheck_names?.[sk] || sk)}: ${esc(RC_WORD[r] || r)}</span>`).join(" ");
   return h;
 }
 function wireResults(id, d, fb) {
@@ -584,6 +598,14 @@ function wireResults(id, d, fb) {
     if (svg) host.appendChild(svg);
   });
   $$("[data-reveal]", box).forEach((b) => b.addEventListener("click", () => { $(`#step_${b.dataset.reveal}`).hidden = false; b.remove(); }));
+  $$("[data-simplify]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
+    try { await api(`/api/learner/assessments/${id}/simplify`, { json: { skill_id: b.dataset.simplify } }); }
+    catch (e) {
+      b.closest(".row").insertAdjacentHTML("afterend", `<div class="error action-error" role="alert"><span>${esc(e.message)}. Try the worked example below, or ask your teacher.</span></div>`);
+      return;
+    }
+    await loadResults(id); refresh();
+  })));
   $$("[data-lang]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
     const lang = b.dataset.lang;
     if (lang !== "en" && !d.translations?.[lang]) {
@@ -654,7 +676,7 @@ function practicePager(list, id) {
     if (!v) { fieldError(i, "Type an answer to this question, then check it."); i.focus(); return; }
     if (why) { fieldError(i, why); i.focus(); return; }
     clearFieldError(i);
-    const est = "";
+    const est = item.dataset.est || "";
     let r;
     try { r = await api(`/api/learner/assessments/${id}/practice`, { json: { responses: { [i.dataset.ans]: { answer: v, estimate: est || null } } } }); }
     catch (e) { $("#practiceOut").innerHTML = errBox(`${e.message}. Your answer is still here, so try again in a moment.`); return; }
@@ -666,6 +688,11 @@ function practicePager(list, id) {
     CURRENT.data.mastery = r.mastery;
     updateRoute(r.mastery);
   }));
+  items.forEach((it) => $$("[data-est]", it).forEach((b) => b.addEventListener("click", () => {
+    const on = it.dataset.est !== b.dataset.est;             // tap again to clear: the estimate stays optional
+    it.dataset.est = on ? b.dataset.est : "";
+    $$("[data-est]", it).forEach((x) => { const pressed = on && x === b; x.classList.toggle("on", pressed); x.setAttribute("aria-pressed", String(pressed)); });
+  })));
   $$("[data-ans]", list).forEach((inp) => inp.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter") { ev.preventDefault(); $("#checkPractice").click(); }
   }));
@@ -735,6 +762,9 @@ function nextHtml(d, text = null) {
 // On a practice page: once the skill (or every skill) is fixed, say so and offer the next step on the route.
 function practiceNextHtml(skill) {
   const gaps = CURRENT.route.filter((x) => ["detour", "waiting", "fixed"].includes(x.state) && (!skill || x.skill_id === skill));
+  if (skill && gaps.length && gaps[0].state === "waiting") {
+    return `<div class="notice"><span>You have answered every question for this skill. Your teacher is adding new ones; check back soon.</span></div>${nextHtml(CURRENT.data)}`;
+  }
   if (!gaps.length || !gaps.every((x) => x.state === "fixed")) return "";
   return `<div class="success"><span>${skill ? "Skill fixed: three right in a row" : "Every skill on your route is fixed"}</span></div>${nextHtml(CURRENT.data)}`;
 }
@@ -754,8 +784,8 @@ function updateRoute(mastery) {
 const arrow = (t) => esc(String(t || "").replace("->", "→"));
 function renderPlan(plan, audio, { title = true } = {}) {
   return `${title ? `<h3>Updated learning plan <span class="muted">score ${arrow(plan.score_change)}</span></h3>` : ""}
-    <div class="scroll"><table><tr><th>Skill</th><th>Status</th><th>Misconception (before → now)</th></tr>${plan.skills.map((s) =>
-      `<tr><td>${esc(s.skill_id)} ${esc(s.skill_name)}</td><td><span class="tone-${PLAN_TONE[s.status] || ""}">${esc(PLAN_STATUS[s.status] || s.status)}</span>${s.stuck ? ' <span class="flag tone-warn">Teacher alerted</span>' : ""}</td>
+    <div class="scroll"><table><tr><th>Skill</th><th>Status</th>${!plan.for_student ? "<th>Misconception (before → now)</th>" : "<th>What went wrong (before → now)</th>"}</tr>${plan.skills.map((s) =>
+      `<tr><td>${plan.for_student ? "" : `${esc(s.skill_id)} `}${esc(s.skill_name)}</td><td><span class="tone-${PLAN_TONE[s.status] || ""}">${esc(PLAN_STATUS[s.status] || s.status)}</span>${s.stuck && ["persisting", "new_gap"].includes(s.status) ? ' <span class="flag tone-warn">Teacher alerted</span>' : ""}</td>
       <td>${esc(s.misconception_before || "—")} → ${esc(s.misconception_now || "—")}</td></tr>`).join("")}</table></div>
     <h3>Next steps</h3><ul>${plan.next_steps.map((n) => `<li>${esc(n)}</li>`).join("") || "<li>All assessed skills secure.</li>"}</ul>
     ${audio ? `<audio controls src="/api/audio/${esc(audio)}"></audio>` : ""}`;
@@ -1113,11 +1143,12 @@ function answersStrip(a) {
       <b>${esc(g.question_id)}</b><span class="ans-line"><span class="num">${esc(g.given || "—")}</span>${g.status === "correct" ? mark(true) : g.status === "incorrect" ? mark(false) : `<span class="caption">${WORD[g.status] || ""}</span>`}</span>
       <span class="visually-hidden">${esc(g.expression)}, correct answer ${esc(g.expected)}</span></li>`).join("")}</ol>`;
   if (times >= 3) h += `<div class="notice"><span>Wrote <b class="num">${esc(repeat)}</b> for ${times} of ${r.graded.length} questions: may be guessing.</span></div>`;
-  if (r.injection_flags.length) h += `<div class="error"><span>The photo or recording tried to give the AI instructions. They were ignored.</span></div>`;
+  if (r.injection_flags.length) h += `<div class="error"><span>Something the student sent (the photo, recording or note) tried to give the AI instructions. They were ignored.</span></div>`;
   const work = [];
   if (r.working.provided) work.push(`<h4>Handwritten working</h4><ol class="working">${r.working.lines.map((l) => `<li>${esc(l)}</li>`).join("") || "<li>(nothing read)</li>"}</ol>`);
   if (r.reflection.provided) work.push(`<h4>What ${esc(name)} said</h4><pre>${esc(r.reflection.text || "(empty)")}</pre>`);
-  if (work.length) h += `<details class="change"><summary>See ${esc(name)}'s working and recording</summary>${work.join("")}</details>`;
+  if (r.note) work.push(`<h4>${esc(name)}'s note</h4><pre>${esc(r.note)}</pre>`);
+  if (work.length) h += `<details class="change"><summary>See ${esc(name)}'s working${r.reflection.provided ? " and recording" : ""}${r.note ? " and note" : ""}</summary>${work.join("")}</details>`;
   return h + notices(r.notices) + `</section>`;
 }
 
@@ -1279,7 +1310,7 @@ const practiceCard = (p) => `<div class="pq ${p.status}">
     <p class="pq-text">${esc(p.text)}</p>
     <div class="pq-foot"><span class="pq-answer">${p.verified ? `${mark(true)}<span>Answer <b class="num">${esc(p.answer)}</b></span>` : `${mark(false)}<span>Couldn't be checked, so it won't be sent</span>`}</span>
       ${p.status === "pending" && p.verified ? `<button class="small secondary" data-reject="${esc(p.id)}">Remove</button>`
-        : p.status === "rejected" ? '<span class="caption">Removed</span>' : ""}</div>
+        : p.status === "rejected" ? `<span class="caption">Removed</span>${p.verified ? ` <button class="small secondary" data-restore="${esc(p.id)}">Undo</button>` : ""}` : ""}</div>
     </div>`;
 const OPEN_SKILLS = new Set();                          // practice folds the teacher opened stay open after a Remove
 const bySkill = (items) => [...new Set(items.map((p) => p.skill_id))].map((sid) => {
@@ -1292,7 +1323,13 @@ function stagePractice(a) {
   const going = items.filter((p) => p.status !== "rejected" && p.verified).length;
   let h = `<section class="r-sec"><h3>${esc(name)}'s practice</h3>
     <p class="caption">Every answer below was worked out in code. Remove any question you don't want; the rest go to ${esc(name)} when you send.</p>` + notices(a.practice_notices);
-  h += items.length ? bySkill(items) : `<p>No practice: no skill was chosen. You can still send ${esc(name)} the feedback.</p>`;
+  const short = (a.gaps || []).map((g) => g.skill_id)
+    .filter((sid) => items.filter((p) => p.skill_id === sid && p.verified && p.status !== "rejected").length < 3);
+  h += items.length ? bySkill(items)
+    : short.length ? `<p>No questions could be written yet. Try again below, or send ${esc(name)} the feedback without practice.</p>`
+    : `<p>No practice: no skill was chosen. You can still send ${esc(name)} the feedback.</p>`;
+  if (short.length) h += `<p class="caption">These skills have fewer than 3 checked questions:</p><div class="row">${short.map((sid) =>
+    `<button class="secondary" data-regen="${esc(sid)}">Write new questions for ${esc(skillName(sid))}</button>`).join("")}</div>`;
   h += `</section>`;
   return h + reviewBar(`${plural(going, "question")} will be sent`, `<button type="button" id="sendBtn">Send to ${esc(name)}</button>`);
 }
@@ -1302,8 +1339,8 @@ function stageSent(a) {
   if (waiting.length) h += `<h3>New questions to check</h3><p class="caption">${esc(name)} ran out of questions, so new ones were written. Send the ones you want.</p>${bySkill(waiting)}
     <div class="row"><button type="button" id="sendNew">Send ${plural(waiting.filter((p) => p.verified).length, "new question")}</button></div>`;
   else {
-    const out = Object.entries(a.mastery || {}).filter(([, m]) => m.stuck).map(([sid]) => sid);
-    if (out.length) h += `<p>${esc(name)} has run out of questions for ${esc(out.map(skillName).join(", "))}.</p><div class="row">${out.map((sid) =>
+    const out = a.needs_practice || Object.entries(a.mastery || {}).filter(([, m]) => m.stuck).map(([sid]) => sid);
+    if (out.length) h += `<p>${esc(name)} needs new practice questions for ${esc(out.map(skillName).join(", "))}: they ran out, or the second attempt found a new gap.</p><div class="row">${out.map((sid) =>
       `<button class="secondary" data-regen="${esc(sid)}">Write new questions for ${esc(skillName(sid))}</button>`).join("")}</div>`;
   }
   if (a.plan) h += section("Updated learning plan", renderPlan(a.plan, a.plan_audio, { title: false }), a.status === "reassessed", arrow(a.plan.score_change));
@@ -1369,6 +1406,9 @@ function wireReview(a) {
   $$("[data-reject]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
     try { await api(`/api/instructor/assessments/${a.id}/practice`, { json: { decisions: [{ id: b.dataset.reject, action: "reject" }] } }); await refresh(); } catch (e) { out(e, b); }
   })));
+  $$("[data-restore]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
+    try { await api(`/api/instructor/assessments/${a.id}/practice`, { json: { decisions: [{ id: b.dataset.restore, action: "restore" }] } }); await refresh(); } catch (e) { out(e, b); }
+  })));
   $$("[data-regen]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
     try { await api(`/api/instructor/assessments/${a.id}/practice/regenerate`, { json: { skill_id: b.dataset.regen } }); await refresh(); } catch (e) { out(e, b); }
   })));
@@ -1419,7 +1459,7 @@ async function loadHeat() {
     const d = await api(`/api/instructor/heatmap${cid ? `?class_id=${encodeURIComponent(cid)}` : ""}`);
     const cls = { gap: "bad", ok: "ok", no_evidence: "warn" };
     $("#heat").innerHTML = d.grid.length ? `<div class="scroll"><table class="heat"><tr><th>Student</th>${d.skills.map((s) => `<th title="${esc(d.names[s])}">${esc(s)}</th>`).join("")}</tr>${d.grid.map((r) =>
-      `<tr><td>${esc(r.learner)} <span class="muted">${esc(r.id)}</span></td>${d.skills.map((s) => `<td class="cell ${cls[r.cells[s]] || ""}" title="${esc(r.cells[s])}">${r.cells[s] === "gap" ? "gap" : r.cells[s] === "ok" ? icon("check") : r.cells[s] === "no_evidence" ? "?" : ""}</td>`).join("")}</tr>`).join("")}</table></div>
+      `<tr><td>${esc(r.learner)} <span class="muted">${esc(r.student_uid || "")}</span></td>${d.skills.map((s) => `<td class="cell ${cls[r.cells[s]] || ""}" title="${esc(r.cells[s])}">${r.cells[s] === "gap" ? "gap" : r.cells[s] === "ok" ? icon("check") : r.cells[s] === "no_evidence" ? "?" : ""}</td>`).join("")}</tr>`).join("")}</table></div>
       <h3>Suggested small groups</h3>${d.groups.length ? d.groups.map((g) => `<div class="item"><b>${esc(g.skill_id)} ${esc(g.skill)}</b> (${g.learners.length}): ${g.learners.map(esc).join(", ")}</div>`).join("") : emptyState("No shared gaps yet", "Groups appear when 2 or more students have the same confirmed gap.")}`
       : emptyState("No submissions yet", "The heatmap fills in as students submit. Press Refresh after the first submissions.");
   } catch (e) { $("#heat").innerHTML = errBox(e); }

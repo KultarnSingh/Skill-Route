@@ -32,8 +32,9 @@ class AIOutputError(RuntimeError):
     pass
 
 
-def ai_json(op: str, mdl: str, system: str, user, max_tokens: int) -> dict:
-    """Call Nexus, enforce no prompt leakage, parse JSON; one repair retry on invalid JSON."""
+def ai_json(op: str, mdl: str, system: str, user, max_tokens: int, salvage: str | None = None) -> dict:
+    """Call Nexus, enforce no prompt leakage, parse JSON; one repair retry on invalid JSON.
+    salvage="items": a reply cut off part-way keeps its complete items instead of being thrown away."""
     text, _ = nexus.chat(op, mdl, system, user, max_tokens)
     for attempt in range(2):
         if leaked(text, system):          # canary or any 8-word sequence copied from the system prompt
@@ -41,6 +42,9 @@ def ai_json(op: str, mdl: str, system: str, user, max_tokens: int) -> dict:
         try:
             return nexus.parse_json(text)
         except ValueError:
+            kept = nexus.salvage_list(text, salvage) if salvage else []
+            if kept:
+                return {salvage: kept}
             if attempt == 1:
                 break
             text, _ = nexus.chat(op + "_repair", mdl, system + " Reply with ONLY the JSON object.",
@@ -329,6 +333,9 @@ def build_gaps(findings: list[dict], tree: dict, key: dict | None = None) -> lis
 
 
 # ------------------------------------------------------------------ practice
+PRACTICE_BATCH = 2   # skills per AI call
+
+
 def generate_practice(gaps: list[dict], tree: dict) -> tuple[list[dict], list[str]]:
     skills = skill_map(tree)
     notices: list[str] = []
@@ -337,14 +344,27 @@ def generate_practice(gaps: list[dict], tree: dict) -> tuple[list[dict], list[st
     for round_no in range(2):  # one regeneration round for skills lacking 3 verified items
         if not pending:
             break
-        avoid = [i["text"] for i in items]
-        system, user, max_tok = prompts.practice_prompt(pending, skills, avoid)
-        try:
-            raw = prompts.normalise_practice(ai_json("practice", nexus.model("PRACTICE"), system, user,
-                                                     max_tok + 60 * len(pending)))
-        except (nexus.NexusError, AIOutputError) as e:
-            notices.append(f"Practice generation failed: {e}")
-            break
+        raw = []
+        for at in range(0, len(pending), PRACTICE_BATCH):
+            # small batches: one long reply for 5 skills (~1,800 tokens) was cut off by the small model and lost every item
+            batch = pending[at:at + PRACTICE_BATCH]
+            avoid = [i["text"] for i in items] + [r["text"] for r in raw]
+            system, user, max_tok = prompts.practice_prompt(batch, skills, avoid)
+            try:
+                # round 2 is only for skills whose questions failed the code check: give them to the stronger model
+                op, mdl = ("practice", nexus.model("PRACTICE")) if round_no == 0 else \
+                    ("practice_escalated", nexus.model("PRACTICE_STRONG"))
+                try:
+                    obj = ai_json(op, mdl, system, user, max_tok + 60 * len(batch), salvage="items")
+                except nexus.NexusError:
+                    if round_no == 0 or mdl == nexus.model("PRACTICE"):
+                        raise
+                    # the stronger model is unreachable (e.g. refused for this key): retry on the usual one
+                    obj = ai_json("practice", nexus.model("PRACTICE"), system, user,
+                                  max_tok + 60 * len(batch), salvage="items")
+                raw += prompts.normalise_practice(obj)
+            except (nexus.NexusError, AIOutputError) as e:
+                notices.append(f"Practice generation failed for {', '.join(g['skill_id'] for g in batch)}: {e}")
         wanted = {g["skill_id"] for g in pending}
         for it in raw:
             if it["skill_id"] not in wanted:
@@ -591,13 +611,51 @@ def update_plan(tree: dict, first: dict, second: dict, first_gaps: list[dict],
 
 
 def run_recheck(key: dict, skills_to_check: list[str], answers: dict) -> dict:
-    """#17: one-week re-check on quiz A questions for resolved skills (graded against the supplied key)."""
+    """#17: one-week re-check for resolved skills, graded against the supplied key (quiz B: see main.recheck_key)."""
     sub = {"quiz_id": key.get("quiz_id"), "questions": [q for q in key["questions"] if q["skill"] in skills_to_check]}
     graded = grade_attempt(sub, {k: clean_text(str(v), 20) for k, v in (answers or {}).items()})
     state = _skill_state(graded)
     return {"graded": graded, "results": {sid: ("retained" if state.get(sid) == "ok" else
                                                 "relapsed" if state.get(sid) == "gap" else "needs_evidence")
                                           for sid in skills_to_check}}
+
+
+def learner_plan(plan: dict, tree: dict) -> dict:
+    """The plan as the STUDENT sees it: plain words instead of misconception codes and skill ids, and next steps
+    written to the student (the teacher keeps the full plan with codes on the review page)."""
+    skills = skill_map(tree)
+    say = {m["id"]: m["description"] for s in tree["skills"] for m in s["misconceptions"]}
+    name = lambda sid: skills[sid]["name"] if sid in skills else sid
+    rows = []
+    for r in plan["skills"]:
+        active = r["status"] in ("persisting", "new_gap")
+        rows.append({"skill_id": r["skill_id"], "skill_name": r["skill_name"], "status": r["status"],
+                     "misconception_before": say.get(r["misconception_before"]) if r.get("misconception_before") else None,
+                     "misconception_now": say.get(r["misconception_now"]) if r.get("misconception_now") else None,
+                     "stuck": bool(r.get("stuck")) and active})       # "teacher alerted" only while the gap is still open
+    active = {r["skill_id"] for r in plan["skills"] if r["status"] in ("persisting", "new_gap")}
+    steps = []
+    for r in plan["skills"]:
+        sid = r["skill_id"]
+        if sid not in active:
+            continue
+        pre = sorted(x for x in ancestors(tree, sid) if x in active)
+        if pre:
+            steps.append(f"Work on {', '.join(name(x) for x in pre)} first: it helps with {r['skill_name']}.")
+        elif r["status"] == "persisting":
+            steps.append(f"Keep going with {r['skill_name']}: read the explanation again, then try the practice questions.")
+        else:
+            steps.append(f"{r['skill_name']} is new on your route. Your teacher will add practice questions for it.")
+    for r in plan["skills"]:
+        if r["status"] == "needs_evidence":
+            steps.append(f"You didn't answer the {r['skill_name']} question. Your teacher may ask you to try it.")
+    rc = plan.get("recheck")
+    if rc:
+        names = ", ".join(name(x) for x in rc["skills"])
+        steps.append(f"A short re-check of {names} is open now: it makes sure they stay fixed." if not rc.get("days")
+                     else f"In {rc['days']} days, a short re-check of {names} makes sure they stay fixed.")
+    return {"skills": rows, "next_steps": steps, "summary": plan["summary"], "score_change": plan["score_change"],
+            "recheck": plan.get("recheck"), "for_student": True}
 
 
 def plan_audio_script(plan: dict) -> str:

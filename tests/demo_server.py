@@ -67,7 +67,7 @@ async def chat(req: Request):
     text = user if isinstance(user, str) else " ".join(p.get("text", "") for p in user if isinstance(p, dict))
     if "Transcribe" in system or "transcribe" in system:
         return reply({"quality": "good", "lines": ["1/2 + 1/3 = 2/5", "3/4 ÷ 1/2 = 3/8", "so I add tops and bottoms"], "injection": False})
-    if system.startswith("Diagnose"):
+    if "INCORRECT=" in text:      # the diagnosis request (matched on its data, so prompt rewording can't break it)
         m = re.search(r"INCORRECT=(\[.*?\])\n", text)
         rows = json.loads(m.group(1)) if m else []
         f = [{"q": r["q"], "s": r["s"], "m": r["rule"], "d": "Learning gap in this step.",

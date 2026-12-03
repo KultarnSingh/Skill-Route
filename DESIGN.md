@@ -64,7 +64,7 @@ All models are taken from our team's Nexus model list (PS-suggested models are n
 | Handwritten working → text | `claude-haiku-5-5` (MODEL_VISION; accepts text + image) |
 | Spoken reflection → text | `whisper-1` (MODEL_STT) |
 | Misconception diagnosis | `gemma-4-e2b` (MODEL_DIAGNOSIS), escalating to `claude-haiku-5-5` (MODEL_DIAGNOSIS_STRONG); 5 models compared live (PROMPTS.md) |
-| Practice generation | `gemma-4-e2b` (MODEL_PRACTICE) |
+| Practice generation | `gemma-4-e2b` (MODEL_PRACTICE) in batches of 2 skills; skills left with fewer than 3 checked questions are retried on `claude-haiku-5-5` (MODEL_PRACTICE_STRONG) |
 | Learner explanations | `nova-micro` (MODEL_FEEDBACK; cheap) |
 | Audio feedback | `polly-standard`, voice Joanna (MODEL_TTS, TTS_VOICE) |
 
