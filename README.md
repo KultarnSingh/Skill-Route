@@ -16,8 +16,8 @@
 | Live app | https://skill-route-bx7e.onrender.com/ |
 | Write-up | [project-writeup.pdf](project-writeup.pdf) |
 | Team | 25BIT10139 - Kultarn Singh |
-       | 25BIT10095 - Adil Thakur   |
-       | 25BIT10037 - Adit Thakur   |
+| Team | 25BIT10095 - Adil Thakur   |
+| Team | 25BIT10037 - Adit Thakur   |
 
 ## Features (all mandatory PS-16 features)
 1. **Instructor configuration:** load a skill tree (≤15 skills, prerequisite DAG) and answer key from JSON. Both are validated, and each answer is recomputed from its expression.
