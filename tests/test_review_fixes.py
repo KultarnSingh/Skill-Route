@@ -195,6 +195,7 @@ def test_if_the_stronger_model_is_refused_the_second_try_uses_the_usual_one(monk
     from app import nexus
     tree = config.load_default()[0]
     calls = []
+    monkeypatch.setenv("MODEL_PRACTICE_STRONG", "other-strong-model")
 
     def fake_ai_json(op, mdl, system, user, max_tokens, salvage=None):
         calls.append(op)
