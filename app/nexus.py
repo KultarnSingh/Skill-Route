@@ -39,9 +39,9 @@ def _cfg(name: str, default: str = "") -> str:
 
 def model(role: str) -> str:
     defaults = {
-        "VISION": "claude-haiku-5-5",
-        "DIAGNOSIS": "gemma-4-e2b",
-        "DIAGNOSIS_STRONG": "claude-haiku-5-5",
+        "VISION": "gemma-4-e2b",
+        "DIAGNOSIS": "nova-micro",
+        "DIAGNOSIS_STRONG": "gemma-4-e2b",
         "PRACTICE": "gemma-4-e2b",
         "FEEDBACK": "nova-micro",
         "STT": "whisper-1",

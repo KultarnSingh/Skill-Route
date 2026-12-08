@@ -250,9 +250,13 @@ LANGS = {"en": "simple English", "hi": "simple Hindi (Devanagari script, common 
 
 def feedback_prompt(gaps: list[dict], skills: dict, lang: str = "en") -> tuple[str, str, int]:
     if version() == "v1":
+        nonce = new_nonce()
         payload = [{"skill_id": g["skill_id"], "skill_name": skills[g["skill_id"]]["name"],
-                    "misconception": g.get("misconception_desc"), "evidence": g.get("evidence")} for g in gaps]
-        return FEEDBACK_V1, "LEARNING GAPS:\n" + json.dumps(payload, indent=2), 1200
+                    "misconception": g.get("misconception_desc")} for g in gaps]
+        ev = "\n".join(wrap_data(f"evidence_{g['skill_id']}", "; ".join(g.get("evidence") or []), nonce)
+                       for g in gaps if g.get("evidence"))
+        user = "LEARNING GAPS:\n" + json.dumps(payload, indent=2) + (("\n\n" + ev) if ev else "")
+        return _bounded(FEEDBACK_V1, nonce), user, 1200
     payload = [{"s": g["skill_id"], "skill": skills[g["skill_id"]]["name"], "gap": g.get("misconception_desc") or "-"}
                for g in gaps]
     system = FEEDBACK_V2.replace("{lang}", LANGS.get(lang, LANGS["en"]))

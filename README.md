@@ -102,9 +102,9 @@ See [DESIGN.md](DESIGN.md). The backend is FastAPI (`app/`) and the frontend is 
 ## Nexus models & modalities
 | Modality | Model |
 |---|---|
-| Image in (handwritten working) | `claude-haiku-5-5` (read all 4 test lines exactly) |
+| Image in (handwritten working) | `gemma-4-e2b` |
 | Audio in (reflection) | `whisper-1` (word-for-word on a test recording) |
-| Text in, reasoning (diagnosis) | `gemma-4-e2b` (best of 5 models compared live: 80.8 %), escalating to `claude-haiku-5-5` |
+| Text in, reasoning (diagnosis) | `nova-micro` (fast, 0 failures), escalating to `gemma-4-e2b` (80.8 %, best of 5 models compared live) |
 | Text out (practice) | `gemma-4-e2b` |
 | Text out (explanations) | `nova-micro` |
 | Audio out (feedback) | `polly-standard`, voice `Joanna` |

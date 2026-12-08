@@ -29,10 +29,10 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 from starlette.concurrency import run_in_threadpool  # noqa: E402
 from pydantic import BaseModel, ConfigDict, Field, field_validator  # noqa: E402
 
-from . import extras, nexus, pipeline, prompts, school, store  # noqa: E402
+from . import engine, extras, nexus, pipeline, prompts, school, store  # noqa: E402
 from .config import (ConfigError, add_misconception, load_default, load_default_b, skill_map, topo_order,  # noqa: E402
                      validate_answer_key, validate_skill_tree)
-from .security import UploadError, check_audio, check_image, clean_text, sanitize_image  # noqa: E402
+from .security import UploadError, check_audio, check_image, clean_text, detect_injection, sanitize_image, scrub_labels  # noqa: E402
 from .secrets_guard import contains_secret, install_log_redaction, startup_problems  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -983,12 +983,150 @@ def instructor_get(aid: str, x_instructor_pin: str | None = Header(None)):
     return view
 
 
+_IMG_FILE = re.compile(r"^img_[a-f0-9]{24}\.png$")
+_AUD_FILE = re.compile(r"^aud_[a-f0-9]{24}\.(mp3|wav|m4a|webm|ogg|mp4|mpeg)$")
+
+
+@app.get("/api/instructor/assessments/{aid}/working-image")
+def instructor_working_image(aid: str, attempt: int = 1, x_instructor_pin: str | None = Header(None)):
+    require_instructor(x_instructor_pin)
+    state = store.load()
+    a = get_assessment(state, aid)
+    att = a.get("attempt2") if attempt == 2 else a.get("attempt1")
+    fname = ((att or {}).get("working") or {}).get("image_file") or ""
+    if not _IMG_FILE.match(fname):
+        raise HTTPException(404, "no working image stored")
+    path = pipeline.upload_dir() / fname
+    if not path.exists():
+        raise HTTPException(404, "working image file missing")
+    return FileResponse(path, media_type="image/png")
+
+
+@app.get("/api/instructor/assessments/{aid}/reflection-audio")
+def instructor_reflection_audio(aid: str, attempt: int = 1, x_instructor_pin: str | None = Header(None)):
+    require_instructor(x_instructor_pin)
+    state = store.load()
+    a = get_assessment(state, aid)
+    att = a.get("attempt2") if attempt == 2 else a.get("attempt1")
+    refl = (att or {}).get("reflection") or {}
+    fname = refl.get("audio_file") or ""
+    if not _AUD_FILE.match(fname):
+        raise HTTPException(404, "no reflection audio stored")
+    path = pipeline.upload_dir() / fname
+    if not path.exists():
+        raise HTTPException(404, "reflection audio file missing")
+    return FileResponse(path, media_type=refl.get("audio_mime") or "audio/webm")
+
+
+class AnswerOverrideItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question_id: str
+    status: str  # correct | incorrect
+    given: str | None = None
+    note: str | None = None
+
+
+class AnswerOverrides(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    overrides: list[AnswerOverrideItem]
+
+
+@app.post("/api/instructor/assessments/{aid}/answers/override")
+@exclusive("review")
+def override_answers(aid: str, body: AnswerOverrides, x_instructor_pin: str | None = Header(None)):
+    """Teacher manually verifies or overrides graded answers/marks before reviewing findings."""
+    require_instructor(x_instructor_pin)
+    with store.lock():
+        state = store.load()
+        a = get_assessment(state, aid)
+        cfg = get_config(state, a)
+        if a["status"] != "awaiting_review":
+            raise HTTPException(409, f"answers cannot be overridden in status {a['status']}")
+        att = a["attempt1"]
+        gmap = {g["question_id"]: g for g in att["graded"]}
+        skills = skill_map(cfg["skill_tree"])
+        for ov in body.overrides:
+            g = gmap.get(ov.question_id)
+            if not g or ov.status not in ("correct", "incorrect"):
+                raise HTTPException(400, f"bad override for {ov.question_id}")
+            g.setdefault("original_status", g["status"])
+            g.setdefault("original_given", g["given"])
+            if ov.given is not None:
+                g["given"] = clean_text(ov.given, 20)
+            g["status"] = ov.status
+            g["teacher_override"] = True
+            if ov.note is not None:
+                g["override_note"] = clean_text(ov.note, 200)
+            audit(a, "instructor", "answer_overridden",
+                  f"{ov.question_id}: {g['original_status']}->{ov.status} ({g['given'] or '-'})")
+        att["score"] = sum(x["status"] == "correct" for x in att["graded"])
+        # Sync findings: drop findings for questions overridden to correct; ensure pending finding for newly marked incorrect
+        findings = [f for f in att["findings"] if gmap.get(f["question_id"], {}).get("status") != "correct"]
+        existing_q = {f["question_id"] for f in findings}
+        for g in att["graded"]:
+            if g["status"] == "incorrect" and g["question_id"] not in existing_q:
+                val, simp = engine.parse_answer(g["given"])
+                q_obj = next((q for q in cfg["answer_key"]["questions"] if q["id"] == g["question_id"]), None)
+                rule = engine.detect_misconception(q_obj, g["given"], val, simp) if q_obj else None
+                sid = g["skill"]
+                cat = {m["id"]: m["description"] for m in skills.get(sid, {}).get("misconceptions", [])}
+                findings.append({
+                    "id": "", "question_id": g["question_id"], "skill_id": sid,
+                    "misconception_id": rule, "misconception_desc": cat.get(rule) if rule else None,
+                    "description": cat.get(rule, "Marked incorrect by teacher; choose a skill/misconception if practice is needed."),
+                    "evidence": [{"source": "answer", "quote": g["given"] or "-", "verified": True}],
+                    "confidence": 1.0, "source": "instructor", "flags": ["marked incorrect by teacher"],
+                    "ai_skill_id": None, "ai_misconception_id": None, "suggested_misconception": None,
+                    "learner_confidence": g.get("confidence"), "working_line_refs": [],
+                    "priority": 1.0, "status": "pending",
+                })
+        order = [x["question_id"] for x in att["graded"]]
+        findings.sort(key=lambda f: order.index(f["question_id"]) if f["question_id"] in order else 999)
+        for i, f in enumerate(findings):
+            f["id"] = f"F{i + 1}"
+        att["findings"] = findings
+        store.save(state)
+    return instructor_get(aid, x_instructor_pin)
+
+
+class TranscriptOverride(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    working_lines: list[str] | None = None
+    reflection_text: str | None = None
+
+
+@app.post("/api/instructor/assessments/{aid}/transcripts")
+@exclusive("review")
+def override_transcripts(aid: str, body: TranscriptOverride, x_instructor_pin: str | None = Header(None)):
+    """Teacher verifies or manually edits AI-transcribed handwriting lines or voice reflection."""
+    require_instructor(x_instructor_pin)
+    with store.lock():
+        state = store.load()
+        a = get_assessment(state, aid)
+        if a["status"] != "awaiting_review":
+            raise HTTPException(409, f"transcripts cannot be edited in status {a['status']}")
+        att = a["attempt1"]
+        if body.working_lines is not None:
+            lines = [clean_text(str(x), 200) for x in body.working_lines if str(x).strip()][:40]
+            att["working"]["lines"] = lines
+            att["working"]["teacher_override"] = True
+            audit(a, "instructor", "working_transcript_edited", f"{len(lines)} lines")
+        if body.reflection_text is not None:
+            txt = clean_text(body.reflection_text, 2000)
+            att["reflection"]["text"] = txt
+            att["reflection"]["teacher_override"] = True
+            audit(a, "instructor", "reflection_transcript_edited", f"{len(txt)} chars")
+        store.save(state)
+    return instructor_get(aid, x_instructor_pin)
+
+
 class FindingDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str
     action: str  # confirm | reject
     skill_id: str | None = None
     misconception_id: str | None = None
+    description: str | None = None
 
 
 class FindingDecisions(BaseModel):
@@ -1016,13 +1154,25 @@ def review_findings(request: Request, aid: str, body: FindingDecisions, x_instru
             if d.skill_id:
                 if d.skill_id not in skills:
                     raise HTTPException(400, f"unknown skill {d.skill_id}")
+                if d.skill_id != f.get("skill_id"):
+                    f["teacher_overridden"] = True
                 f["skill_id"] = d.skill_id
             if d.misconception_id is not None:
                 cat = {m["id"]: m["description"] for m in skills[f["skill_id"]]["misconceptions"]}
                 if d.misconception_id and d.misconception_id not in cat:
                     raise HTTPException(400, f"{d.misconception_id} is not a misconception of {f['skill_id']}")
-                f["misconception_id"] = d.misconception_id or None
+                new_mid = d.misconception_id or None
+                if new_mid != f.get("misconception_id"):
+                    f["teacher_overridden"] = True
+                f["misconception_id"] = new_mid
                 f["misconception_desc"] = cat.get(d.misconception_id)
+            if d.description is not None:
+                desc = scrub_labels(clean_text(d.description, 400))[0]
+                if "<" in desc or ">" in desc or detect_injection(desc):
+                    raise HTTPException(400, "finding description contains disallowed text")
+                if desc and desc != f.get("description"):
+                    f["teacher_overridden"] = True
+                    f["description"] = desc
             f["status"] = "confirmed" if d.action == "confirm" else "rejected"
             audit(a, "instructor", f"finding_{f['status']}", f"{f['id']} {f['question_id']} {f['skill_id']} {f['misconception_id']}")
         if any(f["status"] == "pending" for f in fmap.values()):
@@ -1081,6 +1231,55 @@ def review_practice(aid: str, body: ItemDecisions, x_instructor_pin: str | None 
                 raise HTTPException(400, f"{p['id']} failed answer verification and cannot be approved")
             p["status"] = "approved" if d.action == "approve" else "rejected"
             audit(a, "instructor", f"practice_{p['status']}", f"{p['id']} {p['skill_id']}: {p['text'][:80]}")
+        store.save(state)
+        return a
+
+
+class PracticeOverride(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str
+    text: str
+    expression: str | None = None
+    answer: str
+
+
+@app.post("/api/instructor/assessments/{aid}/practice/override")
+@exclusive("review")
+def override_practice(aid: str, body: PracticeOverride, x_instructor_pin: str | None = Header(None)):
+    """Teacher manually overrides a practice item's text, expression, or answer."""
+    require_instructor(x_instructor_pin)
+    txt = scrub_labels(clean_text(body.text, 300))[0]
+    if not txt or "<" in txt or ">" in txt or detect_injection(txt):
+        raise HTTPException(400, "question text is empty or contains disallowed text")
+    ans_val, _ = engine.parse_answer(clean_text(body.answer, 20))
+    if ans_val is None:
+        raise HTTPException(400, "answer must be a valid integer, fraction, mixed number or decimal")
+    expr = clean_text(body.expression or "", 80)
+    if expr:
+        try:
+            computed = engine.evaluate(expr)
+        except engine.ExprError as e:
+            raise HTTPException(400, f"expression error: {e}") from e
+        if computed != ans_val:
+            raise HTTPException(400, f"answer {engine.fmt(ans_val)} does not match expression ({engine.fmt(computed)})")
+    with store.lock():
+        state = store.load()
+        a = get_assessment(state, aid)
+        if a["status"] not in ("practice_review", "released", "reassessed"):
+            raise HTTPException(409, "practice cannot be edited right now")
+        p = next((x for x in a.get("practice", []) if x["id"] == body.id), None)
+        if not p:
+            raise HTTPException(404, "practice item not found")
+        p["text"] = txt
+        if expr:
+            p["expression"] = expr
+        p["answer"] = engine.fmt(ans_val)
+        p["band"] = extras.estimate_band(ans_val)
+        p["verified"] = True
+        p["teacher_override"] = True
+        p["reasons"] = []
+        p["status"] = "approved"
+        audit(a, "instructor", "practice_overridden", f"{p['id']} {p['skill_id']} = {p['answer']}: {txt[:80]}")
         store.save(state)
         return a
 

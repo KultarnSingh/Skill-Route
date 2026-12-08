@@ -61,9 +61,9 @@ All models are taken from our team's Nexus model list (PS-suggested models are n
 
 | Purpose | Model (env var) |
 |---|---|
-| Handwritten working → text | `claude-haiku-5-5` (MODEL_VISION; accepts text + image) |
+| Handwritten working → text | `gemma-4-e2b` (MODEL_VISION; accepts text + image) |
 | Spoken reflection → text | `whisper-1` (MODEL_STT) |
-| Misconception diagnosis | `gemma-4-e2b` (MODEL_DIAGNOSIS), escalating to `claude-haiku-5-5` (MODEL_DIAGNOSIS_STRONG); 5 models compared live (PROMPTS.md) |
+| Misconception diagnosis | `nova-micro` (MODEL_DIAGNOSIS), escalating to `gemma-4-e2b` (MODEL_DIAGNOSIS_STRONG); 5 models compared live (PROMPTS.md) |
 | Practice generation | `gemma-4-e2b` (MODEL_PRACTICE) |
 | Learner explanations | `nova-micro` (MODEL_FEEDBACK; cheap) |
 | Audio feedback | `polly-standard`, voice Joanna (MODEL_TTS, TTS_VOICE) |
@@ -97,7 +97,7 @@ Chosen from a 200-search review and built on top of the mandatory features; code
 | 1 | Confidence rating per answer | CF3: separates a real misconception from a guess, so diagnoses are evidence-based (SC) |
 | 2 | Rapid-guess detection | CF3/SC: too-fast answers become "no evidence", never a misconception or a label |
 | 3 | Highlight the wrong line of working | CF2/CF3: cites the exact handwritten line as evidence |
-| 4 | First-choice Nexus model (gemma-4-e2b) first, stronger one (claude-haiku-5-5, with a larger token budget) on validation failure | CF3 + guidelines: fewer tokens; doubles as the 2-model comparison |
+| 4 | First-choice Nexus model (nova-micro) first, stronger one (gemma-4-e2b, with a larger token budget) on validation failure | CF3 + guidelines: fewer tokens; doubles as the 2-model comparison |
 | 5 | Review queue sorted by uncertainty | CF5: instructor reviews conflicts and low-confidence findings first |
 | 6 | Teacher–AI disagreement report | M: raises misconception-to-skill mapping accuracy by fixing prompts |
 | 7 | AI-suggested new misconceptions, instructor approves | CF1: extends the instructor-defined skill tree safely |

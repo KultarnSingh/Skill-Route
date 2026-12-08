@@ -59,7 +59,7 @@ def data_dir() -> Path:
 
 def allowed_models() -> set[str]:
     return {m.strip() for m in cfg("GATEWAY_ALLOWED_MODELS",
-            "gemma-4-e2b,claude-haiku-5-5,nova-micro,whisper-1,polly-standard").split(",") if m.strip()}
+            "gemma-4-e2b,nova-micro,whisper-1,polly-standard").split(",") if m.strip()}
 
 
 def token_hashes() -> list[str]:

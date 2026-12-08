@@ -32,7 +32,7 @@ def normalise_expression(expr: str) -> str:
         raise ExprError("expression too long")
     s = expr.replace("÷", "/").replace("×", "*").replace("−", "-")
     s = re.sub(r"(?<=[\d\s)])[xX](?=[\s\d(])", "*", s)
-    s = re.sub(r"of", "*", s)
+    s = re.sub(r"\bof\b", "*", s)
     s = _MIXED.sub(lambda m: f"({m.group(1)}+{m.group(2)}/{m.group(3)})", s)
     s = _FRAC.sub(lambda m: f"({m.group(1)}/{m.group(2)})", s)
     return s

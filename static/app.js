@@ -3,6 +3,11 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const sess = {
+  get(k) { try { return JSON.parse(sessionStorage.getItem(k) || "null"); } catch { return null; } },
+  set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { sessionStorage.removeItem(k); } catch {} },
+};
 let PIN = "";
 let QUESTIONS = [];
 let CONFIG = null;
@@ -168,6 +173,7 @@ async function renderRoute({ keep = false, first = false } = {}) {
   }
   const hit = ROUTES.find(([re]) => re.test(path));
   if (!hit) { redirect(teacher ? "/t" : "/"); return; }
+  if (!teacher && path !== "/") await hydrateStudentSession(path);
   SEQ += 1;
   await hit[1](...path.match(hit[0]).slice(1).map(decodeURIComponent));
   if (keep || first || (location.hash.slice(1) || "/") !== path) return;
@@ -204,16 +210,26 @@ function answerInputs(prefix, questions) {
       <button type="button" class="chipbtn" data-conf="unsure" aria-pressed="false">Not sure</button>
     </span></div>`).join("");
 }
+function saveQuizDraft(root, at) {
+  if (!QUIZ_ID || root.closest("#a2box, #rcbox") || root.id !== "quizQuestions") return;
+  const { answers, meta } = collect("a1", QUESTIONS);
+  sess.set("sr_sess_quiz", {
+    quiz_id: QUIZ_ID, title: $("#quizTitle").textContent || "Quiz",
+    class_name: $("#quizWho").textContent.split(" · ").slice(1).join(" · "),
+    answers, meta, at: at ?? (root._pager?.at?.() || 0),
+  });
+}
 function wireQuestions(root) {
   $$(".q", root).forEach((row) => {
     const key = row.dataset.prefix + ":" + row.dataset.qid;
     const inp = $("input", row);
     inp.addEventListener("blur", () => { const why = answerProblem(inp.value.trim()); if (why) fieldError(inp, why); });
     inp.addEventListener("focus", () => { if (!TIMES[key]) TIMES[key] = { start: performance.now(), last: null }; });
-    inp.addEventListener("input", () => { if (!TIMES[key]) TIMES[key] = { start: performance.now() }; TIMES[key].last = performance.now(); });
+    inp.addEventListener("input", () => { if (!TIMES[key]) TIMES[key] = { start: performance.now() }; TIMES[key].last = performance.now(); saveQuizDraft(root); });
     $$(".chipbtn", row).forEach((b) => b.addEventListener("click", () => {
       $$(".chipbtn", row).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
       row.dataset.conf = b.dataset.conf;
+      saveQuizDraft(root);
     }));
   });
 }
@@ -241,6 +257,7 @@ function pager(root, { final = null, submit = null, nextFinal = "Next: show your
     next.hidden = onFinal || (!final && lastQ);
     next.textContent = final && lastQ ? nextFinal : "Next";
     $("input", qs[at] || final)?.focus({ preventScroll: true });
+    saveQuizDraft(root, at);
   }
   function go(step) {
     const inp = qs[at] && $("input", qs[at]);
@@ -255,7 +272,7 @@ function pager(root, { final = null, submit = null, nextFinal = "Next: show your
   qs.forEach((q) => $("input", q).addEventListener("keydown", (ev) => {
     if (ev.key === "Enter") { ev.preventDefault(); if (!next.hidden) go(1); else submit?.click(); }
   }));
-  root._pager = { show, toInput: (inp) => show(qs.indexOf(inp.closest(".q"))) };
+  root._pager = { show, at: () => at, toInput: (inp) => show(qs.indexOf(inp.closest(".q"))) };
   show(0);
   return root._pager;
 }
@@ -293,7 +310,7 @@ function collect(prefix, questions) {
   return { answers, meta };
 }
 let QUIZ_ID = null;
-async function loadQuiz(qid) {
+async function loadQuiz(qid, draft = null, className = "") {
   const d = await api(`/api/quiz?quiz_id=${encodeURIComponent(qid)}`);
   QUIZ_ID = d.quiz_id;
   QUESTIONS = d.questions;
@@ -308,7 +325,24 @@ async function loadQuiz(qid) {
   $("#submitOut").innerHTML = "";
   box.innerHTML = answerInputs("a1", QUESTIONS);
   wireQuestions(box);
-  pager(box, { final: $("#workStep") });
+  if (draft) {
+    Object.entries(draft.answers || {}).forEach(([k, v]) => { const inp = $(`#a1_${CSS.escape(k)}`); if (inp) inp.value = v; });
+    Object.entries(draft.meta || {}).forEach(([k, m]) => {
+      const row = document.querySelector(`.q[data-prefix="a1"][data-qid="${CSS.escape(k)}"]`);
+      if (row && m?.conf) {
+        row.dataset.conf = m.conf;
+        $$(".chipbtn", row).forEach((x) => { const on = x.dataset.conf === m.conf; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); });
+      }
+    });
+  }
+  const pg = pager(box, { final: $("#workStep") });
+  if (draft?.at) pg.show(draft.at);
+  if (LEARNER) {
+    const cname = className || draft?.class_name || "";
+    $("#quizWho").textContent = `${LEARNER.name}${cname ? ` · ${cname}` : ""}`;
+    $("#quizCrumb").textContent = $("#quizTitle").textContent;
+    saveQuizDraft(box, draft?.at || 0);
+  }
 }
 
 // ------------------------------------------------------------------ student pages: start -> choose a quiz -> quiz -> submitted -> results
@@ -320,6 +354,66 @@ function forgetStudent() {
   LEARNER = null; CURRENT = null; SUBMITTED = null; QUIZ_ID = null;
   ["#alias", "#uid", "#lookupId"].forEach((sel) => { $(sel).value = ""; });
   $("#results").innerHTML = "";
+  try { ["sr_sess_learner", "sr_sess_quiz", "sr_sess_submitted", "sr_sess_current"].forEach((k) => sessionStorage.removeItem(k)); } catch {}
+}
+function getQuizHistory(uid) {
+  if (!uid) return [];
+  let list = [];
+  try { list = JSON.parse(store.get("sr_history") || "[]"); } catch { list = []; }
+  if (!Array.isArray(list)) list = [];
+  let last = null;
+  try { last = JSON.parse(store.get("sr_last") || "null"); } catch { last = null; }
+  if (last?.uid && last.uid === uid && ID_RE.test(last.id || "") && !list.some((x) => x && x.id === last.id)) {
+    list.unshift({ id: last.id, uid: last.uid, quiz_id: last.quiz_id || "", title: last.title || "Quiz", score: last.score, out_of: last.out_of, created: last.created || Math.floor(Date.now() / 1000) });
+  }
+  return list.filter((x) => x && x.uid === uid && ID_RE.test(x.id || ""));
+}
+function saveQuizHistory(entry) {
+  let list = [];
+  try { list = JSON.parse(store.get("sr_history") || "[]"); } catch { list = []; }
+  if (!Array.isArray(list)) list = [];
+  list = [entry, ...list.filter((x) => x && x.id !== entry.id)].slice(0, 50);
+  store.set("sr_history", JSON.stringify(list));
+}
+function quizHistoryHtml(uid) {
+  const hist = getQuizHistory(uid);
+  if (!hist.length) return "";
+  return `<div class="history-box"><h3>Your quiz history</h3><div class="history-list">${hist.map((h) =>
+    `<div class="history-row"><div><b>${esc(h.title || "Quiz")}</b><br><span class="caption num">${h.score != null ? `Score ${h.score}/${h.out_of} · ` : ""}${h.created ? fmtDate(h.created) : ""}</span></div>
+      <button type="button" class="secondary small" data-open-res="${esc(h.id)}">Open results</button></div>`).join("")}</div></div>`;
+}
+async function hydrateStudentSession(path) {
+  if (!LEARNER) {
+    const l = sess.get("sr_sess_learner");
+    if (l?.student_uid) {
+      LEARNER = l;
+      $("#alias").value = l.name || "";
+      $("#uid").value = l.student_uid || "";
+      $("#whoName").textContent = l.name || "";
+      $("#whoUid").textContent = `Student ID ${l.student_uid}`;
+    }
+  }
+  if (path === "/quizzes" && LEARNER) {
+    if (!CURRENT) await showOwnResults();
+    renderQuizCards();
+  }
+  if (path === "/quiz" && !QUIZ_ID) {
+    const draft = sess.get("sr_sess_quiz");
+    if (draft?.quiz_id) {
+      try { await loadQuiz(draft.quiz_id, draft, draft.class_name || ""); } catch { sess.del("sr_sess_quiz"); }
+    }
+  }
+  if (path === "/submitted" && !SUBMITTED) {
+    const s = sess.get("sr_sess_submitted");
+    if (s?.id) { SUBMITTED = s; renderSubmitted(s); }
+  }
+  if (path.startsWith("/results") && !CURRENT) {
+    const cur = sess.get("sr_sess_current");
+    if (cur?.id && ID_RE.test(cur.id)) {
+      $("#lookupId").value = cur.id;
+      try { await loadResults(cur.id, cur.lang || "en"); } catch { CURRENT = null; }
+    }
+  }
 }
 route("/", () => { forgetStudent(); showS("start"); });
 route("/quizzes", () => { if (!LEARNER) return redirect("/"); showS("quizzes"); });
@@ -347,6 +441,7 @@ $("#startBtn").addEventListener("click", (ev) => {
     }
     $("#whoName").textContent = LEARNER.name;
     $("#whoUid").textContent = `Student ID ${LEARNER.student_uid}`;
+    sess.set("sr_sess_learner", LEARNER);
     await showOwnResults();
     renderQuizCards();
     nav("/quizzes");
@@ -359,15 +454,15 @@ function renderQuizCards() {
     ? `<div class="tiles">${c.quizzes.map((q) => `<button type="button" class="tile" data-quiz="${esc(q.id)}" data-class-name="${esc(c.name)}">
         <span class="tile-title">${esc(q.title)}</span><span class="caption">${esc(q.topic || "")}</span>
         <span class="tile-foot"><span class="caption num">${q.questions} questions</span><span class="tile-go">Start ${icon("next")}</span></span></button>`).join("")}</div>`
-    : emptyState("No quiz yet", "Ask your teacher to add a quiz to your class, then press Change and try again.")}`).join("");
+    : emptyState("No quiz yet", "Ask your teacher to add a quiz to your class, then press Change and try again.")}`).join("") +
+    quizHistoryHtml(LEARNER.student_uid);
   $$("[data-quiz]", $("#quizCards")).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
-    try { await loadQuiz(b.dataset.quiz); }
+    try { await loadQuiz(b.dataset.quiz, null, b.dataset.className); }
     catch (e) { b.insertAdjacentHTML("afterend", errBox(`${e.message}. Press Change and try again.`)); return; }
-    $("#quizWho").textContent = `${LEARNER.name} · ${b.dataset.className}`;
-    $("#quizCrumb").textContent = $("#quizTitle").textContent;
     nav("/quiz");
     $("#quizQuestions")._pager?.show(0);
   })));
+  $$("[data-open-res]", $("#quizCards")).forEach((b) => b.addEventListener("click", () => showResults(b.dataset.openRes)));
 }
 ["#alias", "#uid"].forEach((sel) => $(sel).addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); $("#startBtn").click(); } }));
 
@@ -420,10 +515,14 @@ $("#submitBtn").addEventListener("click", (ev) => busy(ev.target, async () => {
   try {
     const d = await api("/api/assessments", { body: fd });
     done();
-    store.set("sr_last", JSON.stringify({ id: d.id, uid: LEARNER.student_uid }));
+    const qtitle = $("#quizTitle").textContent || "Quiz";
+    store.set("sr_last", JSON.stringify({ id: d.id, uid: LEARNER.student_uid, quiz_id: QUIZ_ID || "", title: qtitle, score: d.score, out_of: d.out_of, created: Math.floor(Date.now() / 1000) }));
+    saveQuizHistory({ id: d.id, uid: LEARNER.student_uid, quiz_id: QUIZ_ID || "", title: qtitle, score: d.score, out_of: d.out_of, created: Math.floor(Date.now() / 1000) });
+    sess.del("sr_sess_quiz");
     $("#lookupId").value = d.id;
     QUIZ_ID = null;                                     // Back from the next page cannot send the same quiz twice
     SUBMITTED = d;
+    sess.set("sr_sess_submitted", d);
     renderSubmitted(d);
     try { await loadResults(d.id); } catch { CURRENT = null; }
     nav("/submitted");
@@ -461,11 +560,13 @@ function explanationHtml(e, idx) {
       : `<li>${esc(s.text)}</li>`).join("")}</ol></details>` : ""}</div>`;
 }
 const ID_RE = /^[a-f0-9]{32}$/;
-async function loadResults(id) {
+async function loadResults(id, lang = null) {
   const d = await api(`/api/learner/assessments/${enc(id)}`);
   const same = CURRENT && CURRENT.id === id;
-  CURRENT = { id, data: d, lang: same ? CURRENT.lang : "en", flash: same ? CURRENT.flash : "",
+  const chosenLang = lang || (same ? CURRENT.lang : "en");
+  CURRENT = { id, data: d, lang: chosenLang, flash: same ? CURRENT.flash : "",
     route: (d.route || []).map((x) => ({ ...x })), justFixed: same ? CURRENT.justFixed : new Set() };
+  sess.set("sr_sess_current", { id, lang: chosenLang });
   return CURRENT;
 }
 async function showResults(id) {
@@ -530,6 +631,7 @@ function resultsHome(d) {
       <a href="#/results/second">${d.status === "reassessed" ? "Your plan" : "Second attempt"}</a></nav>`;
   }
   h += section("See your whole route", `<div id="routeBox">${routeHtml(stops)}</div>`);
+  if (LEARNER?.student_uid) h += quizHistoryHtml(LEARNER.student_uid);
   h += `<p class="caption">Not you? <a href="#/">Start again with your own student ID</a>.</p>`;
   return h;
 }
@@ -595,8 +697,9 @@ function wireResults(id, d, fb) {
       }
     }
     CURRENT.lang = lang;
-    await loadResults(id); refresh();
+    await loadResults(id, lang); refresh();
   })));
+  $$("[data-open-res]", box).forEach((b) => b.addEventListener("click", () => showResults(b.dataset.openRes)));
   $$("[data-hint]", box).forEach((b) => {
     const p = d.practice.find((x) => x.id === b.dataset.hint);
     let shown = 0;
@@ -1018,7 +1121,7 @@ route(`${SP}/attempt/:aid/history`, (cid, key, aid) => withStudent(cid, key, (S)
 route(`${SP}/history`, (cid, key) => redirect(studentPath(cid, key)));
 route(`${SP}/route`, (cid, key) => redirect(studentPath(cid, key)));
 function studentHistory(a) {
-  const mastery = Object.entries(T.student.all[0].mastery || {});
+  const mastery = Object.entries(a.mastery || {});
   let h = section("Practice progress", mastery.length ? `<div class="scroll"><table><tr><th>Skill</th><th>Correct in a row</th><th>Questions left</th><th>Status</th></tr>${mastery.map(([sid, v]) =>
       `<tr><td>${esc(skillName(sid))} <span class="caption">${esc(sid)}</span></td><td class="num">${Math.min(3, v.current_streak)}/3</td><td class="num">${v.fresh_items ?? "—"}</td>
        <td>${v.mastered ? '<span class="tone-ok">Mastered</span>' : v.stuck ? '<span class="tone-warn">Stuck: add new questions</span>' : "Practising"}</td></tr>`).join("")}</table></div>`
@@ -1103,21 +1206,81 @@ function reviewPage(a) {
     ${[stageWrong, stagePractice, stageSent][st](a)}<div id="detailOut"></div></div>`;
 }
 
-// the child's answers at a glance: one chip per question, the answer they wrote and a tick or cross
+const ANSWER_WORD = { correct: "Correct", incorrect: "Incorrect", missing: "Blank", unparseable: "Unreadable", rapid_guess: "Too fast" };
+async function loadAuthMedia(root) {
+  for (const el of $$("[data-auth-src]", root)) {
+    const url = el.dataset.authSrc;
+    if (!url || !PIN) continue;
+    try {
+      const r = await fetch(url, { headers: { "X-Instructor-Pin": PIN } });
+      if (!r.ok) throw new Error();
+      const blob = await r.blob();
+      el.src = URL.createObjectURL(blob);
+    } catch {
+      el.insertAdjacentHTML("afterend", '<p class="caption">Preview unavailable.</p>');
+      el.hidden = true;
+    }
+  }
+}
+// the child's answers, optional uploaded file and voice recording, and verify/override controls
 function answersStrip(a) {
-  const r = a.attempt1, name = a.learner_alias, given = {};
+  const r = a.attempt1, name = a.learner_alias, given = {}, canEdit = a.status === "awaiting_review";
   r.graded.forEach((g) => { if (g.given && g.status !== "correct") given[g.given] = (given[g.given] || 0) + 1; });
   const [repeat, times] = Object.entries(given).sort((x, y) => y[1] - x[1])[0] || [];
-  const WORD = { missing: "blank", unparseable: "unreadable", rapid_guess: "too fast" };
-  let h = `<section class="r-sec"><h3>${esc(name)}'s answers</h3><ol class="ans-strip">${r.graded.map((g) => `<li class="ans ${g.status === "correct" ? "ok" : "no"}" title="${esc(g.expression)} = ${esc(g.expected)}">
-      <b>${esc(g.question_id)}</b><span class="ans-line"><span class="num">${esc(g.given || "—")}</span>${g.status === "correct" ? mark(true) : g.status === "incorrect" ? mark(false) : `<span class="caption">${WORD[g.status] || ""}</span>`}</span>
-      <span class="visually-hidden">${esc(g.expression)}, correct answer ${esc(g.expected)}</span></li>`).join("")}</ol>`;
+  const hotLines = new Set((r.findings || []).flatMap((f) => f.working_line_refs || []));
+  let h = `<section class="r-sec"><h3>${esc(name)}'s answers</h3>
+    <div class="scroll"><table class="marked"><thead><tr><th class="margin">Mark</th><th>Question</th><th>Correct answer</th><th>${esc(name)}'s answer</th><th>Result</th>${canEdit ? "<th>Verify / override</th>" : ""}</tr></thead><tbody>`;
+  h += r.graded.map((g) => {
+    const ok = g.status === "correct", conf = g.confidence === "sure" ? "Sure" : g.confidence === "unsure" ? "Not sure" : "";
+    const row = `<tr class="${ok ? "" : "wrong"}"><td class="margin">${mark(ok)}</td>
+      <td><b>${esc(g.question_id)}</b> <span class="num caption">${esc(g.expression)}</span></td>
+      <td class="num">${esc(g.expected)}</td>
+      <td><span class="num">${esc(g.given || "—")}</span>${conf ? ` <span class="chip">${conf}</span>` : ""}</td>
+      <td class="result"><span>${esc(ANSWER_WORD[g.status] || g.status)}</span>${g.teacher_override ? ' <span class="chip ok">Teacher override</span>' : ""}</td>
+      ${canEdit ? `<td><button type="button" class="secondary small" data-ov-q="${esc(g.question_id)}">Override</button></td>` : ""}</tr>`;
+    if (!canEdit) return row;
+    const panel = `<tr data-ov-panel="${esc(g.question_id)}" hidden><td colspan="6"><div class="ov-panel"><div class="ov-inline">
+      <div class="field"><label for="ov_ans_${esc(g.question_id)}">Recorded answer for ${esc(g.question_id)}</label>
+        <input id="ov_ans_${esc(g.question_id)}" data-ov-ans="${esc(g.question_id)}" value="${esc(g.given || "")}" maxlength="20"></div>
+      <div class="field"><label for="ov_st_${esc(g.question_id)}">Mark as</label>
+        <select id="ov_st_${esc(g.question_id)}" data-ov-st="${esc(g.question_id)}">
+          <option value="correct"${ok ? " selected" : ""}>Correct</option>
+          <option value="incorrect"${!ok ? " selected" : ""}>Incorrect</option>
+        </select></div>
+      <button type="button" class="small" data-save-ov="${esc(g.question_id)}">Save</button>
+      <button type="button" class="secondary small" data-cancel-ov="${esc(g.question_id)}">Cancel</button>
+    </div></div></td></tr>`;
+    return row + panel;
+  }).join("");
+  h += `</tbody></table></div>`;
   if (times >= 3) h += `<div class="notice"><span>Wrote <b class="num">${esc(repeat)}</b> for ${times} of ${r.graded.length} questions: may be guessing.</span></div>`;
   if (r.injection_flags.length) h += `<div class="error"><span>The photo or recording tried to give the AI instructions. They were ignored.</span></div>`;
-  const work = [];
-  if (r.working.provided) work.push(`<h4>Handwritten working</h4><ol class="working">${r.working.lines.map((l) => `<li>${esc(l)}</li>`).join("") || "<li>(nothing read)</li>"}</ol>`);
-  if (r.reflection.provided) work.push(`<h4>What ${esc(name)} said</h4><pre>${esc(r.reflection.text || "(empty)")}</pre>`);
-  if (work.length) h += `<details class="change"><summary>See ${esc(name)}'s working and recording</summary>${work.join("")}</details>`;
+  h += `<div class="grid2 media-review">
+    <div class="media-card"><h4>Uploaded file (handwritten working)</h4>`;
+  if (r.working.provided) {
+    if (r.working.image_file) h += `<img class="working-photo" alt="Handwritten working uploaded by ${esc(name)}" data-auth-src="/api/instructor/assessments/${enc(a.id)}/working-image">`;
+    h += `<ol class="working">${r.working.lines.map((l, idx) => `<li${hotLines.has(idx) ? ' class="hot"' : ""}>${esc(l)}</li>`).join("") || "<li>(nothing read)</li>"}</ol>`;
+    if (canEdit) {
+      h += `<div class="field"><label for="workLinesEdit">Verify or edit reading (one line per row)</label>
+        <textarea id="workLinesEdit" rows="3">${esc((r.working.lines || []).join("\n"))}</textarea></div>
+        <div class="row"><button type="button" class="secondary small" id="saveWorkLines">Save working text</button>${r.working.teacher_override ? '<span class="chip ok">Verified</span>' : ""}</div>`;
+    }
+  } else {
+    h += `<p class="caption">No file uploaded (optional).</p>`;
+  }
+  h += `</div><div class="media-card"><h4>Student's voice (spoken reflection)</h4>`;
+  if (r.reflection.provided) {
+    if (r.reflection.audio_file) h += `<audio controls data-auth-src="/api/instructor/assessments/${enc(a.id)}/reflection-audio"></audio>`;
+    h += `<pre>${esc(r.reflection.text || "(empty)")}</pre>`;
+    if (canEdit) {
+      h += `<div class="field"><label for="reflTextEdit">Verify or edit voice transcript</label>
+        <textarea id="reflTextEdit" rows="3">${esc(r.reflection.text || "")}</textarea></div>
+        <div class="row"><button type="button" class="secondary small" id="saveReflText">Save voice text</button>${r.reflection.teacher_override ? '<span class="chip ok">Verified</span>' : ""}</div>`;
+    }
+  } else {
+    h += `<p class="caption">No voice reflection uploaded (optional).</p>`;
+  }
+  h += `</div></div>`;
   return h + notices(r.notices) + `</section>`;
 }
 
@@ -1245,6 +1408,20 @@ function helpPanel(a, clear, unclear) {
   </aside>`;
 }
 
+const misOptionsHtml = (sid, chosen) => `<option value="">None / Unclear</option>` +
+  ((TREE?.skills.find((s) => s.id === sid)?.misconceptions) || []).map((m) =>
+    `<option value="${esc(m.id)}"${m.id === chosen ? " selected" : ""}>${esc(m.id)} — ${esc(m.description)}</option>`).join("");
+function diagnosisOverrideControls(f) {
+  const skills = TREE?.skills || [];
+  return `<details class="override-box"${f.teacher_overridden ? " open" : ""}><summary><span>Verify or override AI diagnosis</span></summary>
+    <div class="field"><label for="fsk_${esc(f.id)}">Skill</label>
+      <select id="fsk_${esc(f.id)}" data-fskill="${esc(f.id)}">${skills.map((s) =>
+        `<option value="${esc(s.id)}"${s.id === f.skill_id ? " selected" : ""}>${esc(s.id)}: ${esc(s.name)}</option>`).join("")}</select></div>
+    <div class="field"><label for="fmis_${esc(f.id)}">Misconception</label>
+      <select id="fmis_${esc(f.id)}" data-fmis="${esc(f.id)}">${misOptionsHtml(f.skill_id, f.misconception_id)}</select></div>
+    <div class="field"><label for="fdesc_${esc(f.id)}">Explanation / teacher note</label>
+      <input id="fdesc_${esc(f.id)}" data-fdesc="${esc(f.id)}" value="${esc(f.description || "")}" maxlength="400"></div></details>`;
+}
 function stageWrong(a) {
   const r = a.attempt1, name = a.learner_alias;
   const order = a.findings_by_priority || r.findings.map((f) => f.id);
@@ -1258,7 +1435,8 @@ function stageWrong(a) {
       <div class="oat-body"><p class="oat-count">Mistake ${i + 1} of ${n}</p>
       <p class="caption">${where(f)}</p>
       <p class="mistake-what">${esc(m?.description || f.description)}</p>
-      <p class="caption">${esc(sureWords(f.confidence))}${f.evidence.length ? ` · seen in ${f.evidence.map((e) => `“${esc(e.quote)}”`).join(", ")}` : ""}</p></div>
+      <p class="caption">${esc(sureWords(f.confidence))}${f.evidence.length ? ` · seen in ${f.evidence.map((e) => `“${esc(e.quote)}”`).join(", ")}` : ""}</p>
+      ${diagnosisOverrideControls(f)}</div>
       <div class="oat-side">${compareBars(graded(f).given, graded(f).expected, name)}${yesNo(f, name)}
       ${i ? `<button type="button" class="link-btn" data-go="${i - 1}">${icon("back")}<span>Previous mistake</span></button>` : ""}</div></div>`; }).join("");
   // the last page: what was decided (tap one to change it), and the answers the AI couldn't explain
@@ -1268,18 +1446,28 @@ function stageWrong(a) {
         <span class="caption">${esc(f.question_id)} · ${esc(skillName(f.skill_id))}</span></button><b class="decision-word" data-word="${esc(f.id)}"></b></li>`).join("")}</ul>` : ""}
       ${unclear.length ? `<details class="unclear-box"><summary><span><b>${plural(unclear.length, "answer")} the AI couldn't explain</b>
         <span class="caption">Not practised unless you choose Yes</span></span></summary><ul class="unclear-rows">${unclear.map((f) => `<li>
-        <span class="unclear-q caption">${where(f)}</span>${yesNo(f, name)}</li>`).join("")}</ul></details>` : ""}
+        <div class="unclear-q caption">${where(f)}${diagnosisOverrideControls(f)}</div>${yesNo(f, name)}</li>`).join("")}</ul></details>` : ""}
       ${!findings.length ? `<p>No wrong answers to look at. Make the practice to move on.</p>` : ""}</div>`;
   h += `</section></div>` + helpPanel(a, clear, unclear) + `</div>`;
   return h + reviewBar(`<span id="keptCount"></span>`, `<button type="button" id="confirmFindings">Next: make the practice ${icon("next")}</button>`);
 }
 
-// practice, grouped by skill; everything checked in code goes, unless the teacher removes it
+// practice, grouped by skill; everything checked in code goes, unless the teacher removes or overrides it
 const practiceCard = (p) => `<div class="pq ${p.status}">
     <p class="pq-text">${esc(p.text)}</p>
-    <div class="pq-foot"><span class="pq-answer">${p.verified ? `${mark(true)}<span>Answer <b class="num">${esc(p.answer)}</b></span>` : `${mark(false)}<span>Couldn't be checked, so it won't be sent</span>`}</span>
-      ${p.status === "pending" && p.verified ? `<button class="small secondary" data-reject="${esc(p.id)}">Remove</button>`
-        : p.status === "rejected" ? '<span class="caption">Removed</span>' : ""}</div>
+    <div class="pq-foot"><span class="pq-answer">${p.verified ? `${mark(true)}<span>Answer <b class="num">${esc(p.answer)}</b>${p.teacher_override ? ' <span class="chip ok">Teacher override</span>' : ""}</span>` : `${mark(false)}<span>Couldn't be checked, so it won't be sent</span>`}</span>
+      <span class="row">${p.status !== "rejected" ? `<button type="button" class="small secondary" data-edit-p="${esc(p.id)}">Override</button>` : ""}
+      ${p.status === "pending" && p.verified ? `<button type="button" class="small secondary" data-reject="${esc(p.id)}">Remove</button>`
+        : p.status === "rejected" ? '<span class="caption">Removed</span>' : ""}</span></div>
+    <div class="p-override" data-ov-p="${esc(p.id)}" hidden>
+      <div class="field"><label for="pt_${esc(p.id)}">Question text</label><input id="pt_${esc(p.id)}" data-ptext="${esc(p.id)}" value="${esc(p.text)}" maxlength="300"></div>
+      <div class="ov-inline">
+        <div class="field"><label for="px_${esc(p.id)}">Expression (optional)</label><input id="px_${esc(p.id)}" data-pexpr="${esc(p.id)}" value="${esc(p.expression || "")}" maxlength="80"></div>
+        <div class="field"><label for="pa_${esc(p.id)}">Answer</label><input id="pa_${esc(p.id)}" data-pans="${esc(p.id)}" value="${esc(p.answer || p.model_answer || "")}" maxlength="20"></div>
+        <button type="button" class="small" data-save-p="${esc(p.id)}">Save &amp; approve</button>
+        <button type="button" class="secondary small" data-cancel-p="${esc(p.id)}">Cancel</button>
+      </div>
+    </div>
     </div>`;
 const OPEN_SKILLS = new Set();                          // practice folds the teacher opened stay open after a Remove
 const bySkill = (items) => [...new Set(items.map((p) => p.skill_id))].map((sid) => {
@@ -1312,14 +1500,60 @@ function stageSent(a) {
 
 function wireReview(a) {
   const box = $("#page-view");
+  loadAuthMedia(box);
   // errors appear right under the control that failed
   const out = (e, el) => {
     $$(".action-error", box).forEach((x) => x.remove());
-    const host = el?.closest(".row, .suggest, .pq") || $("#detailOut");
+    const host = el?.closest(".row, .suggest, .pq, .ov-panel, .media-card") || $("#detailOut");
     const msg = String(e.message || e).replace(/\.?$/, ".");
     const fix = /\b(first|approve|reject|wait|try again|choose|upload|check)\b/i.test(msg) ? "" : " Refresh this page to see the current status, then try again.";
     host.insertAdjacentHTML(host.id === "detailOut" ? "beforeend" : "afterend", `<div class="error action-error" role="alert"><span>${esc(msg + fix)}</span></div>`);
   };
+  $$("[data-ov-q]", box).forEach((b) => b.addEventListener("click", () => {
+    const row = $(`[data-ov-panel="${CSS.escape(b.dataset.ovQ)}"]`, box);
+    if (row) row.hidden = !row.hidden;
+  }));
+  $$("[data-cancel-ov]", box).forEach((b) => b.addEventListener("click", () => {
+    const row = $(`[data-ov-panel="${CSS.escape(b.dataset.cancelOv)}"]`, box);
+    if (row) row.hidden = true;
+  }));
+  $$("[data-save-ov]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
+    const qid = b.dataset.saveOv;
+    const given = $(`[data-ov-ans="${CSS.escape(qid)}"]`, box)?.value.trim() ?? "";
+    const status = $(`[data-ov-st="${CSS.escape(qid)}"]`, box)?.value;
+    try { await api(`/api/instructor/assessments/${a.id}/answers/override`, { json: { overrides: [{ question_id: qid, status, given }] } }); await refresh(); }
+    catch (e) { out(e, b); }
+  })));
+  $("#saveWorkLines")?.addEventListener("click", (ev) => busy(ev.target, async () => {
+    const lines = ($("#workLinesEdit", box)?.value || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    try { await api(`/api/instructor/assessments/${a.id}/transcripts`, { json: { working_lines: lines } }); await refresh(); }
+    catch (e) { out(e, ev.target); }
+  }));
+  $("#saveReflText")?.addEventListener("click", (ev) => busy(ev.target, async () => {
+    const txt = $("#reflTextEdit", box)?.value || "";
+    try { await api(`/api/instructor/assessments/${a.id}/transcripts`, { json: { reflection_text: txt } }); await refresh(); }
+    catch (e) { out(e, ev.target); }
+  }));
+  $$("[data-fskill]", box).forEach((sel) => sel.addEventListener("change", () => {
+    const mis = $(`[data-fmis="${CSS.escape(sel.dataset.fskill)}"]`, box);
+    if (mis) mis.innerHTML = misOptionsHtml(sel.value, "");
+  }));
+  $$("[data-edit-p]", box).forEach((b) => b.addEventListener("click", () => {
+    const pan = $(`[data-ov-p="${CSS.escape(b.dataset.editP)}"]`, box);
+    if (pan) pan.hidden = !pan.hidden;
+  }));
+  $$("[data-cancel-p]", box).forEach((b) => b.addEventListener("click", () => {
+    const pan = $(`[data-ov-p="${CSS.escape(b.dataset.cancelP)}"]`, box);
+    if (pan) pan.hidden = true;
+  }));
+  $$("[data-save-p]", box).forEach((b) => b.addEventListener("click", () => busy(b, async () => {
+    const pid = b.dataset.saveP;
+    const text = $(`[data-ptext="${CSS.escape(pid)}"]`, box)?.value.trim() || "";
+    const expression = $(`[data-pexpr="${CSS.escape(pid)}"]`, box)?.value.trim() || null;
+    const answer = $(`[data-pans="${CSS.escape(pid)}"]`, box)?.value.trim() || "";
+    try { await api(`/api/instructor/assessments/${a.id}/practice/override`, { json: { id: pid, text, expression, answer } }); await refresh(); }
+    catch (e) { out(e, b); }
+  })));
   const toTop = async () => { await refresh(); window.scrollTo({ top: 0 }); };
   const kept = () => {
     const n = $$("[data-fid]", box).filter((row) => row.querySelector("input[value=confirm]").checked).length;
@@ -1361,7 +1595,14 @@ function wireReview(a) {
     if (d.open) OPEN_SKILLS.add(d.dataset.skill); else OPEN_SKILLS.delete(d.dataset.skill);
   }));
   $("#confirmFindings")?.addEventListener("click", (ev) => busy(ev.target, async () => {
-    const decisions = $$("[data-fid]", box).map((row) => ({ id: row.dataset.fid, action: row.querySelector("input[type=radio]:checked").value }));
+    const decisions = $$("[data-fid]", box).map((row) => {
+      const fid = row.dataset.fid;
+      const sk = $(`[data-fskill="${CSS.escape(fid)}"]`, box)?.value || null;
+      const misEl = $(`[data-fmis="${CSS.escape(fid)}"]`, box);
+      const mis = misEl ? misEl.value : null;
+      const desc = $(`[data-fdesc="${CSS.escape(fid)}"]`, box)?.value.trim() || null;
+      return { id: fid, action: row.querySelector("input[type=radio]:checked").value, skill_id: sk, misconception_id: mis, description: desc };
+    });
     const done = progressNotes($("#detailOut"), ["Saving your decisions…", "Writing practice questions for each skill…", "Checking every answer in code…", "Almost done…"]);
     try { await api(`/api/instructor/assessments/${a.id}/findings`, { json: { decisions } }); done(); await toTop(); }
     catch (e) { done(); out(e, ev.target); }

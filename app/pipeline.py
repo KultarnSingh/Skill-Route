@@ -8,8 +8,10 @@ import hashlib
 import logging
 import os
 import re
+import secrets
 import time
 import uuid
+from pathlib import Path
 
 from . import extras, nexus, prompts
 from .config import ancestors, skill_map, topo_order
@@ -18,7 +20,21 @@ from .security import clean_text, detect_injection, leaked, scrub_labels
 
 log = logging.getLogger("skillroute")
 AUDIO_DIR = nexus.RUNTIME / "audio"
+UPLOAD_DIR: Path | None = None
 _MID = re.compile(r"^M_[A-Z0-9_]{2,38}$")
+_SAFE_AUDIO_EXT = {"mp3", "wav", "m4a", "webm", "ogg", "mp4", "mpeg"}
+
+
+def upload_dir() -> Path:
+    return UPLOAD_DIR or (AUDIO_DIR.parent / "uploads")
+
+
+def _save_upload(prefix: str, ext: str, data: bytes) -> str:
+    d = upload_dir()
+    d.mkdir(parents=True, exist_ok=True)
+    name = f"{prefix}_{secrets.token_hex(12)}.{ext}"
+    (d / name).write_bytes(data)
+    return name
 
 
 def _env_int(name: str, default: int) -> int:
@@ -49,32 +65,39 @@ def ai_json(op: str, mdl: str, system: str, user, max_tokens: int) -> dict:
 
 
 # ------------------------------------------------------------------ intake
-def read_working(image: tuple[bytes, str] | None) -> dict:
+def read_working(image: tuple[bytes, str] | None, save: bool = False) -> dict:
     if not image:
         return {"provided": False, "quality": None, "lines": [], "injection": False, "error": None}
     data, mime = image[0], image[1]          # already re-encoded by security.sanitize_image
     info = image[2] if len(image) > 2 else None
+    image_file = _save_upload("img", "png", data) if save else None
     system, user_text, max_tok = prompts.vision_prompt()
     content = [{"type": "text", "text": user_text}, nexus.image_part(data, mime)]
     try:
         obj = prompts.normalise_vision(ai_json("vision", nexus.model("VISION"), system, content, max_tok))
     except (nexus.NexusError, AIOutputError) as e:
-        return {"provided": True, "quality": None, "lines": [], "injection": False, "error": str(e)}
+        return {"provided": True, "quality": None, "lines": [], "injection": False, "error": str(e),
+                "image_info": info, **({"image_file": image_file} if image_file else {})}
     lines = [clean_text(str(x), 200) for x in obj["lines"] if str(x).strip()][:40]
     quality = obj["quality"] if obj["quality"] in ("good", "poor", "unreadable") else "unreadable"
     inj = obj["injection"] or bool(detect_injection("\n".join(lines)))
-    return {"provided": True, "quality": quality, "lines": lines, "injection": inj, "error": None, "image_info": info}
+    return {"provided": True, "quality": quality, "lines": lines, "injection": inj, "error": None, "image_info": info,
+            **({"image_file": image_file} if image_file else {})}
 
 
-def read_reflection(audio: tuple[bytes, str, str] | None) -> dict:
+def read_reflection(audio: tuple[bytes, str, str] | None, save: bool = False) -> dict:
     if not audio:
         return {"provided": False, "text": "", "error": None, "injection": []}
     data, filename, mime = audio
+    ext = (filename or "").rsplit(".", 1)[-1].lower()
+    audio_file = _save_upload("aud", ext if ext in _SAFE_AUDIO_EXT else "webm", data) if save else None
     try:
         text = clean_text(nexus.transcribe(data, filename, mime), 2000)
     except nexus.NexusError as e:
-        return {"provided": True, "text": "", "error": str(e), "injection": []}
-    return {"provided": True, "text": text, "error": None, "injection": detect_injection(text)}
+        return {"provided": True, "text": "", "error": str(e), "injection": [],
+                **({"audio_file": audio_file, "audio_mime": mime} if audio_file else {})}
+    return {"provided": True, "text": text, "error": None, "injection": detect_injection(text),
+            **({"audio_file": audio_file, "audio_mime": mime} if audio_file else {})}
 
 
 # ------------------------------------------------------------------ diagnosis validation
@@ -154,6 +177,9 @@ def validate_findings(raw: dict, graded: list[dict], tree: dict, working: list[s
         desc, hit = scrub_labels(clean_text(f["description"], 400))
         if hit:
             flags.append("negative learner label removed from description")
+        if detect_injection(desc):
+            desc = catalog.get(mid) or "Unclear - instructor to review."
+            flags.append("instruction-like text removed from model output")
         # feature #7: suggested new misconception (instructor must approve before it is added)
         suggestion = None
         nm = f.get("new_misconception")
@@ -271,8 +297,8 @@ def process_attempt(cfg: dict, answers: dict, image=None, audio=None, note: str 
     meta = {k: v for k, v in (meta or {}).items() if k in qids and isinstance(v, dict)}
     note = clean_text(note, 500)
     graded = grade_attempt(key, answers, meta, _env_int("RAPID_GUESS_MS", 2500))
-    working = read_working(image)
-    reflection = read_reflection(audio)
+    working = read_working(image, save=True)
+    reflection = read_reflection(audio, save=True)
     findings, notices, model_inj, model_info = diagnose(tree, key, graded, working, reflection, note,
                                                         use_llm_diagnosis)
 
@@ -291,14 +317,18 @@ def process_attempt(cfg: dict, answers: dict, image=None, audio=None, note: str 
     elif reflection["provided"] and len(reflection["text"]) < 5:
         notices.append("Spoken reflection was empty or inaudible.")
 
-    injection = sorted(set(detect_injection(note) + reflection["injection"] +
+    injection = sorted(set(detect_injection(note) + detect_injection(" ".join(answers.values())) + reflection["injection"] +
                            (["instructions found in image"] if working["injection"] else []) +
                            (["model reported injection attempt"] if model_inj else [])))
     if injection:
         notices.append("Possible prompt-injection content detected in learner input; it was treated as data only.")
     correct = sum(g["status"] == "correct" for g in graded)
+    refl_out = {"provided": reflection["provided"], "text": reflection["text"]}
+    if reflection.get("audio_file"):
+        refl_out["audio_file"] = reflection["audio_file"]
+        refl_out["audio_mime"] = reflection.get("audio_mime")
     return {"graded": graded, "score": correct, "out_of": len(graded), "working": working,
-            "reflection": {"provided": reflection["provided"], "text": reflection["text"]},
+            "reflection": refl_out,
             "note": note, "findings": findings, "notices": notices, "injection_flags": injection,
             "quiz_id": key.get("quiz_id"), "diagnosis_model": model_info}
 
@@ -358,6 +388,9 @@ def generate_practice(gaps: list[dict], tree: dict) -> tuple[list[dict], list[st
             hints = []
             for h in it["hints"]:                                    # #9 hint ladder, no answer leakage
                 h = scrub_labels(clean_text(h, 150))[0]
+                if detect_injection(h):
+                    check["reasons"].append("unsafe hint removed")
+                    continue
                 if extras.hint_leaks(h, check["computed_answer"]):
                     check["reasons"].append("a hint gave away the answer and was removed")
                     continue
@@ -450,6 +483,9 @@ def generate_feedback(gaps: list[dict], tree: dict, tag: str, practice: list[dic
         if not g:
             continue
         t, _ = scrub_labels(clean_text(e["text"], 700))
+        if detect_injection(t):
+            t = f"Let's practise: {skills[e['skill_id']]['name']}."
+            notices.append("removed instruction-like text from explanation")
         t, flags = check_explanation(t, practice)
         desc = g.get("misconception_desc")
         if lang == "en" and desc and not t.lower().startswith("many learners think"):   # #13 refutation format
@@ -459,6 +495,9 @@ def generate_feedback(gaps: list[dict], tree: dict, tag: str, practice: list[dic
                      "simplified": []})
         notices += flags
     script, _ = scrub_labels(clean_text(fb["audio_script"], 500))
+    if detect_injection(script):
+        script = "Work through the approved practice questions one step at a time."
+        notices.append("removed instruction-like text from audio script")
     script, sflags = check_explanation(script, practice)
     notices += sflags
     audio_file = synthesise(script, notices) if script else None
@@ -473,6 +512,8 @@ def simplify_explanation(exp: dict, gap: dict, tree: dict, practice: list[dict])
                                                     previous, len(exp["simplified"]) + 1)
     obj = ai_json("simplify", nexus.model("FEEDBACK"), system, user, max_tok)
     t, _ = scrub_labels(clean_text(str(obj.get("t") or ""), 400))
+    if detect_injection(t):
+        t = f"Focus on {skills[exp['skill_id']]['name']} one step at a time."
     return check_explanation(t, [p for p in practice if p["status"] == "approved"])
 
 
@@ -490,6 +531,10 @@ def teachback(audio: tuple[bytes, str, str], gap: dict, tree: dict) -> dict:
         return {"transcript": heard["text"], "ok": None, "feedback": "Saved for your teacher to listen to."}
     praise = scrub_labels(clean_text(str(obj.get("praise") or ""), 120))[0]
     missing = scrub_labels(clean_text(str(obj.get("missing") or ""), 150))[0]
+    if detect_injection(praise):
+        praise = ""
+    if detect_injection(missing):
+        missing = key_idea
     ok = bool(obj.get("ok"))
     return {"transcript": heard["text"], "ok": ok, "injection": heard["injection"],
             "feedback": (praise + " " if praise else "") + ("" if ok else f"Try to include: {missing or key_idea}")}

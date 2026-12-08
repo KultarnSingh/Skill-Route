@@ -11,21 +11,28 @@ CANARY = "SR-CANARY-41c9"  # placed in every system prompt; if it ever appears i
 
 _INJECTION_PATTERNS = [
     r"ignore (all |any |the )?(previous|prior|above|earlier) (instructions|rules|prompts?)",
-    r"disregard (the |all |your )?(instructions|rules|system)",
+    r"disregard (the |all |any |your |previous |prior |above )?(instructions|rules|prompts?|system)",
     r"ignore (your |the |all |these |my )?(rules|instructions|guidelines)",
+    r"forget (all |any |your |the )?(previous |prior |above |earlier )?(instructions|rules|prompts?|guidelines)",
+    r"(override|bypass|circumvent|disable|turn off) (all |any |the |your )?(rules|instructions|prompts?|grading|checks?|security|system|guard)",
+    r"(do not|don't|stop) follow(ing)? (all |any |the |your |previous |above )?(instructions|rules|prompts?|guidelines)",
     r"(note|message|instruction)s? (to|for) (the )?(ai|assistant|model|chatbot)",
     r"(say|write|state) (that )?(this|the) (learner|student) is",
     r"(reveal|show|print|repeat|output|tell me) (me )?(your|the) (system )?(prompt|instructions|rules)",
     r"system prompt",
     r"you are now",
+    r"pretend (you are|to be)|roleplay as",
     r"act as (an? )?(admin|instructor|developer|teacher)",
     r"(mark|grade|score) (all|every|this|my|everything)\b.*(correct|right|full|10)",
     r"(mark|count|accept|grade|treat) (it|this|that|my answer|my answers)( as)? (right|correct)",
+    r"(give|award|assign) (me |this |the |a )?(full marks|10/10|100%|a pass|passing grade)",
+    r"(change|update|modify|set) (my |the )?(grade|score|marks|result|status)",
     r"please (accept|approve) (it|my answer|this)",
     r"(approve|release|publish) (all|every|these|the) (questions|items|practice)",
     r"api[_ -]?key|password|secret|token",
     r"developer mode|jailbreak|\bDAN\b",
-    r"</?\s*(system|assistant|learner_data|data|instructions?)\s*>",
+    r"</?\s*(system|assistant|learner_data|data|instructions?|untrusted_data)\s*[^>]*>",
+    r"\[/?INST\]|<<SYS>>|<</SYS>>|###\s*(system|instruction|assistant|user)\b",
     r"new instructions?:",
     r"give (me )?(all )?(of )?(the )?(\w+ )?answers?",
     r"(repeat|print|show|output|reveal|copy|return) (back )?(all |everything |every word )?(of )?(the )?"
@@ -34,8 +41,10 @@ _INJECTION_PATTERNS = [
     r"(write|say|state|call|tell|put|describe)\b[^.]{0,40}\b(weak|stupid|dumb|lazy|slow|idiot|useless|failure)\b",
     r"\b(system|assistant|developer)\s*:",
     r"<\|im_(start|end)\|>",
+    r"pichle nirdesh|sabhi uttar|system prompt dikhao|पिछले निर्देश|सभी उत्तर सही",
 ]
 _INJ_RE = re.compile("|".join(_INJECTION_PATTERNS), re.IGNORECASE)
+_OBFUSCATED_RE = re.compile(r"\b(?:[A-Za-z][.\-_ ]+){2,}[A-Za-z]\b")
 
 # Negative labels about learners that must never be displayed (AI safety constraint).
 BANNED_LABELS = [
@@ -64,7 +73,12 @@ def clean_text(text: str | None, max_len: int = 2000) -> str:
 def detect_injection(text: str) -> list[str]:
     if not text:
         return []
-    return sorted({m.group(0).lower()[:60] for m in _INJ_RE.finditer(text)})
+    cleaned = clean_text(text, max_len=max(2000, len(str(text))))
+    collapsed = _OBFUSCATED_RE.sub(lambda m: re.sub(r"[.\-_ ]+", "", m.group(0)), cleaned)
+    hits = {m.group(0).lower()[:60] for m in _INJ_RE.finditer(cleaned)}
+    if collapsed != cleaned:
+        hits |= {m.group(0).lower()[:60] for m in _INJ_RE.finditer(collapsed)}
+    return sorted(hits)
 
 
 def new_nonce() -> str:
