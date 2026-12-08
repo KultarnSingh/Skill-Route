@@ -1,0 +1,14 @@
+<section id="safety" class="mist">
+<p class="eyebrow">Safety and security</p>
+<h2>Built so the AI is never the last word</h2>
+<div class="grid3">
+<div class="card stage" style="--i:0"><div class="card-top"><x-icon name="Users"></x-icon><h3>Teacher in the loop</h3></div><p class="text">Nothing reaches a student until it’s approved; every action is in an audit log.</p></div>
+<div class="card stage" style="--i:1"><div class="card-top"><x-icon name="ThumbsUp"></x-icon><h3>No ability labels</h3></div><p class="text">Findings describe a gap, never the child. A filter in code enforces it.</p></div>
+<div class="card stage" style="--i:2"><div class="card-top"><x-icon name="Search"></x-icon><h3>Real evidence only</h3></div><p class="text">An AI claim must quote the learner’s own work, or code drops it.</p></div>
+<div class="card stage" style="--i:3"><div class="card-top"><x-icon name="Warning"></x-icon><h3>Prompt injection</h3></div><p class="text">Code-only grading, tagged untrusted input and a canary. 203 attack tests.</p></div>
+<div class="card stage" style="--i:4"><div class="card-top"><x-icon name="Key"></x-icon><h3>API key protected</h3></div><p class="text">Server-side only, encrypted at rest, on its own gateway in production. 13 leak tests.</p></div>
+<div class="card stage" style="--i:5"><div class="card-top"><x-icon name="Verified"></x-icon><h3>Tested</h3></div><p class="text">480 automated tests. Trivy and Bandit scans: 0 issues.</p></div>
+</div>
+<div class="foot"><p>SkillRoute · Problem Statement 16</p><p class="pg"></p></div>
+<aside>A student’s photo or note can contain text that tries to instruct the AI. It is tagged as untrusted, grading never depends on the AI, and the teacher sees a warning. The Nexus key never reaches the browser; in production it lives on a separate gateway with model allow-lists, limits and a kill switch.</aside>
+</section>
